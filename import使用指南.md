@@ -446,6 +446,34 @@ main() {
 
 ***
 
+### 3.6 跨模块同名类型（struct / enum / face）
+
+`struct` / `cstruct` / `enum` / `face` 这四张类型表在**运行期全局只按名字索引**，同名即
+"后注册覆盖先注册"。因此**不同模块**里各定义一份同名类型是危险的：字段错位会**静默读错值**、
+方法体可能跑到另一份。约定是**给 `export struct/enum/face` 起带模块语义的名字**
+（`ScrollPhys` / `Tween` / `TreeViewNode`，别用 `Anim` / `Node` / `State` / `Config` /
+`Result` 这类通用词）。
+
+编译器会在**编译期**拦截明显冲突（`--check` 即失败，不再等程序跑起来）：
+
+- 本文件定义的 `struct` 与已导入模块导出的同名 `struct` **字段布局不一致** ⇒ **报错**；
+  布局一致 ⇒ 只**警告**（`WARN_STRUCT_NAME_CLASH`：现在能跑，但任一方改字段就会静默错值）。
+- 当前单元**直接 `import` 的两个模块**之间，同名 `export struct/enum/face` 的**形状不同**
+  （字段类型/名/顺序、方法签名、`impl`、关联常量、enum 成员值、face 方法签名）⇒ **报错**
+  「跨模块同名struct/enum/face 'X'」。形状相同（等价再导出 / 恰好同形的纯数据）⇒ 放行。
+
+```leno
+// a.leno:  export struct Point { int x }
+// b.leno:  export struct Point { int x; int y }
+import "a.leno" as a
+import "b.leno" as b        // ← 编译期即报：跨模块同名struct 'Point'（字段数不同）
+```
+
+> 仅"默认值不同""方法体不同"这类**符号表比不出来**的差异仍落到运行期（模块初始化时
+> `OP_DEFINE_*` 的 `def_owner_conflict` 兜底）。所以**别依赖运行期**：写库时就按前缀命名。
+
+***
+
 ## 4. 循环依赖处理
 
 ### 4.1 循环依赖支持
