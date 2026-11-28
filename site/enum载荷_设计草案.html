@@ -411,7 +411,9 @@ func sig(Res[int] r): string { return "x" }
 （钉子：<code>assert/test_enum_payload_generic_mod.leno</code> + <code>assert/helpers/enum_generic_mod.leno</code>）。</p>
 <p><strong>限定名形态（2026-11-28 补齐）</strong>：不写 <code>use</code>、直接 <code>import "m.leno" as m</code> 也能用
 <code>m.Res.ok(…)</code> 构造、<code>switch</code> 里 <code>case m.Res.ok(v)</code> 匹配（内部等价于惰性 <code>use m.Res</code>，
-并把同名 struct 符号导入当前作用域）；非导出的带载荷 enum 走限定名同样报「…没有 export」。</p>
+并把同名 struct 符号导入当前作用域）；非导出的带载荷 enum 走限定名同样报「…没有 export」。
+裸写 <code>m.Msg.text</code>（漏括号）也与本地一致，在编译期报「不能单独当值用」；构造参数类型报错
+统一显示成员声明的类型（不再泄漏内部载荷槽的 <code>string?</code>）。</p>
 <p><strong>消费端的函数返回值也能 <code>switch</code>（2026-11-28）</strong>：<code>var c = m.make()</code>（<code>m.make</code> 返回跨模块载荷
 enum）的静态类型在消费端仍是 <code>TYPE_ENUM</code>，但只要当前作用域能解析出同名载荷视图
 （<code>use m.Res</code> / 限定名都行），<code>switch c { case Res.ok(v) { … } }</code> 就成立 —— 降级改写前会把该变量

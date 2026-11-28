@@ -347,6 +347,8 @@ func sig(Res[int] r): string { return "x" }
 **限定名形态（2026-11-28 补齐）**：不写 `use`、直接 `import "m.leno" as m` 也能用
 `m.Res.ok(…)` 构造、`switch` 里 `case m.Res.ok(v)` 匹配（内部等价于惰性 `use m.Res`，
 并把同名 struct 符号导入当前作用域）；非导出的带载荷 enum 走限定名同样报「…没有 export」。
+裸写 `m.Msg.text`（漏括号）也与本地一致，在编译期报「不能单独当值用」；构造参数类型报错
+统一显示成员声明的类型（不再泄漏内部载荷槽的 `string?`）。
 
 **消费端的函数返回值也能 `switch`（2026-11-28）**：`var c = m.make()`（`m.make` 返回跨模块载荷
 enum）的静态类型在消费端仍是 `TYPE_ENUM`，但只要当前作用域能解析出同名载荷视图
