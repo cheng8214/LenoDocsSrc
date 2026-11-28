@@ -282,6 +282,8 @@ NULL ⇒ <code>null</code>（不再是 <code>""</code>）、BLOB ⇒ 字节数�
 <li>四个应用里自造的 <code>Result</code> / <code>parse_uint</code> / <code>Num</code> 仍在（跨仓改动，等各仓自己轮到）。</li>
 <li>错误码的穷尽检查只覆盖 <strong>enum 主题</strong>（<code>switch code</code>，<code>code</code> 是 enum 类型时）：
   漏 case 且无 <code>default</code> ⇒ <code>WARN_SWITCH_NOT_EXHAUSTIVE</code> 并列缺失成员（2026-11-10，P4）。
+  <code>import as m</code> 的跨模块形态同样覆盖（主题为 <code>m.Status</code> 形参、或 <code>var c = m.Status.OK</code>，
+  2026-11-28 起；此前这两种形态因枚举不在本地作用域而被静默跳过）。
   <code>int</code> 错误码（如 <code>Result.code</code>）仍然不报 —— 它不是 enum，成员集合编译期不可知。</li>
 <li><code>Result[T]</code> 目前不能带"多值成功"（要两个值就包一层 struct）。</li>
 <li><strong>enum 不能挂方法</strong>（<code>extend</code> 只接受 struct）⇒ <code>Result[T]</code> / <code>Option[T]</code> 只能是 struct

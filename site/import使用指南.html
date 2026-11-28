@@ -85,6 +85,8 @@ Window win = SDL3.createWindow(...)                       // 漏了 Window ⇒�
 <li>模块级函数<strong>不能</strong>写 <code>pri func</code> ⇒ 报「语法错误：期望表达式」，错误信息指不到真正病因 ✗</li>
 <li>文件私有 = 不写 <code>export</code>（不是写 <code>pri</code>）：<code>func helper()</code> 只在本文件可见 ✓</li>
 <li>跨文件使用 ⇒ 必须 <code>export</code> + 在使用方 <code>import</code> / <code>use</code></li>
+<li><strong>类型同理</strong>：<code>struct</code> / <code>enum</code> / <code>alias</code> 不写 <code>export</code> 也跨不过模块边界
+  （<code>new m.X()</code> / <code>use m.X</code> / <code>m.X</code> 当类型名或成员访问都会报「没有 export」，2026-11-28 起 enum 也纳入）</li>
 </ul>
 <pre><code class="language-leno">func helper(): int { return 1 }        // ✅ 文件私有
 export func helper(): int { return 1 } // ✅ 对外可见
@@ -754,6 +756,12 @@ main() {
 }
 </code></pre>
 <p>enum 支持链式传导——模块 B <code>use a.Key</code> 后，模块 C <code>import B; use B.Key</code> 也可访问 <code>Key.ESCAPE</code>。</p>
+<blockquote>
+<p>⚠ <strong>enum 必须 <code>export</code> 才能跨模块使用</strong>（与 struct / alias 同口径，2026-11-28 起）：
+模块里若写成 <code>enum Key</code>（无 <code>export</code>），下面三种写法都会报「…没有 export」——
+<code>use k.Key</code>、<code>k.Key.ESCAPE</code>（成员访问）、<code>func f(k.Key e)</code>（类型名）。
+只有 <code>export enum Key { … }</code> 能跨模块。</p>
+</blockquote>
 <h3 id="8-3-use-类型链式传导">8.3 use 类型链式传导</h3>
 <p><code>use</code> 的类型可以通过模块链自动传递，无需手动重导出：</p>
 <pre><code class="language-leno">// d.leno - 最底层定义类型

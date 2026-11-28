@@ -235,9 +235,9 @@ strings.lines(&quot;a\nb\r\nc&quot;)       // 按行切，认 \r\n
 <td>拆类型 / 拆函数（现在是<strong>编译期报错</strong>，不会静默）</td>
 </tr>
 <tr>
-<td><strong><code>switch</code> 无穷尽性检查</strong></td>
-<td>漏 case 不报错</td>
-<td>用 <code>default</code> 兜底 + 注释</td>
+<td><del><strong><code>switch</code> 无穷尽性检查</strong></del></td>
+<td>✅ 2026-11-10 已补（<code>WARN_SWITCH_NOT_EXHAUSTIVE</code>，漏 case 且无 <code>default</code> 时列缺失成员）；2026-11-28 起 <code>import as m</code> 形态也覆盖（<code>func f(m.Status c)</code> / <code>var c = m.Status.OK</code> 两种主题）</td>
+<td>仍建议写 <code>default</code> 兜底（只警告、不报错）</td>
 </tr>
 </tbody>
 </table>

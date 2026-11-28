@@ -7657,7 +7657,8 @@ main() {
    `m.tag` 和载荷槽，表达式会被求值两次。
 5. **跨模块可用**：`export enum Msg { … }` 之后，别的文件 `import "msg.leno" as a` +
    `use a.Msg`，就能照常 `Msg.progress(3, 10)`。
-6. 漏了成员又没写 `default` ⇒ `WARN_SWITCH_NOT_EXHAUSTIVE` 警告（与 int 枚举同一条）。
+6. 漏了成员又没写 `default` ⇒ `WARN_SWITCH_NOT_EXHAUSTIVE` 警告（与 int 枚举同一条；
+   `import as m` 的 `m.Status` 主题形态从 2026-11-28 起也覆盖）。
 7. `==` **按值**比较（tag + 载荷逐字段），`Array.has` 也一样；`jsons.encode` 输出
    `{"progress":{"done":3,"total":10}}`（成员名 + 参数名，不会漏出 `tag/p0` 这些实现字段）。
    反方向的 `jsons.fill` 不支持（要先决定是哪个成员）⇒ 用 `switch` 分派。

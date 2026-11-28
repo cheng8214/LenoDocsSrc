@@ -78,6 +78,8 @@ Window win = SDL3.createWindow(...)                       // 漏了 Window ⇒�
 - 模块级函数**不能**写 `pri func` ⇒ 报「语法错误：期望表达式」，错误信息指不到真正病因 ✗
 - 文件私有 = 不写 `export`（不是写 `pri`）：`func helper()` 只在本文件可见 ✓
 - 跨文件使用 ⇒ 必须 `export` + 在使用方 `import` / `use`
+- **类型同理**：`struct` / `enum` / `alias` 不写 `export` 也跨不过模块边界
+  （`new m.X()` / `use m.X` / `m.X` 当类型名或成员访问都会报「没有 export」，2026-11-28 起 enum 也纳入）
 
 ```leno
 func helper(): int { return 1 }        // ✅ 文件私有
@@ -813,6 +815,11 @@ main() {
 ```
 
 enum 支持链式传导——模块 B `use a.Key` 后，模块 C `import B; use B.Key` 也可访问 `Key.ESCAPE`。
+
+> ⚠ **enum 必须 `export` 才能跨模块使用**（与 struct / alias 同口径，2026-11-28 起）：
+> 模块里若写成 `enum Key`（无 `export`），下面三种写法都会报「…没有 export」——
+> `use k.Key`、`k.Key.ESCAPE`（成员访问）、`func f(k.Key e)`（类型名）。
+> 只有 `export enum Key { … }` 能跨模块。
 
 ### 8.3 use 类型链式传导
 

@@ -7899,7 +7899,8 @@ main() {
    <code>m.tag</code> 和载荷槽，表达式会被求值两次。</li>
 <li><strong>跨模块可用</strong>：<code>export enum Msg { … }</code> 之后，别的文件 <code>import "msg.leno" as a</code> +
    <code>use a.Msg</code>，就能照常 <code>Msg.progress(3, 10)</code>。</li>
-<li>漏了成员又没写 <code>default</code> ⇒ <code>WARN_SWITCH_NOT_EXHAUSTIVE</code> 警告（与 int 枚举同一条）。</li>
+<li>漏了成员又没写 <code>default</code> ⇒ <code>WARN_SWITCH_NOT_EXHAUSTIVE</code> 警告（与 int 枚举同一条；
+   <code>import as m</code> 的 <code>m.Status</code> 主题形态从 2026-11-28 起也覆盖）。</li>
 <li><code>==</code> <strong>按值</strong>比较（tag + 载荷逐字段），<code>Array.has</code> 也一样；<code>jsons.encode</code> 输出
    <code>{"progress":{"done":3,"total":10}}</code>（成员名 + 参数名，不会漏出 <code>tag/p0</code> 这些实现字段）。
    反方向的 <code>jsons.fill</code> 不支持（要先决定是哪个成员）⇒ 用 <code>switch</code> 分派。</li>
