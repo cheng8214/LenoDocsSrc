@@ -89,6 +89,9 @@ Option[string] o = res.none[string]()
 <h2 id="严格解析">严格解析</h2>
 <p><code>parseInt</code> / <code>parseFloat</code> 是<strong>严格</strong>的：不 trim、不认 <code>nan/inf</code>、不认全角、不认十六进制。
 要宽松就在调用点 <code>strings.trim(s)</code> —— 别把宽松塞进解析器里。</p>
+<p><code>parseFloat</code> 还拒绝<strong>语法合法但溢出 double</strong> 的输入（如 <code>"1e999"</code> 会变成 <code>+inf</code>）——
+与编译器拒绝超范围浮点字面量、<code>jsons.encode</code> 拒写 <code>inf/nan</code> 同一口径；
+下溢成 <code>0.0</code> 的输入（如 <code>"1e-999"</code>）仍视为有限值放行。</p>
 <table>
 <thead>
 <tr>

@@ -61,6 +61,10 @@ Option[string] o = res.none[string]()
 `parseInt` / `parseFloat` 是**严格**的：不 trim、不认 `nan/inf`、不认全角、不认十六进制。
 要宽松就在调用点 `strings.trim(s)` —— 别把宽松塞进解析器里。
 
+`parseFloat` 还拒绝**语法合法但溢出 double** 的输入（如 `"1e999"` 会变成 `+inf`）——
+与编译器拒绝超范围浮点字面量、`jsons.encode` 拒写 `inf/nan` 同一口径；
+下溢成 `0.0` 的输入（如 `"1e-999"`）仍视为有限值放行。
+
 | 输入 | `parseInt` | `parseFloat` |
 |---|---|---|
 | `"42"` / `"-7"` / `"+7"` / `"007"` | 42 / -7 / 7 / 7 | 42.0 / -7.0 / 7.0 / 7.0 |
