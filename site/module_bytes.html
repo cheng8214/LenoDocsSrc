@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>bytes 模块 · Leno Docs</title>
+<link rel="stylesheet" href="assets/style.css">
+<script charset="utf-8" src="assets/search-index.js" defer></script>
+<script charset="utf-8" src="assets/app.js" defer></script>
+</head><body data-doc="module_bytes.html">
+<header class="topbar">
+  <button id="btn-menu" class="menu-btn" title="打开全站目录" aria-label="打开全站目录">☰</button>
+  <a class="brand" href="index.html">Leno Docs</a>
+  <div class="searchbox">
+    <input id="q" type="search" placeholder="搜索全部文档（/ 聚焦）…" autocomplete="off" spellcheck="false">
+    <div id="results" class="results"></div>
+  </div>
+  <span class="tools">
+  <button id="btn-theme" title="切换深浅主题">◐</button>
+  <button id="btn-wide" title="切换阅读宽度">⇔</button>
+  <button id="btn-fs-down" title="缩小字号">A−</button>
+  <button id="btn-fs-up" title="放大字号">A+</button>
+</span>
+  <span class="crumb"><a href="index.html">首页</a><span class="sep">/</span><a href="index.html">02 模块 API 参考</a><span class="sep">/</span><span class="here">bytes 模块</span></span>
+</header>
+
+<div class="layout">
+  <nav class="nav" id="nav" aria-label="全站文档目录"><div class="side-title">全站目录</div><details><summary>01 入门 · 先读这些 <span style="color:var(--muted);font-weight:400">11</span></summary><div class="nv-group"><a href="Leno零基础入门.html">Leno零基础入门</a><a href="安装与第一个项目.html">安装与第一个项目</a><a href="常见任务cookbook.html">常见任务cookbook</a><a href="示例程序导览.html">示例程序导览</a><a href="Leno入门教程.html">Leno入门教程</a><a href="FAQ.html">常见问题</a><a href="idioms.html">惯用写法速查</a><a href="语言陷阱速查.html">语言陷阱速查</a><a href="Leno_规范草稿.html">Leno_规范草稿</a><a href="区间口径约定.html">区间口径约定</a><a href="Leno语法对照_Python_JS_Go.html">Leno 对照 Python / JS / Go</a></div></details><details open><summary>02 模块 API 参考 <span style="color:var(--muted);font-weight:400">21</span></summary><div class="nv-group"><a href="module_arrays.html">arrays 模块 API</a><a href="module_asyncs.html">asyncs 模块 API</a><a href="module_bytes.html" class="active" aria-current="page">bytes 模块 API</a><a href="module_cstructs.html">cstructs 模块 API</a><a href="module_dicts.html">dicts 模块 API</a><a href="module_dirs.html">dirs 模块 API</a><a href="module_ffi_api.html">ffi 模块 API</a><a href="module_files.html">files 模块 API</a><a href="module_io.html">io 模块 API</a><a href="module_jsons.html">jsons 模块 API</a><a href="module_maths.html">maths 模块 API</a><a href="module_rands.html">rands 模块 API</a><a href="module_reflect.html">reflect 模块 API</a><a href="module_regexs.html">regexs 模块 API</a><a href="module_sockets.html">sockets 模块 API</a><a href="module_strings.html">strings 模块 API</a><a href="module_sys.html">sys 模块 API</a><a href="module_threads_api.html">threads 模块 API</a><a href="module_times.html">times 模块 API</a><a href="module_types.html">types 模块 API</a><a href="module_web.html">web 模块 API</a></div></details><details><summary>03 使用指南 <span style="color:var(--muted);font-weight:400">10</span></summary><div class="nv-group"><a href="FFI使用指南.html">FFI使用指南</a><a href="frozen使用指南.html">frozen使用指南</a><a href="import使用指南.html">import 使用指南</a><a href="threads使用指南.html">threads使用指南</a><a href="包管理与安装使用指南.html">包管理与安装使用指南</a><a href="单文件打包使用指南.html">单文件打包使用指南</a><a href="并发选择指引.html">并发选择指引</a><a href="布局配方.html">布局配方</a><a href="Leno跨模块clib开发经验.html">Leno跨模块clib开发经验</a><a href="加密算法示例指南.html">加密算法示例指南</a></div></details><details><summary>04 语言设计与实现 <span style="color:var(--muted);font-weight:400">12</span></summary><div class="nv-group"><a href="F2_非可空与可空类型设计.html">非可空与可空类型设计（F2）</a><a href="类型收窄与绑定语法改进.html">类型收窄与绑定语法改进</a><a href="解构语法实现文档.html">解构语法实现文档</a><a href="enum载荷_设计草案.html">enum 载荷（已实现）</a><a href="注解系统与optkeys设计草案.html">注解系统与 @optkeys（已实现）</a><a href="struct 里const可行性.html">struct 中 const 的可行性</a><a href="struct_extend_设计草案.html">struct 继承设计草案</a><a href="cstruct_packed_align_设计文档.html">C 结构体对齐与 packed 设计</a><a href="错误与空值契约.html">错误与空值契约</a><a href="单一事实来源与重复实现收敛.html">单一事实来源与重复实现收敛</a><a href="寄存式与栈式的差异清单.html">寄存式与栈式的差异清单</a><a href="错误堆栈追踪改进方案.html">错误堆栈追踪改进方案</a></div></details><details><summary>05 GUI · 平台 <span style="color:var(--muted);font-weight:400">15</span></summary><div class="nv-group"><a href="LenoSDL3_Card卡片控件设计文档.html">LenoSDL3_Card卡片控件设计文档</a><a href="archive/LenoSDL3_Table方法表断裂编译器bug排查记录.html">LenoSDL3_Table方法表断裂编译器bug排查记录</a><a href="LenoSDL3_三个疑难排查复盘.html">LenoSDL3_三个疑难排查复盘</a><a href="扩展模块/LenoSDL3_常用API与易踩坑速查.html">LenoSDL3_常用API与易踩坑速查</a><a href="archive/LenoSDL3_打包后窗口句柄下发静默失效排查记录.html">LenoSDL3_打包后窗口句柄下发静默失效排查记录</a><a href="扩展模块/LenoSDL3_控件优化清单.html">LenoSDL3_控件优化清单</a><a href="LenoSDL3_控件实战教程.html">LenoSDL3_控件实战教程</a><a href="LenoSDL3_窗口与控件参考.html">LenoSDL3_窗口与控件参考</a><a href="archive/LenoSDL3_裁剪过多导致闪烁排查记录.html">LenoSDL3_裁剪过多导致闪烁排查记录</a><a href="LenoSDL3像素直写渲染优化.html">LenoSDL3像素直写渲染优化</a><a href="Android正经App路线.html">Android正经App路线</a><a href="archive/Android能力实测_2026-11-18.html">Android能力实测_2026-11-18</a><a href="LenoWeb能力缺口与修复路线.html">LenoWeb能力缺口与修复路线</a><a href="扩展模块/LenoWeb.html">Web · HTTP/HTML/爬虫</a><a href="archive/LenoNet_崩溃问题排查记录.html">LenoNet_崩溃问题排查记录</a></div></details><details><summary>06 案例 · 真实项目 <span style="color:var(--muted);font-weight:400">9</span></summary><div class="nv-group"><a href="案例/Aria.html">Aria · 桌面音乐客户端</a><a href="案例/AriaDeployd.html">AriaDeployd · 部署守护进程</a><a href="案例/LenoCleaner.html">LenoCleaner · C 盘清理</a><a href="案例/LenoDumate.html">LenoDumate · 搭子签到</a><a href="案例/LenoGame.html">LenoGame · 9 个图形小游戏</a><a href="案例/LenoTrae.html">LenoTrae · Trae 自动签到</a><a href="案例/LenoWorkBuddy.html">LenoWorkBuddy · 自动签到</a><a href="案例/LenoMusic.html">Music · 音频</a><a href="案例/_总览.html">扩展模块总览</a></div></details><details><summary>07 开发台账 <span style="color:var(--muted);font-weight:400">7</span></summary><div class="nv-group"><a href="待办与路线图.html">待办与路线图</a><a href="待修_2026-11-17_实测发现.html">待修_2026-11-17_实测发现</a><a href="待修_编译与语义问题.html">待修_编译与语义问题</a><a href="类型可见性与use逃生阀修复追踪.html">类型可见性与use逃生阀修复追踪</a><a href="线程并发能力修复追踪.html">线程并发能力修复追踪</a><a href="Leno语言改进建议.html">Leno语言改进建议</a><a href="语言摩擦与隐式契约清单.html">语言摩擦与隐式契约清单</a></div></details><details><summary>08 扩展模块（独立包） <span style="color:var(--muted);font-weight:400">27</span></summary><div class="nv-group"><a href="扩展模块/LenoCLI.html">CLI · 命令行解析</a><a href="扩展模块/LenoCSV.html">CSV · 表格读写</a><a href="扩展模块/LenoCompress.html">Compress · 压缩</a><a href="扩展模块/LenoConfig.html">Config · 配置读取</a><a href="扩展模块/LenoContainers.html">Containers · 栈/队列/LRU</a><a href="扩展模块/LenoCrypto.html">Crypto · 加密</a><a href="扩展模块/LenoFS.html">FS · 文件系统/目录监控</a><a href="扩展模块/LenoGlob.html">Glob · 通配匹配</a><a href="扩展模块/LenoHTTP.html">HTTP · 服务端</a><a href="扩展模块/LenoImage.html">LenoImage</a><a href="扩展模块/LenoMarkdown.html">LenoMarkdown</a><a href="扩展模块/LenoTemplate.html">LenoTemplate</a><a href="扩展模块/LenoValidate.html">LenoValidate</a><a href="扩展模块/LenoLog.html">Log · 日志</a><a href="扩展模块/LenoMIME.html">MIME · 文件类型识别</a><a href="扩展模块/LenoMusic.html">Music · 音频</a><a href="扩展模块/LenoQR.html">QR · 二维码</a><a href="扩展模块/LenoResult.html">Result · 错误与空值</a><a href="扩展模块/LenoSDL3.html">SDL3 · GUI 渲染</a><a href="扩展模块/LenoStats.html">Stats · 统计</a><a href="扩展模块/LenoSys.html">Sys · 系统/磁盘/进程</a><a href="扩展模块/LenoTUI.html">TUI · 终端输出</a><a href="扩展模块/LenoUUID.html">UUID · 唯一 ID</a><a href="扩展模块/LenoXLSX.html">XLSX · Excel</a><a href="扩展模块/LenoZip.html">Zip · 归档</a><a href="扩展模块/LenoSqlite.html">sqlite3 · 数据库</a><a href="扩展模块/_总览.html">扩展模块总览</a></div></details><details><summary>09 性能 · 排查 · 历史 <span style="color:var(--muted);font-weight:400">32</span></summary><div class="nv-group"><a href="archive/FFI优化方案.html">FFI优化方案</a><a href="archive/GC与分配优化.html">GC与分配优化</a><a href="archive/JIT安全点与去优化_参考实现调研.html">JIT安全点与去优化_参考实现调研</a><a href="archive/JIT实现与调试记录.html">JIT实现与调试记录</a><a href="archive/JIT模块调用优化与bailout排查记录.html">JIT模块调用优化与bailout排查记录</a><a href="archive/JIT闭包与upvalue设计_R5.html">JIT闭包与upvalue设计_R5</a><a href="LENB-format-reverse-notes.html">LENB 格式逆向笔记</a><a href="archive/leno对比.html">Leno vs Python（早期对比 · 已归档）</a><a href="archive/Leno报错提示改进计划.html">Leno报错提示改进计划</a><a href="archive/Leno真实项目可用性评估_2026-11-08.html">Leno真实项目可用性评估_2026-11-08</a><a href="archive/VM字节码校验与崩溃防护设计方案.html">VM字节码校验与崩溃防护设计方案</a><a href="VM自证与语言债_路线_2026-11.html">VM自证与语言债_路线_2026-11</a><a href="async_await入门指南.html">async / await 入门指南</a><a href="archive/代码生成性能排查记录.html">代码生成性能排查记录</a><a href="archive/优化方案_内存态序列化运行.html">优化方案_内存态序列化运行</a><a href="archive/内联器崩溃排查记录.html">内联器崩溃排查记录</a><a href="archive/函数调用性能优化_调用帧与多返回值解构.html">函数调用性能优化_调用帧与多返回值解构</a><a href="archive/多线程struct与模块全局变量问题记录.html">多线程struct与模块全局变量问题记录</a><a href="大对象零拷贝共享设计.html">大对象零拷贝共享设计</a><a href="archive/字节码优化分析.html">字节码优化分析</a><a href="archive/字节码融合指令优化_光线追踪对象版.html">字节码融合指令优化_光线追踪对象版</a><a href="archive/密集数据与FFI能力评估_2026-11-11.html">密集数据与FFI能力评估_2026-11-11</a><a href="archive/性能_分支与枚举.html">性能_分支与枚举</a><a href="archive/性能优化记录.html">性能优化记录</a><a href="archive/性能测试总结_Leno_vs_Python.html">性能测试总结_Leno_vs_Python</a><a href="archive/易用性痛点（TraeSign 移植实录）.html">易用性痛点（TraeSign 移植实录）</a><a href="archive/枚举求值与模块符号表问题.html">枚举求值与模块符号表问题</a><a href="archive/移植音乐下载器实录与待办.html">移植音乐下载器实录与待办</a><a href="窥孔优化复盘.html">窥孔优化复盘</a><a href="编译器崩溃排查手册.html">编译器崩溃排查手册</a><a href="语法改进建议_2026-11-02.html">语法改进建议_2026-11-02</a><a href="archive/语言与框架问题_Aria实战_2026-10-31.html">语言与框架问题_Aria实战_2026-10-31</a></div></details></nav>
+  <main class="content" id="top"><h1 id="bytes-模块">bytes 模块</h1>
+<p>二进制缓冲的<strong>定宽读写</strong>与<strong>文本编解码</strong>：一次 native 调用完成一次读/写，越界一律抛错。</p>
+<pre><code class="language-leno">import bytes
+</code></pre>
+<blockquote>
+<p><strong>一句话定位</strong>：<code>_u8/_u16/_u32</code> 这类 helper 以前在每个解析器里各抄一份（本机实测 4 份拷贝、
+3 套越界口径：手抄版给 0 / <code>strings.byte</code> 给 null / 数组下标抛错）。<code>bytes</code> 把它们收成一个
+标准模块：<strong>载体统一</strong>（<code>string</code> 或 <code>Array[int]</code>）、<strong>越界统一</strong>（抛错）、
+而且读原语比"手写内联下标"<strong>快 2.6 倍</strong>（数组下标是 4 次 VM 指令，native 只要 1 次调用）。</p>
+</blockquote>
+<hr>
+<h2 id="载体-string-或-array-int">载体：<code>string</code> 或 <code>Array[int]</code></h2>
+<p>所有函数（除 <code>write_*</code> / <code>encode_*</code>）的第一个参数是"字节缓冲"，两种载体都吃，运行期按类型分派：</p>
+<table>
+<thead>
+<tr>
+<th>载体</th>
+<th>推荐度</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>string</code></td>
+<td>✅ 首选</td>
+<td><code>files.read</code> / <code>ffi.read_bytes</code> / <code>ole.stream</code> 直接产出，<strong>不用再 <code>to_bytes()</code></strong>；每字节占 1 字节内存</td>
+</tr>
+<tr>
+<td><code>Array[int]</code></td>
+<td>兼容</td>
+<td>"边解析边 push"的代码本来就是这个形状；但每字节占 8 字节 Value，大块数据别用它当容器</td>
+</tr>
+</tbody>
+</table>
+<p>两种载体的读结果完全一致（有断言用例逐条对照），所以迁移时只需要换函数名，不用换容器。</p>
+<hr>
+<h2 id="api-总表">API 总表</h2>
+<table>
+<thead>
+<tr>
+<th>方法</th>
+<th>签名</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bytes.read_u8(x, o)</code></td>
+<td><code>(any, int) -&gt; int</code></td>
+<td>无符号 1 字节</td>
+</tr>
+<tr>
+<td><code>bytes.read_u16(x, o)</code></td>
+<td><code>(any, int) -&gt; int</code></td>
+<td>小端 2 字节</td>
+</tr>
+<tr>
+<td><code>bytes.read_u32(x, o)</code></td>
+<td><code>(any, int) -&gt; int</code></td>
+<td>小端 4 字节</td>
+</tr>
+<tr>
+<td><code>bytes.read_u64(x, o)</code></td>
+<td><code>(any, int) -&gt; int</code></td>
+<td>小端 8 字节（&gt; int48 走装箱表示，对外仍是 int）</td>
+</tr>
+<tr>
+<td><code>bytes.read_i16(x, o)</code> / <code>i32</code> / <code>i64</code></td>
+<td><code>(any, int) -&gt; int</code></td>
+<td>有符号，符号扩展</td>
+</tr>
+<tr>
+<td><code>bytes.read_f32(x, o)</code> / <code>f64</code></td>
+<td><code>(any, int) -&gt; float</code></td>
+<td>IEEE-754，按位模式解</td>
+</tr>
+<tr>
+<td><code>bytes.read_u16be(x, o)</code> / <code>u32be</code> / <code>u64be</code></td>
+<td><code>(any, int) -&gt; int</code></td>
+<td>大端（网络字节序 / PNG / 部分字体）</td>
+</tr>
+<tr>
+<td><code>bytes.write_u8(out, v)</code></td>
+<td><code>(Array[int], int) -&gt; null</code></td>
+<td>追加 1 字节</td>
+</tr>
+<tr>
+<td><code>bytes.write_u16(out, v)</code> / <code>u32</code> / <code>u64</code></td>
+<td><code>(Array[int], int) -&gt; null</code></td>
+<td>追加小端 2 / 4 / 8 字节</td>
+</tr>
+<tr>
+<td><code>bytes.write_u16be(out, v)</code> / <code>u32be</code> / <code>u64be</code></td>
+<td><code>(Array[int], int) -&gt; null</code></td>
+<td>追加大端</td>
+</tr>
+<tr>
+<td><code>bytes.decode_utf16le(x, o, n)</code></td>
+<td><code>(any, int, int) -&gt; string</code></td>
+<td>UTF-16LE → 文本（<code>n</code> = 最多多少字节）</td>
+</tr>
+<tr>
+<td><code>bytes.decode_latin1(x, o, n)</code></td>
+<td><code>(any, int, int) -&gt; string</code></td>
+<td>每字节一个码点（<code>0x80..0xFF</code> → <code>U+0080..U+00FF</code>）</td>
+</tr>
+<tr>
+<td><code>bytes.encode_utf16le(s)</code></td>
+<td><code>(string) -&gt; Array[int]</code></td>
+<td>文本 → UTF-16LE 字节（无 BOM、无 NUL 结尾）</td>
+</tr>
+<tr>
+<td><code>bytes.len(x)</code></td>
+<td><code>(any) -&gt; int</code></td>
+<td>字节长度（<code>string</code> 取<strong>字节数</strong>而非字符数）</td>
+</tr>
+<tr>
+<td><code>bytes.check(x, o, n)</code></td>
+<td><code>(any, int, int) -&gt; bool</code></td>
+<td><code>o</code> 起 <code>n</code> 字节是否都在缓冲内（不抛错）</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="越界口径-本模块最容易踩的一条">越界口径（本模块最容易踩的一条）</h2>
+<p><strong><code>read_*</code> 越界就抛错</strong>，报错里带 <code>offset</code> / 需要多少字节 / 缓冲长度：</p>
+<pre><code class="language-leno">bytes.read_u32(buf, 6)   // 只剩 2 字节 ⇒ 抛错：
+                         // bytes.read_u32: 偏移越界（offset=6, 需要 4 字节, 缓冲长度 8）
+</code></pre>
+<p>这与数组下标 <code>b[o]</code> 同口径，也和本项目的总原则一致：<strong>坏数据要报出来，不要静默当成 0</strong>
+（"手抄版给 0"会把截断的记录读成幽灵单元格，正是最难查的一类解析 bug）。</p>
+<p>要"先判再读"（比如解析可能被截断的记录）用 <code>check</code>，一次判定比 <code>try</code> / <code>catch</code> 便宜得多：</p>
+<pre><code class="language-leno">if bytes.check(buf, off, 10) {
+    int rid = bytes.read_u16(buf, off)
+    int len = bytes.read_u16(buf, off + 2)
+    // …
+}
+</code></pre>
+<p><code>decode_*</code> 是<strong>例外</strong>，它按<strong>流式</strong>语义：<code>n</code> 是"最多多少字节"，超过缓冲剩余长度就按可用的
+部分解码（截断的尾部不报错）。<code>off &lt; 0</code> / <code>n &lt; 0</code> / <code>off</code> 超出缓冲长度仍然抛错。</p>
+<blockquote>
+<p>⚠ 与 <code>strings.byte(s, o)</code> 的差别：那个允许<strong>负数下标</strong>（<code>-1</code> = 最后一个字节），
+<code>bytes.read_*</code> 不允许（负数一律当越界）。二进制格式里的偏移都是算出来的，
+负数只可能是 bug，让它响比让它"从末尾数"安全。</p>
+</blockquote>
+<hr>
+<h2 id="读写示例-biff8-zip-这类小端格式">读写示例（BIFF8 / zip 这类小端格式）</h2>
+<pre><code class="language-leno">import bytes
+import files
+
+string raw = files.read(&quot;book.xls&quot;)          // 字节串载体，不用 to_bytes()
+Array[int] wb = bytes.encode_utf16le(&quot;A1&quot;)   // 写宽字符（无反函数时各项目都手抄过）
+
+if bytes.read_u16(raw, 0) == 0x0809 {        // BOF 记录号，小端
+    int len = bytes.read_u16(raw, 2)
+    print(&quot;第一条记录长度 &quot; + _str(len))
+}
+
+// 写一个 4 字节小端整数到 Array[int]
+Array[int] out = []
+bytes.write_u32(out, 0x04030201)
+print(_str(out))                             // [1, 2, 3, 4]
+</code></pre>
+<h2 id="解码-编码">解码 / 编码</h2>
+<pre><code class="language-leno">// BIFF8 的宽字符串：先读 cch（字符数），再解码 cch*2 字节
+int cch = bytes.read_u16(buf, off)
+string s = bytes.decode_utf16le(buf, off + 2, cch * 2)
+
+// 8 位压缩串：每字节一个码点
+string t = bytes.decode_latin1(buf, off + 2, cch)
+
+// 反向（写文件时）
+Array[int] bytes_le = bytes.encode_utf16le(&quot;中文😀&quot;)   // 中文 2 字节/字，emoji 4 字节
+</code></pre>
+<p>口径：</p>
+<ul>
+<li>UTF-16 的<strong>代理对会合并</strong>（emoji 这类增补平面字符正确成一个字符）</li>
+<li><strong>孤立代理</strong>（脏数据）→ <code>U+FFFD</code>（替换字符），<strong>不抛错</strong> —— 否则一个坏字符就让整份文件解析失败，
+  而结果里出现 <code>�</code> 反而能直接看出"这里坏了"</li>
+<li>奇数尾字节（UTF-16 只给了半个码元）丢弃</li>
+<li><code>encode_utf16le</code> 输出<strong>不带 BOM、不带 NUL</strong>：写多长由调用方按格式决定</li>
+<li>编码时遇到非法 UTF-8 序列 → 同样写 <code>U+FFFD</code></li>
+</ul>
+<hr>
+<h2 id="性能-本机实测-单进程">性能（本机实测，单进程）</h2>
+<table>
+<thead>
+<tr>
+<th>写法</th>
+<th>耗时</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>手写内联 <code>b[o] | b[o+1]&lt;&lt;8 | …</code>（<code>Array[int]</code>，4 次下标）</td>
+<td>42 ns/次</td>
+</tr>
+<tr>
+<td><strong><code>bytes.read_u32</code>（<code>Array[int]</code>）</strong></td>
+<td><strong>16 ns/次</strong></td>
+</tr>
+<tr>
+<td><code>strings.byte</code> × 4（<code>string</code>，4 次 native 调用）</td>
+<td>88 ns/次</td>
+</tr>
+<tr>
+<td><strong><code>bytes.read_u32</code>（<code>string</code>）</strong></td>
+<td><strong>13 ns/次</strong></td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>测法：4KB 缓冲、热循环 51.2 万次读、扣掉空循环开销。
+结论：<strong>连"手写内联"都不划算了</strong> —— 一次 native 调用比 4 次 VM 下标还快。
+因此热循环里也不要再手抄 <code>_u32</code>。</p>
+</blockquote>
+<p>编解码的收益更大（LenoXLSX 的 <code>_utf16</code> 实测）：</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>耗时</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>手抄版（逐字符拼 <code>Array[int]</code> 再 <code>strings.from_bytes</code>）</td>
+<td>3010 ns / 30 字符</td>
+</tr>
+<tr>
+<td>其中真正的 <code>from_bytes</code></td>
+<td>318 ns</td>
+</tr>
+<tr>
+<td><strong><code>bytes.decode_utf16le</code></strong></td>
+<td>与 <code>from_bytes</code> 同量级</td>
+</tr>
+</tbody>
+</table>
+<p>那 90% 的开销是"每个输出字节一次 <code>arr.add</code>（8 字节 Value + 扩容）"。接入后 <code>.xls</code> 实测：
+<strong>全共享字符串的样例 721µs → 581µs（-19%）</strong>、混合样例 918µs → 779µs（-15%）。</p>
+<hr>
+<h2 id="常见坑">常见坑</h2>
+<ol>
+<li><strong>方法名不能写 <code>u8</code> / <code>u16</code> / <code>u32</code> / <code>f64</code></strong> —— 这些是<strong>语言保留字</strong>（C 布局类型名），
+   写成 <code>bytes.u32(...)</code> 直接报语法错误。所以统一是 <code>read_*</code> / <code>write_*</code>。</li>
+<li><strong><code>Array[int]</code> 的元素必须在 <code>0..255</code></strong>，否则抛错（不是截断成低 8 位）。
+   <code>strings.to_bytes()</code> 产出的就是合法字节数组。</li>
+<li><strong>变量别取名 <code>bytes</code></strong>：<code>var bytes = …</code> 之后 <code>bytes.某方法()</code> 会被解析成对变量的实例方法调用，
+   模块在本作用域就用不了了（<code>import bytes</code> 也救不回来）。编译器会发
+   <code>WARN_BUILTIN_MODULE_SHADOWED</code> 提醒，换个名字（如 <code>buf</code>）即可。</li>
+<li><code>read_u64</code> 遇到 &gt; int48 的值会走装箱表示 —— <strong>对外仍然是一个 <code>int</code></strong>，可以正常比较/打印；
+   要按位截断（只留低 64 位）时用 <code>write_u64</code> 的入参语义即可。</li>
+<li><code>bytes.len(x)</code> 对 <code>string</code> 给的是<strong>字节数</strong>（<code>"你好"</code> 是 6）；字符数用 <code>s.len()</code>。</li>
+</ol>
+<hr>
+<h2 id="版本记录">版本记录</h2>
+<ul>
+<li><strong>v1.0（2026-11-28）</strong> 新增：<code>read_*</code>（u8/u16/u32/u64、i16/i32/i64、f32/f64、三种 be）、
+  <code>write_*</code>（含 be）、<code>decode_utf16le</code> / <code>decode_latin1</code> / <code>encode_utf16le</code>、<code>len</code> / <code>check</code>。
+  动机是同一天给内存压力测试提速时发现"字节读取 + 宽字符解码"在各模块里各有一份，
+  且越界口径三套并存。回归：<code>assert/test_bytes.leno</code>。</li>
+</ul>
+</main>
+  <aside class="side"><div class="side-title">本页目录</div><ul><li><a href="#载体-string-或-array-int">载体：string 或 Array[int</a></li><li><a href="#api-总表">API 总表</a></li><li><a href="#越界口径-本模块最容易踩的一条">越界口径（本模块最容易踩的一条）</a></li><li><a href="#读写示例-biff8-zip-这类小端格式">读写示例（BIFF8 / zip 这类小端格式）</a></li><li><a href="#解码-编码">解码 / 编码</a></li><li><a href="#性能-本机实测-单进程">性能（本机实测，单进程）</a></li><li><a href="#常见坑">常见坑</a></li><li><a href="#版本记录">版本记录</a></li></ul></aside>
+</div>
+<nav class="pager"><a href="module_asyncs.html">← 上一篇</a><a href="module_cstructs.html">下一篇 →</a></nav>
+<a class="totop" href="#top" title="返回顶部">↑</a>
+<div id="toast" class="toast"></div>
+</body></html>

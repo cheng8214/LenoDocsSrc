@@ -23,7 +23,7 @@ export var SITE_TITLE = "Leno Docs"
 export var CATEGORIES = [
     cat("01 入门 · 先读这些", false, "第一次接触 Leno：从教程到惯用写法，按顺序读",
         ["Leno零基础入门.md", "安装与第一个项目.md", "常见任务cookbook.md", "示例程序导览.md", "Leno入门教程.md", "FAQ.md", "idioms.md", "语言陷阱速查.md", "Leno_规范草稿.md", "区间口径约定.md", "Leno语法对照_Python_JS_Go.md"]),
-    cat("02 模块 API 参考", false, "20 个标准模块的函数清单 —— 写代码时最常翻的",
+    cat("02 模块 API 参考", false, "标准模块的函数清单 —— 写代码时最常翻的",
         ["PREFIX:module_"]),
     cat("03 使用指南", false, "按任务查：import / 打包 / 并发 / FFI / 加密 / GUI 布局",
         ["SUFFIX:使用指南.md", "并发选择指引.md", "布局配方.md", "包管理与安装使用指南.md", "单文件打包使用指南.md", "Leno跨模块clib开发经验.md", "加密算法示例指南.md"]),
