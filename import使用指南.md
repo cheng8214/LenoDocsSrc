@@ -823,6 +823,27 @@ enum 支持链式传导——模块 B `use a.Key` 后，模块 C `import B; use 
 > **带载荷 enum**（`enum Msg { progress(int n) }`）同样要求 `export`：非导出的经
 > `use k.Msg` 也会报「…没有 export」（2026-11-28 补，此前这条通道漏了校验）。
 
+带载荷 enum 也可以**不写 `use`**，直接用模块限定名构造与匹配（2026-11-28 起）：
+
+```leno
+// msg.leno
+export enum Msg { text(string s); quit() }
+
+// main.leno
+import "msg.leno" as m
+
+main() {
+    var c = m.Msg.text("hi")          // 限定名构造
+    switch c {
+        case m.Msg.text(s) { print(s) }   // 限定名模式匹配
+        case m.Msg.quit() { print("bye") }
+    }
+}
+```
+
+内部等价于惰性 `use m.Msg`（会把同名 struct 符号导入当前作用域），因此两种写法可以混用。
+非导出的带载荷 enum 走限定名同样报「…没有 export」。
+
 ### 8.3 use 类型链式传导
 
 `use` 的类型可以通过模块链自动传递，无需手动重导出：

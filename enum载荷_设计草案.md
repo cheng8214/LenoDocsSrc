@@ -331,8 +331,9 @@ func sig(Res[int] r): string { return "x" }
 ### 已知边界
 
 - 类型参数暂不支持约束/默认值（`enum R[T: Face]`）：解析器只认名字列表。
-- 显式写法只支持**裸类型名**：`Res[int].ok(…)` ✓；`gm.Res[int].ok(…)`（限定名）仍走原路径
-  —— 跨模块类型在消费端本来就不带类型参数（擦除模型），需要显式实参时先 `use gm.Res`。
+- **带显式类型实参**时只支持裸类型名：`Res[int].ok(…)` ✓；`gm.Res[int].ok(…)`（限定名 + 显式实参）
+  仍走原路径 —— 跨模块类型在消费端本来就不带类型参数（擦除模型），需要显式实参时先 `use gm.Res`。
+  （**不带**显式实参的限定名构造 `gm.Res.ok(…)` / `case gm.Res.ok(v)` 自 2026-11-28 起可用。）
 - 载荷里没有 `T` 的成员（`err(int, string)`）在**完全无上下文**时仍推不出，必须写显式形式
   或给带类型的声明 —— 这是信息论上的边界，不是实现缺口。
 
@@ -341,6 +342,10 @@ func sig(Res[int] r): string { return "x" }
 `export enum Res[T] { ok(T v) … }` + 消费端 `use m.Res` 现在完整可用：
 跨模块返回、`switch` 匹配、消费端自己构造、按值相等都通
 （钉子：`assert/test_enum_payload_generic_mod.leno` + `assert/helpers/enum_generic_mod.leno`）。
+
+**限定名形态（2026-11-28 补齐）**：不写 `use`、直接 `import "m.leno" as m` 也能用
+`m.Res.ok(…)` 构造、`switch` 里 `case m.Res.ok(v)` 匹配（内部等价于惰性 `use m.Res`，
+并把同名 struct 符号导入当前作用域）；非导出的带载荷 enum 走限定名同样报「…没有 export」。
 
 实现上只有一个关键点：**类型实参要从"看起来像 int"的旧标签里救回来**。
 载荷 enum 在生产端降级成同名 struct，但导出的函数签名里那一处类型仍是 `TYPE_ENUM`

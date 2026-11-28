@@ -398,8 +398,9 @@ func sig(Res[int] r): string { return "x" }
 <h3 id="已知边界">已知边界</h3>
 <ul>
 <li>类型参数暂不支持约束/默认值（<code>enum R[T: Face]</code>）：解析器只认名字列表。</li>
-<li>显式写法只支持<strong>裸类型名</strong>：<code>Res[int].ok(…)</code> ✓；<code>gm.Res[int].ok(…)</code>（限定名）仍走原路径
-  —— 跨模块类型在消费端本来就不带类型参数（擦除模型），需要显式实参时先 <code>use gm.Res</code>。</li>
+<li><strong>带显式类型实参</strong>时只支持裸类型名：<code>Res[int].ok(…)</code> ✓；<code>gm.Res[int].ok(…)</code>（限定名 + 显式实参）
+  仍走原路径 —— 跨模块类型在消费端本来就不带类型参数（擦除模型），需要显式实参时先 <code>use gm.Res</code>。
+  （<strong>不带</strong>显式实参的限定名构造 <code>gm.Res.ok(…)</code> / <code>case gm.Res.ok(v)</code> 自 2026-11-28 起可用。）</li>
 <li>载荷里没有 <code>T</code> 的成员（<code>err(int, string)</code>）在<strong>完全无上下文</strong>时仍推不出，必须写显式形式
   或给带类型的声明 —— 这是信息论上的边界，不是实现缺口。</li>
 </ul>
@@ -407,6 +408,9 @@ func sig(Res[int] r): string { return "x" }
 <p><code>export enum Res[T] { ok(T v) … }</code> + 消费端 <code>use m.Res</code> 现在完整可用：
 跨模块返回、<code>switch</code> 匹配、消费端自己构造、按值相等都通
 （钉子：<code>assert/test_enum_payload_generic_mod.leno</code> + <code>assert/helpers/enum_generic_mod.leno</code>）。</p>
+<p><strong>限定名形态（2026-11-28 补齐）</strong>：不写 <code>use</code>、直接 <code>import "m.leno" as m</code> 也能用
+<code>m.Res.ok(…)</code> 构造、<code>switch</code> 里 <code>case m.Res.ok(v)</code> 匹配（内部等价于惰性 <code>use m.Res</code>，
+并把同名 struct 符号导入当前作用域）；非导出的带载荷 enum 走限定名同样报「…没有 export」。</p>
 <p>实现上只有一个关键点：<strong>类型实参要从"看起来像 int"的旧标签里救回来</strong>。
 载荷 enum 在生产端降级成同名 struct，但导出的函数签名里那一处类型仍是 <code>TYPE_ENUM</code>
 （<code>export func make(): Res[int]</code> 就是这样）⇒ 消费端 <code>Res[int] r = m.make(5)</code> 会报

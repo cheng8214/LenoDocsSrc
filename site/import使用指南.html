@@ -764,6 +764,23 @@ main() {
 <strong>带载荷 enum</strong>（<code>enum Msg { progress(int n) }</code>）同样要求 <code>export</code>：非导出的经
 <code>use k.Msg</code> 也会报「…没有 export」（2026-11-28 补，此前这条通道漏了校验）。</p>
 </blockquote>
+<p>带载荷 enum 也可以<strong>不写 <code>use</code></strong>，直接用模块限定名构造与匹配（2026-11-28 起）：</p>
+<pre><code class="language-leno">// msg.leno
+export enum Msg { text(string s); quit() }
+
+// main.leno
+import &quot;msg.leno&quot; as m
+
+main() {
+    var c = m.Msg.text(&quot;hi&quot;)          // 限定名构造
+    switch c {
+        case m.Msg.text(s) { print(s) }   // 限定名模式匹配
+        case m.Msg.quit() { print(&quot;bye&quot;) }
+    }
+}
+</code></pre>
+<p>内部等价于惰性 <code>use m.Msg</code>（会把同名 struct 符号导入当前作用域），因此两种写法可以混用。
+非导出的带载荷 enum 走限定名同样报「…没有 export」。</p>
 <h3 id="8-3-use-类型链式传导">8.3 use 类型链式传导</h3>
 <p><code>use</code> 的类型可以通过模块链自动传递，无需手动重导出：</p>
 <pre><code class="language-leno">// d.leno - 最底层定义类型
