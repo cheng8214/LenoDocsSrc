@@ -80,11 +80,21 @@ Window win = SDL3.createWindow(...)                       // 漏了 Window ⇒�
 - 跨文件使用 ⇒ 必须 `export` + 在使用方 `import` / `use`
 - **类型同理**：`struct` / `enum` / `face` / `alias` 不写 `export` 也跨不过模块边界
   （`new m.X()` / `use m.X` / `m.X` 当类型名或成员访问都会报「没有 export」，2026-11-28 起 enum、face 也纳入）
+- **导出签名/公有字段不能引用本文件未导出的类型**（2026-11-28）：`export func make(): Hidden`
+  里 `Hidden` 若在本文件声明却没 `export` ⇒ **编译期报错**。原因：所有模块的类型定义共享
+  同一个根作用域，字段访问只按 struct 名查 ⇒ 消费端拿到值就能 `h.a` 直接读私有字段
+  （`type(h)` 还会带出私有类型名），等于把私有类型借出去。`pri` 字段不算泄漏（外部访问
+  本就被私有成员检查拦住）；引用**别的模块已导出**的类型不受影响。
 
 ```leno
 func helper(): int { return 1 }        // ✅ 文件私有
 export func helper(): int { return 1 } // ✅ 对外可见
 pri func helper(): int { return 1 }    // ❌ 语法错误（pri 只对 struct 成员有意义）
+
+struct Hidden { int a = 0 }
+export func make(): Hidden { return new Hidden(a = 5) }   // ❌ 编译期报错：返回类型 'Hidden' 未 export
+export struct Outer { Hidden h }                          // ❌ 公有字段 'h' 类型 'Hidden' 未 export
+// 修复：把 Hidden 改成 `export struct Hidden`，或改用公有类型 / `pri` 字段
 ```
 
 ---
