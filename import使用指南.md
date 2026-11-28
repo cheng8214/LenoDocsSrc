@@ -78,8 +78,8 @@ Window win = SDL3.createWindow(...)                       // 漏了 Window ⇒�
 - 模块级函数**不能**写 `pri func` ⇒ 报「语法错误：期望表达式」，错误信息指不到真正病因 ✗
 - 文件私有 = 不写 `export`（不是写 `pri`）：`func helper()` 只在本文件可见 ✓
 - 跨文件使用 ⇒ 必须 `export` + 在使用方 `import` / `use`
-- **类型同理**：`struct` / `enum` / `alias` 不写 `export` 也跨不过模块边界
-  （`new m.X()` / `use m.X` / `m.X` 当类型名或成员访问都会报「没有 export」，2026-11-28 起 enum 也纳入）
+- **类型同理**：`struct` / `enum` / `face` / `alias` 不写 `export` 也跨不过模块边界
+  （`new m.X()` / `use m.X` / `m.X` 当类型名或成员访问都会报「没有 export」，2026-11-28 起 enum、face 也纳入）
 
 ```leno
 func helper(): int { return 1 }        // ✅ 文件私有

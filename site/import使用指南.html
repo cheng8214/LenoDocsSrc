@@ -85,8 +85,8 @@ Window win = SDL3.createWindow(...)                       // 漏了 Window ⇒�
 <li>模块级函数<strong>不能</strong>写 <code>pri func</code> ⇒ 报「语法错误：期望表达式」，错误信息指不到真正病因 ✗</li>
 <li>文件私有 = 不写 <code>export</code>（不是写 <code>pri</code>）：<code>func helper()</code> 只在本文件可见 ✓</li>
 <li>跨文件使用 ⇒ 必须 <code>export</code> + 在使用方 <code>import</code> / <code>use</code></li>
-<li><strong>类型同理</strong>：<code>struct</code> / <code>enum</code> / <code>alias</code> 不写 <code>export</code> 也跨不过模块边界
-  （<code>new m.X()</code> / <code>use m.X</code> / <code>m.X</code> 当类型名或成员访问都会报「没有 export」，2026-11-28 起 enum 也纳入）</li>
+<li><strong>类型同理</strong>：<code>struct</code> / <code>enum</code> / <code>face</code> / <code>alias</code> 不写 <code>export</code> 也跨不过模块边界
+  （<code>new m.X()</code> / <code>use m.X</code> / <code>m.X</code> 当类型名或成员访问都会报「没有 export」，2026-11-28 起 enum、face 也纳入）</li>
 </ul>
 <pre><code class="language-leno">func helper(): int { return 1 }        // ✅ 文件私有
 export func helper(): int { return 1 } // ✅ 对外可见
