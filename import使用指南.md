@@ -820,6 +820,8 @@ enum 支持链式传导——模块 B `use a.Key` 后，模块 C `import B; use 
 > 模块里若写成 `enum Key`（无 `export`），下面三种写法都会报「…没有 export」——
 > `use k.Key`、`k.Key.ESCAPE`（成员访问）、`func f(k.Key e)`（类型名）。
 > 只有 `export enum Key { … }` 能跨模块。
+> **带载荷 enum**（`enum Msg { progress(int n) }`）同样要求 `export`：非导出的经
+> `use k.Msg` 也会报「…没有 export」（2026-11-28 补，此前这条通道漏了校验）。
 
 ### 8.3 use 类型链式传导
 
