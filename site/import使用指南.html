@@ -87,7 +87,8 @@ Window win = SDL3.createWindow(...)                       // 漏了 Window ⇒�
 <li>跨文件使用 ⇒ 必须 <code>export</code> + 在使用方 <code>import</code> / <code>use</code></li>
 <li><strong>类型同理</strong>：<code>struct</code> / <code>enum</code> / <code>face</code> / <code>alias</code> 不写 <code>export</code> 也跨不过模块边界
   （<code>new m.X()</code> / <code>use m.X</code> / <code>m.X</code> 当类型名或成员访问都会报「没有 export」，2026-11-28 起 enum、face 也纳入）</li>
-<li><strong>导出签名/公有字段不能引用本文件未导出的类型</strong>（2026-11-28）：<code>export func make(): Hidden</code>
+<li><strong>导出签名 / 公有字段 / 导出变量不能引用本文件未导出的类型</strong>（2026-11-28）：
+  <code>export func make(): Hidden</code>、<code>export struct Outer { Hidden h }</code>、<code>export Hidden g = …</code>
   里 <code>Hidden</code> 若在本文件声明却没 <code>export</code> ⇒ <strong>编译期报错</strong>。原因：所有模块的类型定义共享
   同一个根作用域，字段访问只按 struct 名查 ⇒ 消费端拿到值就能 <code>h.a</code> 直接读私有字段
   （<code>type(h)</code> 还会带出私有类型名），等于把私有类型借出去。<code>pri</code> 字段不算泄漏（外部访问
@@ -100,6 +101,7 @@ pri func helper(): int { return 1 }    // ❌ 语法错误（pri 只对 struct �
 struct Hidden { int a = 0 }
 export func make(): Hidden { return new Hidden(a = 5) }   // ❌ 编译期报错：返回类型 'Hidden' 未 export
 export struct Outer { Hidden h }                          // ❌ 公有字段 'h' 类型 'Hidden' 未 export
+export Hidden g = new Hidden(a = 5)                       // ❌ 导出变量类型 'Hidden' 未 export
 // 修复：把 Hidden 改成 `export struct Hidden`，或改用公有类型 / `pri` 字段
 </code></pre>
 <hr>
