@@ -297,7 +297,8 @@ struct Msg {
   于是编译期默默挑了先导入的那份；形状冲突只有运行期的 <code>def_owner_conflict</code> 才查，
   而它是在两份 <code>OP_STRUCT_DEF</code> 都注册时才触发 —— 那时 main 可能已经拿其中一份跑过了。</li>
 <li>修法：导入时按<strong>成员名 + 参数个数</strong>比形状（与 <code>def_owner_conflict</code> 同口径），一致才幂等放行，
-  不一致就在<strong>编译期</strong>报错并点名"给其中一个改名 / 别 use、用限定名 <code>a.Ev</code> / <code>b.Ev</code>"。</li>
+  不一致就在<strong>编译期</strong>报错并点名"给其中一个改名"（限定名 <code>a.Ev</code> / <code>b.Ev</code> 也绕不开：
+  运行期同名 struct 只能注册一份，2026-11-28 修正了此前"改用限定名"的误导建议）。</li>
 </ul>
 <h3 id="泛型-并发-json-往返-压测通过-无-bug">⑤ 泛型 / 并发 / JSON 往返：压测通过，无 bug</h3>
 <table>
@@ -411,6 +412,11 @@ func sig(Res[int] r): string { return "x" }
 <p><strong>限定名形态（2026-11-28 补齐）</strong>：不写 <code>use</code>、直接 <code>import "m.leno" as m</code> 也能用
 <code>m.Res.ok(…)</code> 构造、<code>switch</code> 里 <code>case m.Res.ok(v)</code> 匹配（内部等价于惰性 <code>use m.Res</code>，
 并把同名 struct 符号导入当前作用域）；非导出的带载荷 enum 走限定名同样报「…没有 export」。</p>
+<p><strong>消费端的函数返回值也能 <code>switch</code>（2026-11-28）</strong>：<code>var c = m.make()</code>（<code>m.make</code> 返回跨模块载荷
+enum）的静态类型在消费端仍是 <code>TYPE_ENUM</code>，但只要当前作用域能解析出同名载荷视图
+（<code>use m.Res</code> / 限定名都行），<code>switch c { case Res.ok(v) { … } }</code> 就成立 —— 降级改写前会把该变量
+类型订正回 <code>TYPE_STRUCT</code>（载荷 enum 运行期本来就是 struct）。没有导入该 enum 时仍不能直接读
+<code>.tag</code> / <code>.p0</code>（它们是实现细节，不对外）。</p>
 <p>实现上只有一个关键点：<strong>类型实参要从"看起来像 int"的旧标签里救回来</strong>。
 载荷 enum 在生产端降级成同名 struct，但导出的函数签名里那一处类型仍是 <code>TYPE_ENUM</code>
 （<code>export func make(): Res[int]</code> 就是这样）⇒ 消费端 <code>Res[int] r = m.make(5)</code> 会报
