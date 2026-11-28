@@ -137,6 +137,32 @@ Sys.fileIcon("C:\\Windows\\notepad.exe", true)         // 16×16
 - **Linux/macOS 未实现**（freedesktop 那边要走 icon theme 查找，工作量另算）⇒ `ok=false`
 - 每次调用都要走一遍 Shell + GDI（取图标、建兼容 DC、`GetDIBits`）⇒ **别每帧调**，缓存结果
 
+## 平台能力（v0.2 起）
+
+`capabilities()` 返回一张能力表，用来**区分「这台机器没有」和「这个平台不会」**：
+
+```leno
+var c = Sys.capabilities()
+if c["volumes"] as bool {
+    for Sys.listVolumes() to v { /* 画磁盘列表 */ }
+} else {
+    // 该平台没有卷枚举能力（macOS）⇒ 隐藏这一块，别画一个空列表
+}
+```
+
+| 键 | Windows | Linux | macOS |
+|---|---|---|---|
+| `volumes` / `memory` / `cpu` / `processes` | ✓ | ✓ | ✗ |
+| `trash` / `startupItems` / `installedSoftware` / `recentFiles` | ✓ | ✓ | ✗ |
+| `fileIcon` | ✓ | ✗ | ✗ |
+| `watch`（轮询引擎） | ✓ | ✓ | ✓ |
+| `watchNative` | ✓ | ✗（inotify 未实现） | ✗ |
+
+**为什么需要**：macOS 既没有 `/proc` 也没有 Win32 API，那些探针函数会返回**空数组 / 全 0**。
+`memoryUsage()` 这类带 `ok`、`totalKb` 字段的还能靠 `totalKb == 0` 判断，但 `listVolumes()`
+返回的是**数组**（没有"查询是否成功"的字段）⇒ 空数组到底意味着"没挂盘"还是"不会枚举"，
+上层分不出来。所以先问 `capabilities()`。
+
 ## 桌面集成
 
 | 函数 | 说明 |

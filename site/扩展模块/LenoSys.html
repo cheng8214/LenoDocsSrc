@@ -259,6 +259,61 @@ Sys.fileIcon(&quot;C:\\Windows\\notepad.exe&quot;, true)         // 16×16
 <li><strong>Linux/macOS 未实现</strong>（freedesktop 那边要走 icon theme 查找，工作量另算）⇒ <code>ok=false</code></li>
 <li>每次调用都要走一遍 Shell + GDI（取图标、建兼容 DC、<code>GetDIBits</code>）⇒ <strong>别每帧调</strong>，缓存结果</li>
 </ul>
+<h2 id="平台能力-v0-2-起">平台能力（v0.2 起）</h2>
+<p><code>capabilities()</code> 返回一张能力表，用来<strong>区分「这台机器没有」和「这个平台不会」</strong>：</p>
+<pre><code class="language-leno">var c = Sys.capabilities()
+if c[&quot;volumes&quot;] as bool {
+    for Sys.listVolumes() to v { /* 画磁盘列表 */ }
+} else {
+    // 该平台没有卷枚举能力（macOS）⇒ 隐藏这一块，别画一个空列表
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>键</th>
+<th>Windows</th>
+<th>Linux</th>
+<th>macOS</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>volumes</code> / <code>memory</code> / <code>cpu</code> / <code>processes</code></td>
+<td>✓</td>
+<td>✓</td>
+<td>✗</td>
+</tr>
+<tr>
+<td><code>trash</code> / <code>startupItems</code> / <code>installedSoftware</code> / <code>recentFiles</code></td>
+<td>✓</td>
+<td>✓</td>
+<td>✗</td>
+</tr>
+<tr>
+<td><code>fileIcon</code></td>
+<td>✓</td>
+<td>✗</td>
+<td>✗</td>
+</tr>
+<tr>
+<td><code>watch</code>（轮询引擎）</td>
+<td>✓</td>
+<td>✓</td>
+<td>✓</td>
+</tr>
+<tr>
+<td><code>watchNative</code></td>
+<td>✓</td>
+<td>✗（inotify 未实现）</td>
+<td>✗</td>
+</tr>
+</tbody>
+</table>
+<p><strong>为什么需要</strong>：macOS 既没有 <code>/proc</code> 也没有 Win32 API，那些探针函数会返回<strong>空数组 / 全 0</strong>。
+<code>memoryUsage()</code> 这类带 <code>ok</code>、<code>totalKb</code> 字段的还能靠 <code>totalKb == 0</code> 判断，但 <code>listVolumes()</code>
+返回的是<strong>数组</strong>（没有"查询是否成功"的字段）⇒ 空数组到底意味着"没挂盘"还是"不会枚举"，
+上层分不出来。所以先问 <code>capabilities()</code>。</p>
 <h2 id="桌面集成">桌面集成</h2>
 <table>
 <thead>
@@ -351,7 +406,7 @@ Sys.fileIcon(&quot;C:\\Windows\\notepad.exe&quot;, true)         // 16×16
   跨模块使用时按惯例 <code>use Sys.VolumeInfo</code>（或用 <code>var v = ...</code> 让编译器推断）。</li>
 </ul>
 </main>
-  <aside class="side"><div class="side-title">本页目录</div><ul><li><a href="#平台与环境">平台与环境</a></li><li><a href="#进程">进程</a></li><li><a href="#磁盘与卷-v0-2-起含-listvolumes">磁盘与卷（v0.2 起含 listVolumes）</a></li><li><a href="#实时资源-v0-2-起">实时资源（v0.2 起）</a></li><li><a href="#文件图标-v0-2-起">文件图标（v0.2 起）</a></li><li><a href="#桌面集成">桌面集成</a></li><li><a href="#回收站">回收站</a></li><li><a href="#开机自启-已装软件-最近文件">开机自启 / 已装软件 / 最近文件</a></li><li><a href="#口径与边界">口径与边界</a></li></ul></aside>
+  <aside class="side"><div class="side-title">本页目录</div><ul><li><a href="#平台与环境">平台与环境</a></li><li><a href="#进程">进程</a></li><li><a href="#磁盘与卷-v0-2-起含-listvolumes">磁盘与卷（v0.2 起含 listVolumes）</a></li><li><a href="#实时资源-v0-2-起">实时资源（v0.2 起）</a></li><li><a href="#文件图标-v0-2-起">文件图标（v0.2 起）</a></li><li><a href="#平台能力-v0-2-起">平台能力（v0.2 起）</a></li><li><a href="#桌面集成">桌面集成</a></li><li><a href="#回收站">回收站</a></li><li><a href="#开机自启-已装软件-最近文件">开机自启 / 已装软件 / 最近文件</a></li><li><a href="#口径与边界">口径与边界</a></li></ul></aside>
 </div>
 <nav class="pager"><a href="../扩展模块/LenoStats.html">← 上一篇</a><a href="../扩展模块/LenoTUI.html">下一篇 →</a></nav>
 <a class="totop" href="#top" title="返回顶部">↑</a>
