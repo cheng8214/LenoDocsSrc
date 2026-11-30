@@ -20,6 +20,142 @@ func cat(string name, bool fold, string desc, Array[string] rules):Cat {
 
 export var SITE_TITLE = "Leno"
 
+// ==================== 案例门户页（展示型页面，2026-11-30）====================
+// 背景：aria.html 那种"产品落地页"很好看，但 9 个案例页此前都套文档三栏模板，
+//   显得干瘪。这里把展示信息抽成表（和 APPS 一样属于产品信息，不是文档内容），
+//   build_html.leno 用 APP_CASE_TPL 渲染成门户页。
+export struct CaseInfo {
+    string file = ""       // 对应的 md 相对路径（含 案例/ 前缀）
+    string name = ""       // 显示名
+    string tag = ""        // 一句话类别角标
+    string tagline = ""    // hero 大标题下的一句话定位
+    string lead = ""       // 导语（2~3 句，可含 <b>/<code>）
+    Array[string] tags = []      // hero 顶部的特性胶囊
+    string shot = ""       // 主截图（相对 site 根，不含 ../）
+    string shotcap = ""    // 主截图说明
+    int files = 0          // .leno 文件数
+    int lines = 0          // 代码行数
+    Array[string] highlights = []   // 亮点卡（"标题||说明"）
+    Array[string] takeaways = []    // 值得借鉴的几点
+    string repo = ""       // 公开仓库 URL（"" = 未公开）
+    string dl = ""         // 下载/发行版 URL（"" = 不显示）
+    string page = ""       // 站内详情页（如 aria.html）
+}
+
+export var CASES = [
+    new CaseInfo(file = "案例/Aria.md", name = "Aria", tag = "桌面 · 音乐",
+        tagline = "播放器内核 + 逐字歌词 + 多音源，一个真正能听的桌面客户端",
+        lead = "一个桌面音乐客户端：播放器内核、歌词页、多音源搜索、缓存与封面管理，界面用 <code>LenoSDL3</code> 画。客户端与服务端都是 Leno 代码。",
+        tags = ["LenoSDL3", "threads ×18", "27,475 行", "单文件分发"],
+        shot = "images/案例/aria-2-home.jpg", shotcap = "首页：继续收听 / 为你推荐 / 最近添加",
+        files = 79, lines = 27475,
+        highlights = ["播放内核||<code>player_core</code> 管状态、<code>player_tick</code> 管每帧推进，测试好写",
+                      "页面即文件||一个界面一个 <code>.leno</code> 文件，改界面不用在几千行里翻",
+                      "不卡界面||下载 / 解码 / 抓取全走 <code>threads</code>，界面线程只管画"],
+        takeaways = ["把\"播放\"拆成 <code>player_core</code> + <code>player_tick</code>：核心状态与每帧推进分开，测试好写。",
+                     "页面即文件（<code>page_lyric.leno</code>）：一个界面一个文件。",
+                     "<code>threads×18</code>：下载 / 解码 / 抓取都不阻塞界面线程。"],
+        repo = "", dl = "", page = "aria.html"),
+
+    new CaseInfo(file = "案例/LenoMusic.md", name = "LenoMusic", tag = "桌面 · 音乐",
+        tagline = "多音源搜索 / 试听 / 下载，GUI 与 CLI 共用一套引擎",
+        lead = "多音源的音乐<strong>搜索 / 试听 / 下载</strong>工具，<code>GUI</code> 与 <code>CLI</code> 两个入口共用一套引擎；ID3/FLAC 标签读写、FFT 频谱都在语言层。",
+        tags = ["LenoSDL3", "web_net ×15", "jsons ×14", "16,420 行"],
+        shot = "images/案例/music-1-main.png", shotcap = "LenoMusic 运行时主界面",
+        files = 46, lines = 16420,
+        highlights = ["双入口共用引擎||GUI 与 CLI 都只调下层函数，不复制业务逻辑",
+                      "下载与界面解耦||<code>threads</code> 并行下载，界面只订阅进度",
+                      "带断言测试||3 个 <code>test_*.leno</code> 覆盖下载状态机与并行下载"],
+        takeaways = ["同一套引擎两个入口：GUI 和 CLI 都只调下层函数，不复制业务逻辑。",
+                     "下载与界面解耦：<code>threads</code> 并行下载，界面只订阅进度。",
+                     "附带 3 个 <code>test_*.leno</code>（约 800 行）：下载状态机、并行下载都有断言。"],
+        repo = "https://gitee.com/cheng8214/LenoMusic", dl = "https://gitee.com/cheng8214/LenoMusic/releases", page = ""),
+
+    new CaseInfo(file = "案例/LenoGame.md", name = "LenoGame", tag = "桌面 · 游戏",
+        tagline = "9 个图形小游戏，键盘 / 碰撞 / 精灵图全在语言层",
+        lead = "九个完整的小游戏 / 动画，全部用 <code>LenoSDL3</code> 绘制：植物大战僵尸、塔防、超级玛丽、飞机大战、俄罗斯方块、五子棋、扫雷……",
+        tags = ["LenoSDL3", "25 个文件", "1,971 张素材", "21,217 行"],
+        shot = "images/案例/game-1-gomoku.png", shotcap = "五子棋对战菜单（本机实跑）",
+        files = 25, lines = 21217,
+        highlights = ["逻辑与素材分开||<code>*_types.leno</code> / <code>*_util.leno</code> 放数据与工具，主文件只写循环与规则",
+                      "工具链自举||<code>anim_editor.leno</code>（1,891 行）用 Leno 写了编辑器给游戏做地图和动画",
+                      "快速迭代||没有打包 exe 的硬需求时，直接 <code>leno xxx.leno</code> 迭代最快"],
+        takeaways = ["游戏逻辑和素材分开：主文件只写循环与规则。",
+                     "<code>anim_editor.leno</code>（1,891 行）：用 Leno 写了个编辑器做地图和动画。",
+                     "没有打包成 exe 的硬需求时，直接 <code>leno xxx.leno</code> 迭代最快。"],
+        repo = "https://gitee.com/cheng8214/LenoGame", dl = "", page = ""),
+
+    new CaseInfo(file = "案例/LenoCleaner.md", name = "LenoCleaner", tag = "桌面 · 系统工具",
+        tagline = "C 盘清理：扫描规则与界面分离，加规则不动界面",
+        lead = "扫描并清理 C 盘上的缓存 / 垃圾（浏览器缓存、聊天记录缓存、崩溃转储、D3D 着色器缓存…），带图形界面与<strong>规则表</strong>。",
+        tags = ["LenoSDL3", "规则表驱动", "11 个文件", "4,529 行"],
+        shot = "images/案例/cleaner-1-main.png", shotcap = "主界面：15 类可清理项",
+        files = 11, lines = 4529,
+        highlights = ["规则独立成表||<code>cleaner_rules.leno</code>（941 行）：加一个可清理位置只改规则",
+                      "规则表自带测试||<code>test_rules.leno</code>（380 行）守住路径匹配逻辑",
+                      "扫描不卡界面||界面与扫描线程分离，扫描大目录时界面不卡"],
+        takeaways = ["清理规则独立成表：加一个\"可清理位置\"只改规则，不动界面。",
+                     "规则表自带测试：路径匹配这类逻辑最容易被误改，测试是护栏。",
+                     "界面与扫描线程分离，扫描大目录时界面不卡。"],
+        repo = "https://gitee.com/cheng8214/LenoCleaner", dl = "", page = ""),
+
+    new CaseInfo(file = "案例/LenoTrae.md", name = "LenoTrae", tag = "桌面 · 自动化",
+        tagline = "托盘常驻 + 定时调度 + 失败重试的签到工具",
+        lead = "每天自动完成 Trae 的签到，托盘常驻、可配置重试间隔（1/15/30/60/120 分钟），带设置对话框与历史记录。",
+        tags = ["托盘 GUI", "定时调度", "12 个文件", "3,460 行"],
+        shot = "images/案例/trae-1-main.png", shotcap = "运行时主界面（账号已打码）",
+        files = 12, lines = 3460,
+        highlights = ["签到是纯函数层||<code>trae_sign.leno</code>，GUI / 托盘只是壳，命令行也能跑",
+                      "调度单独成文件||<code>trae_auto.leno</code> 管定时 + 重试，调策略不用碰界面",
+                      "配置不丢||走 <code>trae_settings.leno</code> + JSON，升级不丢用户设置"],
+        takeaways = ["\"签到\"是纯函数层，GUI / 托盘只是壳：命令行能跑、托盘也能跑。",
+                     "定时 + 重试单独一个调度文件，调策略不用碰界面。",
+                     "配置走 <code>trae_settings.leno</code> + JSON，升级不丢用户设置。"],
+        repo = "https://gitee.com/cheng8214/LenoTrae", dl = "", page = ""),
+
+    new CaseInfo(file = "案例/LenoWorkBuddy.md", name = "LenoWorkBuddy", tag = "桌面 · 自动化",
+        tagline = "自动签到 + 成长中心，支持静默模式给计划任务跑",
+        lead = "每天自动签到（可配静默模式给计划任务用），另外把\"成长中心\"的任务也一并做完；带 GUI 壳与单元 / 流程测试。",
+        tags = ["静默模式", "鉴权分层", "16 个文件", "5,338 行"],
+        shot = "images/案例/wb-1-main.png", shotcap = "运行时主界面（账号已打码）",
+        files = 16, lines = 5338,
+        highlights = ["静默模式||同一入口能\"给人看\"也能\"给计划任务跑\"，输出目的地可切换",
+                      "鉴权单独一层||<code>wb_auth.leno</code>（934 行）管 token 过期 / 续期 / 失效",
+                      "测试分两级||<code>test_wb_units</code>（单元）+ <code>test_wb_flow</code>（全流程）"],
+        takeaways = ["静默模式：同一个入口能\"给人看\"也能\"给计划任务跑\"。",
+                     "鉴权单独一层：token 过期、续期、失效检测都在 <code>wb_auth.leno</code>。",
+                     "测试分两级：改逻辑时先跑单元，再跑全流程。"],
+        repo = "https://gitee.com/cheng8214/LenoWorkBuddy", dl = "", page = ""),
+
+    new CaseInfo(file = "案例/LenoDumate.md", name = "LenoDumate", tag = "桌面 · 签到",
+        tagline = "AES-256-GCM 解 cookies，把客户端签到变成单 exe",
+        lead = "百度搭子（千帆桌面客户端）的每日签到：读本机登录态 → <code>AES-256-GCM</code> 解密 cookies → 调接口签到，带积分 / 到期查询与登录态健康检查。",
+        tags = ["Crypto", "子命令 CLI", "7 个文件", "2,011 行"],
+        shot = "images/案例/dumate-1-app.png", shotcap = "界面（截图来自项目仓库）",
+        files = 7, lines = 2011,
+        highlights = ["子命令式 CLI||<code>status</code> / <code>health</code> / <code>credits</code>，一个入口多种动作",
+                      "协议自动化||<code>Crypto</code> + <code>jsons</code> 就能干，编译成单 exe 发给别人",
+                      "无界面核心||<code>dumate_stub.leno</code> 单独留一份，方便无图形环境跑"],
+        takeaways = ["子命令式 CLI：一个入口多种动作，比做五个脚本好维护。",
+                     "<code>Crypto</code> + <code>jsons</code> 就能干\"协议自动化\"，能编译成单 exe。",
+                     "<code>dumate_stub.leno</code>：把\"不含界面的核心\"单独留一份。"],
+        repo = "https://gitee.com/cheng8214/LenoDumate", dl = "", page = ""),
+
+    new CaseInfo(file = "案例/AriaDeployd.md", name = "AriaDeployd", tag = "服务端 · 运维",
+        tagline = "两个文件写成的内网部署守护进程，curl 就能传 exe",
+        lead = "跑在目标机上的<strong>部署守护进程</strong>：起一个内网 HTTP 小服务，让开发机用 <code>curl</code> 就能上传 exe 到指定目录、停 / 启 / 重启进程 —— 不用远程桌面手点。",
+        tags = ["LenoHTTP", "内网服务", "2 个文件", "839 行"],
+        shot = "", shotcap = "",
+        files = 2, lines = 839,
+        highlights = ["两个文件就够||服务端 <code>deployd.leno</code> + 客户端 <code>deploy.leno</code>，无框架依赖",
+                      "内网小服务是舒适区||比 Python 省解释器和虚拟环境，比 Go 少一堆样板",
+                      "原始字节搬运||上传不重压已有内容，避免二次压缩把 exe 弄坏"],
+        takeaways = ["两个文件就够：服务端 + 客户端，没有框架依赖。",
+                     "这类\"内网小服务\"是 Leno 的舒适区。",
+                     "上传走原始字节搬运，不重压已有内容（避免二次压缩把 exe 弄坏）。"],
+        repo = "https://gitee.com/cheng8214/AriaDeployd", dl = "", page = ""),
+]
+
 export var CATEGORIES = [
     cat("01 入门 · 先读这些", false, "第一次接触 Leno：从教程到惯用写法，按顺序读",
         ["Leno零基础入门.md", "安装与第一个项目.md", "常见任务cookbook.md", "示例程序导览.md", "Leno入门教程.md", "FAQ.md", "idioms.md", "语言陷阱速查.md", "Leno_规范草稿.md", "区间口径约定.md", "Leno语法对照_Python_JS_Go.md"]),

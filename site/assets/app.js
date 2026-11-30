@@ -6,7 +6,7 @@
   function esc(s){return String(s).replace(/[&<>"']/g,function(c){
     return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
   function reEsc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
-  function base(){return /\/(archive|扩展模块)\//.test(location.pathname)?'../':''}
+  function base(){return /\/(archive|扩展模块|案例)\//.test(location.pathname)?'../':''}
   function toast(msg){
     var el=document.getElementById('toast'); if(!el)return;
     el.textContent=msg; el.className='toast on';
@@ -24,6 +24,32 @@
       document.body.removeChild(ta);
     }
   }
+
+  /* ---- 顶部阅读进度条（首页/案例页按纵向滚动，文档页按正文区滚动） ---- */
+  (function(){
+    var bar=document.createElement('div');bar.className='readbar';
+    document.body.appendChild(bar);
+    var target=null;
+    function pick(){
+      var c=document.querySelector('.content');
+      target=c&&c.scrollHeight>c.clientHeight+40?c:null;
+    }
+    function upd(){
+      var top,pct;
+      var sc=target;
+      if(sc){ top=sc.scrollTop; pct=top/(sc.scrollHeight-sc.clientHeight); }
+      else { top=window.pageYOffset||document.documentElement.scrollTop;
+             var h=document.documentElement.scrollHeight-window.innerHeight;
+             pct=h>0?top/h:0; }
+      bar.style.width=(Math.max(0,Math.min(1,pct))*100)+'%';
+    }
+    pick();upd();
+    window.addEventListener('scroll',upd,{passive:true});
+    window.addEventListener('resize',function(){pick();upd()});
+    document.addEventListener('scroll',function(e){
+      if(target&&e.target===target)upd();
+    },{passive:true,capture:true});
+  })();
 
   /* ---- 主题 / 字号 / 宽度 ---- */
   var root=document.documentElement;

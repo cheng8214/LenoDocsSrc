@@ -23,3 +23,5 @@ dl/*
 #   （构建时从 images/ 拷到 site/images/；部署时 pushdir 照常上传）
 images/
 site/images/
+# 会话工作记忆（跨会话上下文，非站点内容）
+.workbuddy/

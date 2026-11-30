@@ -348,3 +348,185 @@ details.cat[open] summary h2:before{content:'▾ '}
   .tok-num,.tok-com,.tok-fn,.tok-op{color:#000!important}
   .crumb{display:none}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+/* ===================================================================
+   2026-11-30 视觉升级：渐变品牌层 / 溢色光晕 / 阅读进度 / 学习路径卡
+   全部用 CSS 变量，深浅主题自动适配；老规则保持不动，只在末尾覆盖。
+   =================================================================== */
+:root{
+  --brand-a:#2563eb; --brand-b:#7c3aed; --brand-c:#0891b2;
+  --hero-glow:rgba(37,99,235,.10); --hero-glow2:rgba(124,58,237,.09);
+  --grad:linear-gradient(120deg,#2563eb 0%,#7c3aed 55%,#0891b2 100%);
+  --grad-soft:linear-gradient(135deg,rgba(37,99,235,.07),rgba(124,58,237,.06));
+  --shadow-1:0 1px 2px rgba(16,24,40,.04),0 8px 24px rgba(16,24,40,.05);
+  --shadow-2:0 12px 40px rgba(16,24,40,.12);
+  --r-lg:16px; --r-md:12px; --r-sm:8px;
+}
+:root[data-theme="dark"]{
+  --brand-a:#6ea8ff; --brand-b:#b69cff; --brand-c:#4fd1e0;
+  --hero-glow:rgba(110,168,255,.13); --hero-glow2:rgba(182,156,255,.10);
+  --grad:linear-gradient(120deg,#6ea8ff 0%,#b69cff 55%,#4fd1e0 100%);
+  --grad-soft:linear-gradient(135deg,rgba(110,168,255,.10),rgba(182,156,255,.08));
+  --shadow-1:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.28);
+  --shadow-2:0 12px 44px rgba(0,0,0,.5);
+}
+
+/* 顶部阅读进度条 */
+.readbar{position:fixed;top:0;left:0;height:3px;width:0;z-index:100;
+  background:var(--grad);box-shadow:0 0 10px var(--brand-a);transition:width .1s linear}
+/* 顶栏品牌渐变字 */
+.brand{background:var(--grad);-webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;font-weight:800;letter-spacing:.2px}
+
+/* 门户 hero：加渐变底 + 柔光晕 + 标题渐变 */
+.portal-hero{position:relative;overflow:hidden;border-color:transparent;box-shadow:var(--shadow-1)}
+.portal-hero:before{content:"";position:absolute;inset:0;background:var(--grad-soft);pointer-events:none}
+.portal-hero:after{content:"";position:absolute;width:420px;height:420px;right:-120px;top:-200px;
+  background:radial-gradient(circle,var(--hero-glow) 0%,transparent 68%);pointer-events:none}
+.ph-text,.intro-code{position:relative;z-index:1}
+.portal-hero h1{background:var(--grad);-webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;font-size:38px;font-weight:800;letter-spacing:.5px}
+.portal-hero .ph-tags span{background:var(--panel);border-color:var(--line);color:var(--brand-a);
+  font-weight:600;box-shadow:var(--shadow-1)}
+.hero-cta .btn{box-shadow:var(--shadow-1);border-radius:11px}
+.hero-cta .btn.primary{background:var(--grad);border-color:transparent;color:#fff;
+  box-shadow:0 6px 20px rgba(37,99,235,.25)}
+.hero-cta .btn.primary:hover{filter:brightness(1.08);box-shadow:0 8px 26px rgba(37,99,235,.35)}
+.intro-code .ic-bar{background:linear-gradient(90deg,var(--code-bg),var(--accent-soft))}
+.intro-code pre{box-shadow:var(--shadow-1);border-color:var(--line)}
+
+/* 门户分区标题：左侧渐变竖条 */
+.portal-sec>h2{position:relative;padding-left:14px}
+.portal-sec>h2:before{content:"";position:absolute;left:0;top:3px;bottom:3px;width:4px;
+  border-radius:4px;background:var(--grad)}
+
+/* 通用卡片：轻投影 + 悬浮抬升 */
+.dl-card,.app-card,.path-card,.card,.repo-card,.dl-table{box-shadow:var(--shadow-1)}
+.dl-card:hover,.app-card:hover,.path-card:hover,.card:hover{box-shadow:var(--shadow-2)}
+.app-card .app-head strong{background:var(--grad);-webkit-background-clip:text;
+  background-clip:text;-webkit-text-fill-color:transparent}
+.app-card .app-link{position:relative}
+.app-tag{border-radius:10px;background:var(--accent-soft);color:var(--brand-a);padding:2px 8px}
+.path-card{position:relative;overflow:hidden}
+.path-card:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--grad);opacity:.75}
+.path-card .pc-tag{color:var(--brand-a);font-weight:700}
+.dl-note{background:var(--accent-soft);padding:1px 8px;border-radius:10px}
+
+/* 教程类文档正文：给第一屏加"阶梯头" */
+.content{box-shadow:var(--shadow-1)}
+.content h1{background:var(--grad-soft);border-bottom-color:transparent;
+  border-radius:10px;padding:14px 18px;margin-bottom:24px}
+.content h2{position:relative}
+.content h2:before{content:"";position:absolute;left:-14px;top:8px;width:4px;height:20px;
+  border-radius:4px;background:var(--grad)}
+.content pre{box-shadow:var(--shadow-1)}
+.content blockquote{background:var(--grad-soft);border-left-color:var(--brand-a);border-radius:0 10px 10px 0}
+.content table{box-shadow:var(--shadow-1);border-radius:10px}
+
+/* 本页目录：章节序号用渐变圆点 */
+.side ul>li>a:before{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;
+  background:var(--line);margin-right:8px;vertical-align:2px}
+.side ul>li>a.active:before{background:var(--brand-a);box-shadow:0 0 0 3px var(--accent-soft)}
+
+/* 上下篇导航卡：做成左右箭头块 */
+.pager a{position:relative;box-shadow:var(--shadow-1);border-radius:11px;padding:13px 18px;font-weight:600}
+.pager a:hover{border-color:var(--brand-a);box-shadow:var(--shadow-2)}
+
+/* 学习路径引导条（文档页 head） */
+.learnbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 20px;
+  padding:12px 16px;border-radius:12px;background:var(--grad-soft);border:1px solid var(--line)}
+.learnbar .lb-k{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.5px}
+.learnbar a{font-size:12.5px;padding:3px 11px;border-radius:14px;background:var(--panel);
+  border:1px solid var(--line);color:var(--ink);font-weight:600}
+.learnbar a:hover{border-color:var(--brand-a);color:var(--brand-a);text-decoration:none}
+.learnbar a.here{background:var(--grad);border-color:transparent;color:#fff}
+
+/* 文章头：分类徽章 + 一句话导语 + 元信息 */
+.posthead{margin:0 0 22px;padding:22px 26px;border-radius:var(--r-lg);
+  background:var(--grad-soft);border:1px solid var(--line);position:relative;overflow:hidden}
+.posthead:after{content:"";position:absolute;width:280px;height:280px;right:-110px;top:-160px;
+  background:radial-gradient(circle,var(--hero-glow2),transparent 70%);pointer-events:none}
+.posthead .ph-cat{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 10px;border-radius:12px;
+  background:var(--panel);border:1px solid var(--line);color:var(--brand-a);margin-bottom:8px}
+.posthead h1{border:0;background:none;padding:0;margin:0 0 8px;font-size:28px}
+.posthead .ph-lead{color:var(--muted);font-size:14px;margin:0;max-width:78ch;line-height:1.75;position:relative;z-index:1}
+.posthead .ph-meta{margin-top:12px;display:flex;flex-wrap:wrap;gap:8px 16px;font-size:12px;color:var(--muted);position:relative;z-index:1}
+.posthead .ph-meta span{display:inline-flex;align-items:center;gap:5px}
+.posthead .ph-meta i{font-style:normal;color:var(--brand-a);font-weight:800}
+/* 正文里原有的第一个 h1  duplicated -> 隐藏（posthead 已显示标题） */
+.content>.posthead+h1{display:none}
+
+/* 小贴士 callout（写在 md 里的 > 💡 / > ⚠ 会被浏览器渲染成引用，这里给引用加图标感） */
+.content blockquote p{margin:5px 0}
+
+/* 响应式收尾 */
+@media(max-width:860px){
+  .portal-hero h1{font-size:29px}
+  .posthead{padding:18px}
+  .posthead h1{font-size:23px}
+  .content h2:before{display:none}
+  .content h1{padding:12px 14px}
+  .learnbar{gap:6px 10px;padding:10px 12px}
+}
+@media(max-width:600px){
+  .portal-hero h1{font-size:25px}
+  .portal-sec>h2{font-size:19px}
+}
+
+/* ===================================================================
+   案例门户页（APP_CASE_TPL）—— 左侧全站目录 + 右侧落地页主体
+   =================================================================== */
+.case-home{display:grid;grid-template-columns:236px minmax(0,1fr);gap:28px;
+  max-width:var(--layout-max);margin:0 auto;padding:26px 22px 70px}
+.case-home .nav{top:70px}
+.case-main{min-width:0}
+.case-hero{grid-template-columns:1.1fr .9fr;gap:26px;margin-bottom:30px}
+.case-tagline{font-size:16px;font-weight:650;color:var(--ink);margin:0 0 10px;
+  background:var(--grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.case-hero h1{font-size:40px}
+.case-hero .app-intro{font-size:14px;margin-bottom:14px;max-width:64ch}
+.case-shot{margin:0;position:relative;z-index:1}
+.case-shot img{display:block;width:100%;border-radius:12px;border:1px solid var(--line);
+  box-shadow:var(--shadow-2);background:var(--code-bg)}
+.case-shot figcaption{font-size:12px;color:var(--muted);text-align:center;margin-top:8px}
+.stat-chip{font-size:12.5px;padding:3px 11px;border-radius:14px;background:var(--panel);
+  border:1px solid var(--line);box-shadow:var(--shadow-1)}
+.stat-chip i{font-style:normal;font-weight:800;color:var(--brand-a);font-size:14px}
+.hero-cta .btn{padding:9px 15px;font-size:13.5px}
+.hero-cta .btn .k{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--brand-c)}
+
+/* 亮点卡 */
+.case-hl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:13px}
+.case-hl{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-md);
+  padding:16px 18px;box-shadow:var(--shadow-1);transition:transform .16s,box-shadow .16s}
+.case-hl:hover{transform:translateY(-3px);box-shadow:var(--shadow-2);border-color:var(--brand-a)}
+.case-hl .hl-no{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;
+  border-radius:8px;background:var(--grad);color:#fff;font-weight:800;font-size:12px;margin-bottom:9px}
+.case-hl h3{margin:0 0 6px;font-size:15px}
+.case-hl p{margin:0;color:var(--muted);font-size:13px;line-height:1.7}
+.case-takeaways li{margin:5px 0}
+.case-takeaways code{font-size:12.5px}
+
+/* 原 md 正文折叠块 */
+.case-rawdoc{margin:0 0 34px;border:1px solid var(--line);border-radius:var(--r-lg);
+  background:var(--panel);box-shadow:var(--shadow-1);overflow:hidden}
+.case-rawdoc summary{cursor:pointer;list-style:none;padding:15px 20px;display:flex;
+  flex-wrap:wrap;align-items:baseline;gap:6px 14px;background:var(--grad-soft)}
+.case-rawdoc summary::-webkit-details-marker{display:none}
+.case-rawdoc summary:before{content:"▸";color:var(--brand-a);font-weight:800;margin-right:2px}
+.case-rawdoc[open] summary:before{content:"▾"}
+.case-rawdoc .rd-label{font-weight:700;font-size:14.5px}
+.case-rawdoc .rd-hint{font-size:12px;color:var(--muted)}
+.case-doc{border:0;box-shadow:none;border-radius:0;padding:22px 28px 34px}
+.case-doc h1{font-size:22px}
+
+@media(max-width:1100px){.case-home{grid-template-columns:210px minmax(0,1fr);gap:20px}}
+@media(max-width:900px){
+  .case-home{display:block;padding:18px}
+  .case-home .nav{display:none;position:fixed;z-index:80;top:0;left:0;bottom:0;width:min(82vw,320px);
+    max-height:none;background:var(--panel);border-right:1px solid var(--line);
+    padding:70px 16px 20px;box-shadow:0 8px 40px rgba(0,0,0,.2)}
+  .case-home .nav.open{display:block}
+  .case-hero{grid-template-columns:1fr}
+  .case-shot img{max-height:420px;object-fit:cover}
+}

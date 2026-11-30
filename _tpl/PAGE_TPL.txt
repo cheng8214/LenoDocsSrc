@@ -22,7 +22,7 @@
 {banner}
 <div class="layout">
   <nav class="nav" id="nav" aria-label="全站文档目录"><div class="side-title">全站目录</div>{nav}</nav>
-  <main class="content" id="top">{body}</main>
+  <main class="content" id="top">{prehead}{body}</main>
   <aside class="side"><div class="side-title">本页目录</div>{toc}</aside>
 </div>
 <nav class="pager">{prev}{next}</nav>

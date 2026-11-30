@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="{tagline} —— 用 Leno 编写的真实项目：{files} 个 .leno 文件 / {lines} 行代码。看截图、规模、用到的模块与值得借鉴的写法。">
+<title>{name} · 真实项目案例 · {site}</title>
+<script src="{base}assets/theme-init.js"></script>
+<link rel="stylesheet" href="{base}assets/style.css">
+<script charset="utf-8" src="{base}assets/search-index.js" defer></script>
+<script charset="utf-8" src="{base}assets/app.js" defer></script>
+</head><body data-doc="{doc}">
+<header class="topbar">
+  <button id="btn-menu" class="menu-btn" title="打开全站目录" aria-label="打开全站目录">☰</button>
+  <a class="brand" href="{base}index.html">{site}</a>
+  <div class="searchbox">
+    <input id="q" type="search" placeholder="搜索全部文档（/ 聚焦）…" autocomplete="off" spellcheck="false">
+    <div id="results" class="results"></div>
+  </div>
+  {tools}
+  <span class="crumb"><a href="{base}index.html">首页</a><span class="sep">/</span><a href="{base}案例/_总览.html">真实案例</a><span class="sep">/</span><span class="here">{name}</span></span>
+</header>
+<main class="home case-home">
+  <nav class="nav" id="nav" aria-label="全站文档目录"><div class="side-title">全站目录</div>{nav}</nav>
+
+  <div class="case-main">
+    <!-- ============ HERO ============ -->
+    <section class="portal-hero case-hero">
+      <div class="ph-text">
+        <div class="ph-tags">{hero_tags}</div>
+        <h1>{name}</h1>
+        <p class="case-tagline">{tagline}</p>
+        <p class="app-intro">{lead}</p>
+        <div class="hero-cta">{links}</div>
+        <p class="ph-meta"><span class="stat-chip"><i>{files}</i> 个 .leno 文件</span>
+          <span class="stat-chip"><i>{lines}</i> 行代码</span>
+          <span class="stat-chip">{tag}</span></p>
+      </div>
+      {shot_html}
+    </section>
+
+    <!-- ============ 亮点 ============ -->
+    <section class="portal-sec">
+      <h2>它做对了什么</h2>
+      <p class="sec-sub">不是代码清单，是从这个项目里能直接偷走的设计。</p>
+      <div class="case-hl-grid">{highlights}</div>
+    </section>
+
+    <!-- ============ 值得借鉴 ============ -->
+    <section class="portal-sec">
+      <h2>值得借鉴的几点</h2>
+      <ul class="dl-notes case-takeaways">{takeaways}</ul>
+    </section>
+
+    <!-- ============ 详细技术文档（原 md 正文，可折叠） ============ -->
+    <details class="case-rawdoc">
+      <summary><span class="rd-label">展开完整技术文档</span><span class="rd-hint">它是什么 / 规模 / 用到的模块 / 怎么跑 / 怎么打包</span></summary>
+      <div class="content case-doc">{body}</div>
+    </details>
+
+    <!-- ============ 相关案例 ============ -->
+    <section class="portal-sec">
+      <h2>其他真实项目</h2>
+      <p class="sec-sub">每个都是用 Leno 真写出来的 —— 从游戏、系统工具到服务端守护进程。</p>
+      <div class="app-grid">{related}</div>
+    </section>
+
+    <div class="footnote">页面由 <code>build_html.leno</code> 从 <code>{file}</code> + <code>_tpl/APP_CASE_TPL.txt</code> 生成 ·
+      <a href="{base}案例/_总览.html">案例总览</a> · <a href="{base}index.html">返回首页</a></div>
+  </div>
+</main>
+<a class="totop" href="#top" title="返回顶部">↑</a>
+<div id="toast" class="toast"></div>
+</body></html>

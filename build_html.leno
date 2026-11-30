@@ -20,6 +20,7 @@ import jsons
 import strings
 import "Markdown" as md
 import "_tpl/site_data.leno" as data
+use data.CaseInfo
 import "_tpl/dl_data.leno" as dl
 
 var SRC = ""
@@ -33,6 +34,7 @@ var T_HOME = ""
 var T_DL = ""
 var T_SRC = ""
 var T_ARIA = ""
+var T_CASE = ""
 var T_CSS = ""
 var T_JS = ""
 var T_THEME = ""
@@ -198,6 +200,148 @@ func app_cards():string {
     return strings.join(out, "")
 }
 
+// ---------------------------------------------------------------- 文档页学习引导（2026-11-30）
+// 新手路径条：把"从这里开始"的三步直接铺在每篇入门文档顶部，当前页高亮。
+//   目的：初学者一进来就知道"我在哪、下一步该读哪"，不用回到首页找目录。
+func learnbar_html(string rel, string base):string {
+    Array[string] out = ["<div class=\"learnbar\"><span class=\"lb-k\">学习路径</span>"]
+    var i = 0
+    while i < data.PATHS.len() and i < 3 {
+        Array[string] p = data.PATHS[i]
+        string pf = p[2]
+        var cls = ""
+        if rel == pf { cls = " class=\"here\"" }
+        out.add("<a href=\"" + base + pf + "\"" + cls + ">" + esc_html(p[3]) + " " + esc_html(p[0]) + "</a>")
+        i += 1
+    }
+    out.add("<span class=\"lb-k\">· 全文搜索按 <kbd>/</kbd></span></div>")
+    return strings.join(out, "")
+}
+
+// 从 md 正文抽"第一段有信息量的话"做导语：跳过标题 / 代码块 / 空行 / 纯表格；
+//   通常命中文章开头那段 blockquote，比分类名有用得多。
+func first_lead(string text):string {
+    Array[string] lines = strings.split(text, "\n")
+    var in_code = false
+    for lines to ln {
+        string s = strings.trim(ln)
+        if strings.starts_with(s, "```") { in_code = not in_code; continue }
+        if in_code { continue }
+        if s == "" or strings.starts_with(s, "#") or strings.starts_with(s, "|") { continue }
+        if strings.starts_with(s, ">") { s = strings.trim(s.slice(1, s.len() - 1)) }
+        if s == "" { continue }
+        var clean = strip_md(s)
+        if clean.len() < 12 { continue }
+        if clean.len() > 150 { clean = clean.slice(0, 149) + "…" }
+        return clean
+    }
+    return ""
+}
+
+// 文章头：分类徽章 + 一句话导语 + 阅读量级 / 字数元信息。
+//   导语优先取正文首段，其次 INDEX.md 描述，最后 site_data 兜底 —— 永远不空。
+func posthead_html(string title, string cat, string rel, string text, string base):string {
+    string lead = first_lead(text)
+    if lead == "" and META_DESC.has(rel) { lead = META_DESC.get(rel) }
+    if lead == "" {
+        string stem = stem_of(rel)
+        if data.DESC_FALLBACK.has(stem) { lead = _str(data.DESC_FALLBACK.get(stem)) }
+    }
+    if lead == "" { lead = cat }
+    int chars = text.len()
+    int mins = chars / 900
+    if mins < 1 { mins = 1 }
+    Array[string] meta = []
+    if cat != "" { meta.add("<span class=\"ph-cat\">" + esc_html(cat) + "</span>") }
+    meta.add("<span><i>≈ " + _str(mins) + "</i> 分钟读完</span>")
+    meta.add("<span><i>" + _str(chars) + "</i> 字符原文</span>")
+    if strings.has(rel, "archive/") { meta.add("<span>⛔ 已归档</span>") }
+    return "<div class=\"posthead\">" + "<div class=\"ph-meta\">" + strings.join(meta, "")
+           + "</div><h1>" + esc_html(title) + "</h1><p class=\"ph-lead\">" + esc_html(lead) + "</p></div>"
+}
+
+// ---------------------------------------------------------------- 案例门户页（2026-11-30）
+// 数据来自 data.CASES（唯一事实来源）；原 md 正文作为折叠的"完整技术文档"嵌入，
+//   这样展示页好看的同时，细节不丢、也不在两处维护。
+func case_find(string md_rel):int {
+    var i = 0
+    while i < data.CASES.len() {
+        if data.CASES[i].file == md_rel { return i }
+        i += 1
+    }
+    return -1
+}
+
+func case_hero_tags(CaseInfo c):string {
+    Array[string] out = []
+    out.add("<span>" + esc_html(c.tag) + "</span>")
+    for c.tags to t { out.add("<span>" + esc_html(t) + "</span>") }
+    return strings.join(out, "")
+}
+
+func case_links(CaseInfo c, string base):string {
+    Array[string] out = []
+    if c.page != "" {
+        out.add("<a class=\"btn primary\" href=\"" + base + c.page + "\"><span class=\"k\"></span>详情 / 下载</a>")
+    }
+    if c.dl != "" {
+        var cls = "btn"
+        if c.page == "" { cls = "btn primary" }
+        out.add("<a class=\"" + cls + "\" href=\"" + c.dl + "\"><span class=\"k\"></span>下载 / Releases</a>")
+    }
+    if c.repo != "" {
+        out.add("<a class=\"btn\" href=\"" + c.repo + "\"><span class=\"k\"></span>源码仓库</a>")
+    }
+    out.add("<a class=\"btn\" href=\"" + base + "index.html#docs\"><span class=\"k\"></span>学 Leno</a>")
+    return strings.join(out, "")
+}
+
+func case_shot(CaseInfo c, string base):string {
+    if c.shot == "" { return "" }
+    return "<figure class=\"case-shot\"><img src=\"" + base + c.shot
+           + "\" alt=\"" + esc_html(c.name) + " 界面\" loading=\"lazy\" decoding=\"async\">"
+           + "<figcaption>" + esc_html(c.shotcap) + "</figcaption></figure>"
+}
+
+func case_highlights(CaseInfo c):string {
+    Array[string] out = []
+    var i = 1
+    for c.highlights to h {
+        int sep = strings.find(h, "||")
+        string head = h
+        string desc = ""
+        if sep > 0 {
+            head = h.slice(0, sep - 1)
+            desc = h.slice(sep + 2, h.len() - 1)
+        }
+        out.add("<article class=\"case-hl\"><span class=\"hl-no\">" + _str(i) + "</span>"
+                + "<h3>" + head + "</h3><p>" + desc + "</p></article>")
+        i += 1
+    }
+    return strings.join(out, "")
+}
+
+func case_takeaways(CaseInfo c):string {
+    Array[string] out = []
+    for c.takeaways to t { out.add("<li>" + t + "</li>") }
+    return strings.join(out, "")
+}
+
+func case_related(string cur_md, string base):string {
+    Array[string] out = []
+    for data.CASES to c {
+        if c.file == cur_md { continue }
+        if c.file == "案例/_总览.md" { continue }
+        out.add("<div class=\"app-card\"><div class=\"app-head\"><strong>" + esc_html(c.name)
+                + "</strong><span class=\"app-tag\">" + esc_html(c.tag) + "</span></div>"
+                + "<p class=\"app-desc\">" + c.tagline + "</p>"
+                + "<div class=\"app-links\"><a class=\"app-link\" href=\""
+                + strings.replace(strings.replace(c.file, "案例/", ""), ".md", ".html")
+                + "\">看案例</a></div></div>")
+    }
+    return strings.join(out, "")
+}
+
 // 最近更新：从同级 Leno 仓的 git log 取。
 //   构建机没有 git / 没有 Leno 仓 ⇒ 返回空串（整段自然消失），不会让整站构建失败 ✓
 //   为什么不用发行版说明：版本页常落后于仓库 ⇒ 官网展示"真实提交"，正式日志链 Releases。
@@ -270,6 +414,9 @@ func classify(string rel) {
 }
 
 func display_name(string stem):string {
+    // 案例名优先：案例/ 下的 LenoMusic 会撞扩展模块同名项（显示成 "Music · 音频"）✗
+    var ci = case_find("案例/" + stem + ".md")
+    if ci >= 0 { return data.CASES[ci].name }
     if data.EXT_DISPLAY.has(stem) { return _str(data.EXT_DISPLAY.get(stem)) }
     if data.DISPLAY_NAME.has(stem) { return _str(data.DISPLAY_NAME.get(stem)) }
     if strings.starts_with(stem, "module_") {
@@ -664,6 +811,7 @@ main() {
     T_DL = read_tpl("DOWNLOAD_TPL.txt")
     T_SRC = read_tpl("SOURCE_TPL.txt")
     T_ARIA = read_tpl("APP_ARIA_TPL.txt")
+    T_CASE = read_tpl("APP_CASE_TPL.txt")
     T_CSS = read_tpl("CSS.txt")
     T_JS = read_tpl("APP_JS.txt")
     T_THEME = read_tpl("THEME_JS.txt")
@@ -787,14 +935,38 @@ main() {
             next_link = "<a href=\"" + base + strings.replace(ordered[pos + 1], ".md", ".html") + "\">下一篇 →</a>"
         }
 
+        // 学习引导只在"入门"分类与三大路径页显示，避免技术参考页被导航条淹没
+        var prehead = ""
+        if strings.starts_with(cat, "01") or rel == "Leno零基础入门.md" or rel == "安装与第一个项目.md" or rel == "常见任务cookbook.md" {
+            prehead = learnbar_html(rel, base)
+        }
+        prehead = prehead + posthead_html(title, cat, rel, text, base)
+
         Array[string] keys = ["title", "site", "base", "crumb", "tools", "nav", "doc",
-                              "banner", "toc", "body", "prev", "next"]
+                              "banner", "toc", "prehead", "body", "prev", "next"]
         Array[string] vals = [title, data.SITE_TITLE, base, breadcrumb(cat, title, base), T_TOOLS,
                               global_nav(cats, rel, base), strings.replace(rel, ".md", ".html"),
-                              banner, toc, body, prev_link, next_link]
+                              banner, toc, prehead, body, prev_link, next_link]
         var out_path = dirs.join(OUT, strings.replace(rel, ".md", ".html"))
         dirs.mkdir_p(dirs.dirname(out_path))
-        files.write(out_path, fill(T_PAGE, keys, vals))
+
+        // 案例页 → 门户式落地页（aria 那种）；其余 135 篇保持三栏文档布局
+        int ci = case_find(rel)
+        if ci >= 0 and T_CASE != "" {
+            CaseInfo c = data.CASES[ci]
+            Array[string] ckeys = ["site", "base", "tools", "nav", "doc", "name", "tag",
+                                   "tagline", "lead", "files", "lines", "hero_tags", "links",
+                                   "shot_html", "highlights", "takeaways", "body", "related", "file"]
+            Array[string] cvals = [data.SITE_TITLE, base, T_TOOLS, global_nav(cats, rel, base),
+                                   strings.replace(rel, ".md", ".html"), c.name, c.tag,
+                                   c.tagline, c.lead, _str(c.files), _str(c.lines),
+                                   case_hero_tags(c), case_links(c, base), case_shot(c, base),
+                                   case_highlights(c), case_takeaways(c), body,
+                                   case_related(rel, base), rel]
+            files.write(out_path, fill(T_CASE, ckeys, cvals))
+        } else {
+            files.write(out_path, fill(T_PAGE, keys, vals))
+        }
 
         Dict[string, any] doc = {}
         doc.set("f", strings.replace(rel, ".md", ".html"))
@@ -816,11 +988,11 @@ main() {
         idx_toc = toc_html()
     }
     Array[string] ikeys = ["title", "site", "base", "crumb", "tools", "nav", "doc",
-                           "banner", "toc", "body", "prev", "next"]
+                           "banner", "toc", "prehead", "body", "prev", "next"]
     Array[string] ivals = ["INDEX 原文 · 文档索引", data.SITE_TITLE, "",
                            "<a href=\"index.html\">首页</a><span class=\"sep\">/</span><span class=\"here\">索引原文</span>",
                            T_TOOLS, global_nav(cats, "__INDEX__", ""), "INDEX_raw.html", "",
-                           idx_toc, idx_body,
+                           idx_toc, "", idx_body,
                            "<a href=\"index.html\">← 返回门户</a>", "<span></span>"]
     files.write(dirs.join(OUT, "INDEX_raw.html"), fill(T_PAGE, ikeys, ivals))
 
