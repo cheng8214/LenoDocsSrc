@@ -41,7 +41,7 @@
       <p>一门跑在自研 VM 上的<strong>工程脚本语言</strong>：静态类型检查与类型收窄、模块系统 + 20 个标准模块、
          线程与 async / await，还能用 FFI 直达原生内存。桌面应用、命令行工具、服务端都在写。</p>
       <div class="hero-cta">
-        <a class="btn primary" href="https://gitee.com/cheng8214/LenoLang/releases/latest">下载 Leno</a>
+        <a class="btn primary" href="download.html">下载 Leno</a>
         <a class="btn" href="#docs">阅读文档</a>
         <a class="btn" href="https://gitee.com/cheng8214/LenoLang">查看源码</a>
       </div>
@@ -64,10 +64,10 @@ main() {
   <!-- ==================== 下载 ==================== -->
   <section class="portal-sec" id="download">
     <h2>下载 Leno</h2>
-    <p class="sec-sub">版本号与正式更新日志以 <a href="https://gitee.com/cheng8214/LenoLang/releases">Releases</a> 为准（
-      <a href="https://github.com/cheng8214/LenoLang/releases">GitHub 镜像</a>）。解压后把 <code>leno.exe</code> 所在目录加进 PATH，
-      用 <code>leno --check x.leno</code> 验证安装。</p>
-    <div class="dl-grid"><a class="dl-card" href="https://gitee.com/cheng8214/LenoLang/releases/latest"><div class="dl-os">Windows x64<span class="dl-note">国内推荐 · gitee</span></div><div class="dl-desc">免安装：解压后 leno.exe 放进 PATH 即可（含标准库与打包器）</div></a><a class="dl-card" href="https://github.com/cheng8214/LenoLang/releases/latest"><div class="dl-os">Windows x64<span class="dl-note">海外 · GitHub</span></div><div class="dl-desc">同上，海外镜像</div></a><a class="dl-card" href="https://gitee.com/cheng8214/LenoLang"><div class="dl-os">源码 / Linux<span class="dl-note">gitee</span></div><div class="dl-desc">clone 后用 build.bat（Windows）/ make（Linux）自编；Linux 二进制需自行构建</div></a></div>
+    <p class="sec-sub">当前 <strong>v0.3.0</strong>（2026-11-20）· 非可空类型落地（含破坏性变更） —— 压缩包由<b>本站直接提供</b>；
+      校验值、安装步骤与历史版本见 <a href="download.html">下载页</a>。
+      解压后把 <code>leno.exe</code> 所在目录加进 PATH，用 <code>leno --check x.leno</code> 验证安装。</p>
+    <div class="dl-grid"><a class="dl-card" href="/dl/LenoLang-v0.3.0-win64.zip"><div class="dl-os">Windows x64<span class="dl-note">19.1 MB</span></div><div class="dl-desc">免安装压缩包 · 本站直接下载</div></a><a class="dl-card" href="download.html"><div class="dl-os">下载页<span class="dl-note">校验 / 安装</span></div><div class="dl-desc">SHA256、安装步骤、历史版本与镜像入口</div></a><a class="dl-card" href="https://gitee.com/cheng8214/LenoLang"><div class="dl-os">源码 / Linux<span class="dl-note">gitee</span></div><div class="dl-desc">clone 后用 build.bat / gcc 自编（Linux 二进制需自行构建）</div></a></div>
   </section>
 
   <!-- ==================== 作品 ==================== -->
@@ -82,7 +82,7 @@ main() {
   <section class="portal-sec" id="updates">
     <h2>最近更新</h2>
     <p class="sec-sub">直接取仓库最近的提交（开发中，随时在变）；按版本发布的说明见上面的 Releases。</p>
-    <ul class="u-list"><li><span class="u-date">2026-11-30</span><span class="u-msg">fix(table): 排序识别人类可读体积与时长</span></li><li><span class="u-date">2026-11-30</span><span class="u-msg">fix(LenoSDL3): 控件级模态期间背景控件的 hover 状态卡住</span></li><li><span class="u-date">2026-11-30</span><span class="u-msg">fix(sockets/regexs): 字符类按码点匹配 + socket 字节序/select/recvfrom 规格修正</span></li><li><span class="u-date">2026-11-30</span><span class="u-msg">fix(LenoSDL3): 控件级模态吞掉 motion 导致悬停气泡残留（Aria 实测）</span></li><li><span class="u-date">2026-11-30</span><span class="u-msg">修复：regexs.split 的 limit 用 int 截断 int48（2^32 变 0 ⇒ 一个都不切）</span></li><li><span class="u-date">2026-11-30</span><span class="u-msg">修复：files.tell/len 在 Windows 用 32 位 ftell，&gt;2GB 位置返回 -1</span></li><li><span class="u-date">2026-11-30</span><span class="u-msg">strings.format：%s 数值回退与 %b 二进制也不按 32 位截断（续 int48 大值修复）</span></li><li><span class="u-date">2026-11-30</span><span class="u-msg">压测：修复 int48 大值在 FFI 偏移 / strings.format / cstruct 下标 / 排序比较器上的静默截断</span></li><li><span class="u-date">2026-11-30</span><span class="u-msg">修复：字典 int 键 (int) 截断导致大键与小区间键串值</span></li><li><span class="u-date">2026-11-30</span><span class="u-msg">修复：strings 切片/查找/重复的超大参数截断</span></li></ul>
+    <ul class="u-list"><li><span class="u-date">2026-11-30</span><span class="u-msg">fix(LenoHTTP): http.after 挂上后大文件静态响应变 0 字节</span></li><li><span class="u-date">2026-11-30</span><span class="u-msg">fix(jsons): 严格解析 —— 尾随垃圾/非法转义判失败，孤立代理替换 U+FFFD</span></li><li><span class="u-date">2026-11-30</span><span class="u-msg">fix(table): 排序识别人类可读体积与时长</span></li><li><span class="u-date">2026-11-30</span><span class="u-msg">fix(LenoSDL3): 控件级模态期间背景控件的 hover 状态卡住</span></li><li><span class="u-date">2026-11-30</span><span class="u-msg">fix(sockets/regexs): 字符类按码点匹配 + socket 字节序/select/recvfrom 规格修正</span></li><li><span class="u-date">2026-11-30</span><span class="u-msg">fix(LenoSDL3): 控件级模态吞掉 motion 导致悬停气泡残留（Aria 实测）</span></li><li><span class="u-date">2026-11-30</span><span class="u-msg">修复：regexs.split 的 limit 用 int 截断 int48（2^32 变 0 ⇒ 一个都不切）</span></li><li><span class="u-date">2026-11-30</span><span class="u-msg">修复：files.tell/len 在 Windows 用 32 位 ftell，&gt;2GB 位置返回 -1</span></li><li><span class="u-date">2026-11-30</span><span class="u-msg">strings.format：%s 数值回退与 %b 二进制也不按 32 位截断（续 int48 大值修复）</span></li><li><span class="u-date">2026-11-30</span><span class="u-msg">压测：修复 int48 大值在 FFI 偏移 / strings.format / cstruct 下标 / 排序比较器上的静默截断</span></li></ul>
   </section>
 
   <!-- ==================== 文档 ==================== -->

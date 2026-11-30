@@ -31,6 +31,9 @@ const int DEFAULT_WORKERS = 4
 
 // 站点根（main 里解析一次；worker 线程读的是**自己那份**模块副本 ⇒ 也是同一个值 ✓）
 var g_root = ""
+// 下载目录：`<站点根>/../dl`（源码运行 = 本仓 dl/；打包后 = exe 旁边 dl/）
+//   ⚠ 下载文件**不放 site/**：site/ 每次构建都会整目录替换，放里面会被删掉 ✗
+var g_dl = ""
 
 // 解析站点根：返回 "" 表示没找到（main 会打印期望路径并退出）
 func resolve_root(): string {
@@ -83,6 +86,9 @@ func add_headers(Dict req, Dict res): Dict {
         or strings.ends_with(path, ".gif") or strings.ends_with(path, ".svg")
         or strings.ends_with(path, ".ico") or strings.ends_with(path, ".woff")
         or strings.ends_with(path, ".woff2") or strings.ends_with(path, ".ttf")
+        // 发行包：文件名带版本号 ⇒ 同名内容不会变，缓存一天（Range 断点续传照样可用）
+        or strings.ends_with(path, ".zip") or strings.ends_with(path, ".7z")
+        or strings.ends_with(path, ".tar") or strings.ends_with(path, ".gz")
     string cc = if is_bin then "public, max-age=86400" else "no-cache"
     h.set("Cache-Control", cc)
     res.set("headers", h)
@@ -99,6 +105,9 @@ func buildApp(): Dict {
     var app = http.newApp()
     http.get(app, "/health", h_health)
     http.get(app, "/robots.txt", h_robots)
+    // ⚠ `/dl` 必须注册在 `/` **之前**：静态表按顺序前缀匹配、命中即返回，
+    //   "/" 先注册会把 /dl/... 也吃掉（然后在 site/ 里找不到 ⇒ 404）✗
+    if g_dl != "" { http.static(app, "/dl", g_dl) }
     // 根前缀 "/"：静态匹配会把 "/" 之后的路径原样交给 sitemeta（含 index.html 补全 / 目录穿越拦截）
     http.static(app, "/", g_root)
     http.after(app, add_headers)
@@ -114,6 +123,9 @@ main() {
         return
     }
     g_root = root
+    // 下载目录与 site 同级：`<root>/../dl`（源码运行 = 本仓 dl/；打包后 = site 旁边的 dl/）
+    g_dl = dirs.abspath(dirs.join(dirs.join(root, ".."), "dl"))
+    if not dirs.is_dir(g_dl) { g_dl = "" }
 
     var args = _args()
     int port = DEFAULT_PORT
@@ -134,6 +146,11 @@ main() {
 
     var app = buildApp()                    // 主线程这份只当 running 开关（与 Aria 服务端同口径）
     print("Leno 文档站 v" + VERSION + "  根目录：" + root)
+    if g_dl != "" {
+        print("  下载目录：" + g_dl)
+    } else {
+        print("  ⚠ 没有下载目录（dl/）——/dl/... 会 404，下载页上的链接不可用")
+    }
     print("  监听 http://" + host + ":" + _str(port) + "   worker 线程：" + _str(workers))
     print("  自检：curl http://127.0.0.1:" + _str(port) + "/health")
     var r = http.serveWorkers(app, host, port, workers, workerMain)

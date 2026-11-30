@@ -15,3 +15,7 @@ site.bak/
 site_leno/
 # serve.leno 的打包产物（-p --onefile 产出，部署时和 site/ 一起拷走即可，不入库）
 dist/
+# 官网自托管的发行包（每个 ~20MB）：**不进仓库**，部署前从 Releases 下到 dl/
+#   （只保留 dl/README.md 说明；下载清单在 _tpl/dl_data.leno）
+dl/*
+!dl/README.md

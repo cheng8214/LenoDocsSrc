@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="下载 Leno：Windows x64 免安装压缩包，站内直接下载，附 SHA256 校验与安装步骤。">
+<meta property="og:title" content="下载 Leno">
+<meta property="og:type" content="website">
+<title>下载 · {site}</title>
+<link rel="stylesheet" href="assets/style.css">
+<script charset="utf-8" src="assets/search-index.js" defer></script>
+<script charset="utf-8" src="assets/app.js" defer></script>
+</head><body data-doc="">
+<header class="topbar">
+  <a class="brand" href="index.html">{site}</a>
+  <nav class="topnav">
+    <a href="index.html#download">下载</a><a href="index.html#apps">作品</a>
+    <a href="index.html#docs">文档</a><a href="index.html#updates">更新</a>
+    <a href="https://gitee.com/cheng8214/LenoLang">源码</a>
+  </nav>
+  {tools}
+  <span class="crumb">v{version} · {date}</span>
+</header>
+<main class="home">
+  <section class="portal-sec">
+    <h1>下载 Leno</h1>
+    <p class="sec-sub">当前提供 <strong>v{version}</strong>（{date}）· {title}。
+       文件由本站直接提供，不跳转第三方；gitee / GitHub 只作镜像与历史版本入口。</p>
+    {files}
+  </section>
+
+  <section class="portal-sec">
+    <h2>这一版有什么</h2>
+    <ul class="dl-notes">{notes}</ul>
+    <p class="sec-sub">完整说明见 <a href="https://gitee.com/cheng8214/LenoLang/releases">gitee Releases</a>
+       或 <a href="https://github.com/cheng8214/LenoLang/releases">GitHub Releases</a>。</p>
+  </section>
+
+  <section class="portal-sec">
+    <h2>安装</h2>
+    <ol class="dl-steps">
+      <li>解压到任意目录（例：<code>D:\leno</code>）—— 目录里应有 <code>leno.exe</code> 和模块目录。</li>
+      <li>把该目录加进 <code>PATH</code>，<b>新开</b>一个终端（旧终端的 PATH 不会更新）。</li>
+      <li>运行 <code>leno --check 你的文件.leno</code>，能通过就说明装好了。</li>
+    </ol>
+  </section>
+
+  <section class="portal-sec">
+    <h2>校验下载</h2>
+    <p class="sec-sub">每个文件下方都给了 SHA256；下载后可以本地核对：</p>
+    <pre class="dl-hash"><code>certutil -hashfile LenoLang-v{version}-win64.zip SHA256
+
+# Linux / macOS
+sha256sum LenoLang-v{version}-win64.zip</code></pre>
+  </section>
+
+  <section class="portal-sec">
+    <h2>其它方式</h2>
+    <ul class="dl-notes">
+      <li><b>历史版本 / 镜像</b>：<a href="https://gitee.com/cheng8214/LenoLang/releases">gitee Releases</a> ·
+          <a href="https://github.com/cheng8214/LenoLang/releases">GitHub Releases</a>（本页始终是最新版）</li>
+      <li><b>从源码构建</b>：clone <a href="https://gitee.com/cheng8214/LenoLang">LenoLang</a> 后跑 <code>build.bat</code>（Windows）/
+          按 <code>sources_*.txt</code> 里的源文件列表用 gcc 编译（Linux 二进制需自行构建）</li>
+      <li><b>装到项目里</b>：<code>leno --init</code> 建工程 → <code>leno -p --onefile main.leno</code> 打包成单文件 exe，
+          见 <a href="单文件打包使用指南.html">单文件打包使用指南</a></li>
+    </ul>
+  </section>
+
+  <div class="footnote">页面由 <code>build_html.leno</code> 从 <code>_tpl/dl_data.leno</code> 生成 ·
+    文件放在 <code>LenoDocsSrc/dl/</code>，由 <code>serve.leno</code> 以 <code>/dl/</code> 提供 ·
+    <a href="index.html">返回首页</a></div>
+</main>
+<a class="totop" href="#top" title="返回顶部">↑</a>
+<div id="toast" class="toast"></div>
+</body></html>

@@ -36,7 +36,7 @@
       <p>一门跑在自研 VM 上的<strong>工程脚本语言</strong>：静态类型检查与类型收窄、模块系统 + 20 个标准模块、
          线程与 async / await，还能用 FFI 直达原生内存。桌面应用、命令行工具、服务端都在写。</p>
       <div class="hero-cta">
-        <a class="btn primary" href="https://gitee.com/cheng8214/LenoLang/releases/latest">下载 Leno</a>
+        <a class="btn primary" href="download.html">下载 Leno</a>
         <a class="btn" href="#docs">阅读文档</a>
         <a class="btn" href="https://gitee.com/cheng8214/LenoLang">查看源码</a>
       </div>
@@ -59,9 +59,9 @@ main() {{
   <!-- ==================== 下载 ==================== -->
   <section class="portal-sec" id="download">
     <h2>下载 Leno</h2>
-    <p class="sec-sub">版本号与正式更新日志以 <a href="https://gitee.com/cheng8214/LenoLang/releases">Releases</a> 为准（
-      <a href="https://github.com/cheng8214/LenoLang/releases">GitHub 镜像</a>）。解压后把 <code>leno.exe</code> 所在目录加进 PATH，
-      用 <code>leno --check x.leno</code> 验证安装。</p>
+    <p class="sec-sub">当前 <strong>v{version}</strong>（{date}）· {title} —— 压缩包由<b>本站直接提供</b>；
+      校验值、安装步骤与历史版本见 <a href="download.html">下载页</a>。
+      解压后把 <code>leno.exe</code> 所在目录加进 PATH，用 <code>leno --check x.leno</code> 验证安装。</p>
     <div class="dl-grid">{downloads}</div>
   </section>
 

@@ -1,0 +1,36 @@
+// dl_data.leno —— 官网「下载」页的数据（版本 / 更新要点 / 文件清单）
+//
+// 维护方式（发新版时**只改这一处**）：
+//   ① 把新的 zip 放进 `LenoDocsSrc/dl/`（文件名保持 `LenoLang-v<版本>-win64.zip`）
+//   ② 改下面的 VERSION / DATE / TITLE / NOTES / FILES
+//   ③ 跑一次 `leno.exe build_html.leno` ⇒ `download.html` 与首页的下载卡一起更新
+//
+// ⚠ 文件大小**不用手写**：构建时按 `dl/<name>` 的 stat 现算（写死迟早对不上）。
+// ⚠ sha256 手写（构建时不重算：20MB 文件每次构建都哈希一遍太慢）；
+//   换了文件就更新它，页面上会显示完整值，用户可 `certutil -hashfile` 对照。
+
+export struct DlFile {
+    string os = ""        // 平台（显示在「平台」列）
+    string name = ""      // dl/ 下的文件名（也就是下载 URL 的末段）
+    string kind = ""      // 形态：免安装压缩包 / 源码包
+    string sha256 = ""    // 小写十六进制；"" = 不显示校验值
+}
+
+export var VERSION = "0.3.0"
+export var DATE = "2026-11-20"
+export var TITLE = "非可空类型落地（含破坏性变更）"
+
+// 这一版的关键点（下载页与首页都用它；写 4~6 条就够，细节留给 Releases 页）
+export var NOTES = [
+    "破坏性：非可空类型不能再赋 null（Window w = null ⇒ Window? w = null）",
+    "字节码 / 模块缓存格式升级（v3.2.43 / v58）—— 旧产物自动失效重编译，打包产物需重打",
+    "修复 as func(...) 恒 null 的硬 bug；颜色字面量获得身份（F3 阶段一）",
+    "LenoSDL3：分窗重绘（F4）与动画限速，空闲不再整窗重画",
+    "仓库内 11 个同级项目全部拉齐到新语义",
+]
+
+export var FILES = [
+    new DlFile(os = "Windows x64", name = "LenoLang-v0.3.0-win64.zip",
+               kind = "免安装压缩包",
+               sha256 = "cc0ee2cd2906cf364acbbeb5a37a9176dc02f62a88f818c3dbf5a71bb46240ac"),
+]

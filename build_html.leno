@@ -20,6 +20,7 @@ import jsons
 import strings
 import "Markdown" as md
 import "_tpl/site_data.leno" as data
+import "_tpl/dl_data.leno" as dl
 
 var SRC = ""
 var OUT = ""
@@ -29,6 +30,7 @@ var TPL = ""
 var T_TOOLS = ""
 var T_PAGE = ""
 var T_HOME = ""
+var T_DL = ""
 var T_CSS = ""
 var T_JS = ""
 
@@ -122,15 +124,58 @@ func read_tpl(string name):string {
 // 下载卡：模板里已有 .dl-grid 容器，这里只产出卡本身
 //   ⚠ 一律链到 Releases 页、不写死版本号/资产名 —— 发行版说明常落后于仓库，
 //     写死只会过期（用户 2026-11-30 明确"发新版已过时"）✓
+// 大小现算：`dl/<name>` 的 stat（写死迟早和实际文件对不上）
+func dl_size_text(string name):string {
+    string p = dirs.join(dirs.join(SRC, "dl"), name)
+    if not files.exists(p) { return "—" }
+    return strings.format("%.1f MB", _float(files.size(p)) / 1048576.0)
+}
+
+// 首页下载卡：第一张就是**本站直链**（不跳 gitee/github），其余是下载页与源码
 func dl_cards():string {
     Array[string] out = []
-    for data.DOWNLOADS to d {
-        out.add("<a class=\"dl-card\" href=\"" + d.url + "\">"
-                + "<div class=\"dl-os\">" + esc_html(d.os) + "<span class=\"dl-note\">"
-                + esc_html(d.note) + "</span></div>"
-                + "<div class=\"dl-desc\">" + esc_html(d.desc) + "</div></a>")
+    for dl.FILES to f {
+        out.add("<a class=\"dl-card\" href=\"/dl/" + f.name + "\">"
+                + "<div class=\"dl-os\">" + esc_html(f.os) + "<span class=\"dl-note\">"
+                + dl_size_text(f.name) + "</span></div>"
+                + "<div class=\"dl-desc\">" + esc_html(f.kind) + " · 本站直接下载</div></a>")
     }
+    out.add("<a class=\"dl-card\" href=\"download.html\">"
+            + "<div class=\"dl-os\">下载页<span class=\"dl-note\">校验 / 安装</span></div>"
+            + "<div class=\"dl-desc\">SHA256、安装步骤、历史版本与镜像入口</div></a>")
+    out.add("<a class=\"dl-card\" href=\"https://gitee.com/cheng8214/LenoLang\">"
+            + "<div class=\"dl-os\">源码 / Linux<span class=\"dl-note\">gitee</span></div>"
+            + "<div class=\"dl-desc\">clone 后用 build.bat / gcc 自编（Linux 二进制需自行构建）</div></a>")
     return strings.join(out, "")
+}
+
+// 下载页的文件表
+func dl_files_table():string {
+    Array[string] rows = []
+    for dl.FILES to f {
+        string p = dirs.join(dirs.join(SRC, "dl"), f.name)
+        if not files.exists(p) {
+            string url = "https://gitee.com/cheng8214/LenoLang/releases/download/v" + dl.VERSION + "/" + f.name
+            print("⚠ 下载文件缺失：" + f.name + "（页面上会 404）\n")
+            print("  从 " + url + " 下载到 " + dirs.join(SRC, "dl") + "\n")
+            print("  （dl/ 不进仓库，部署前要补；见 dl/README.md）\n")
+        }
+        var sha = ""
+        if f.sha256 != "" { sha = "<span class=\"dl-sha\">SHA256 " + f.sha256 + "</span>" }
+        rows.add("<tr><td class=\"dl-size\">" + esc_html(f.os) + "</td>"
+                 + "<td><code>" + f.name + "</code><span class=\"dl-kind\">" + esc_html(f.kind) + "</span>"
+                 + sha + "</td>"
+                 + "<td class=\"dl-size\">" + dl_size_text(f.name) + "</td>"
+                 + "<td><a class=\"btn primary\" href=\"/dl/" + f.name + "\">下载</a></td></tr>")
+    }
+    return "<table class=\"dl-table\"><thead><tr><th>平台</th><th>文件</th><th>大小</th><th></th></tr></thead>"
+           + "<tbody>" + strings.join(rows, "") + "</tbody></table>"
+}
+
+func dl_notes():string {
+    Array[string] items = []
+    for dl.NOTES to n { items.add("<li>" + esc_html(n) + "</li>") }
+    return strings.join(items, "")
 }
 
 // 作品卡：有公开仓库才给「仓库」；有发行版才给「下载」；「案例」始终给（站内文档页）
@@ -612,6 +657,7 @@ main() {
     T_TOOLS = read_tpl("TOOLS.txt")
     T_PAGE = read_tpl("PAGE_TPL.txt")
     T_HOME = read_tpl("HOME_TPL.txt")
+    T_DL = read_tpl("DOWNLOAD_TPL.txt")
     T_CSS = read_tpl("CSS.txt")
     T_JS = read_tpl("APP_JS.txt")
     if T_PAGE == "" {
@@ -811,12 +857,23 @@ main() {
 
     var mb = strings.format("%.1f MB 原文", _float(total_bytes) / 1048576.0)
     Array[string] hkeys = ["site", "n", "tools", "total", "recent", "paths", "sections",
-                           "downloads", "apps", "updates"]
+                           "downloads", "apps", "updates", "version", "date", "title"]
     Array[string] hvals = [data.SITE_TITLE, _str(docs.len()), T_TOOLS, mb,
                            "<div class=\"recent\" id=\"recent\"></div>", paths_html,
                            strings.join(sections, "\n"),
-                           dl_cards(), app_cards(), recent_updates(10)]
+                           dl_cards(), app_cards(), recent_updates(10),
+                           dl.VERSION, dl.DATE, esc_html(dl.TITLE)]
     files.write(dirs.join(OUT, "index.html"), fill(T_HOME, hkeys, hvals))
+
+    // 下载页（站内自托管：文件在 `<仓>/dl/`，由 serve.leno 以 `/dl/` 提供）
+    if T_DL != "" {
+        Array[string] dkeys = ["site", "version", "date", "title", "tools", "files", "notes"]
+        Array[string] dvals = [data.SITE_TITLE, dl.VERSION, dl.DATE, esc_html(dl.TITLE), T_TOOLS,
+                               dl_files_table(), dl_notes()]
+        files.write(dirs.join(OUT, "download.html"), fill(T_DL, dkeys, dvals))
+    } else {
+        print("⚠ 缺少模板：DOWNLOAD_TPL.txt（没有生成下载页）\n")
+    }
 
     // 静态资源
     files.write(dirs.join(ASSETS, "style.css"), T_CSS)
