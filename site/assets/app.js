@@ -280,6 +280,7 @@
     var _loadIndex=function(){
       if(_idxLoading)return;
       _idxLoading=true;
+      toast('正在加载搜索索引…');
       var s=document.createElement('script');
       s.src=base()+'assets/search-index.js';
       s.onload=function(){s.onload=null;initSearch()};
