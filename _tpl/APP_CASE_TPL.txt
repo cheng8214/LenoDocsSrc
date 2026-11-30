@@ -7,7 +7,7 @@
 <title>{name} · 真实项目案例 · {site}</title>
 <script src="{base}assets/theme-init.js"></script>
 <link rel="stylesheet" href="{base}assets/style.css">
-<script charset="utf-8" src="{base}assets/search-index.js" defer></script>
+<script charset="utf-8" src="{base}assets/doc-titles.js" defer></script>
 <script charset="utf-8" src="{base}assets/app.js" defer></script>
 </head><body data-doc="{doc}">
 <header class="topbar">

@@ -175,7 +175,8 @@
       var byName={};
       if(typeof SEARCH_DOCS!=='undefined')SEARCH_DOCS.forEach(function(d){byName[d.f]=d});
       var html='<div class="grid">'+rl.map(function(f){
-        var d=byName[f];var name=d?d.t:f.replace(/\.html$/,'');
+        var d=byName[f];
+        var name=d?d.t:((typeof DOC_TITLES!=='undefined'&&DOC_TITLES[f])||f.replace(/\.html$/,''));
         return '<a class="card" href="'+esc(f)+'"><div class="f">'+esc(name)+'</div></a>';
       }).join('')+'</div>';
       recentBox.innerHTML='<h2>最近访问</h2>'+html;
@@ -198,7 +199,11 @@
 
   /* ---- 搜索 ---- */
   var q=document.getElementById('q'), box=document.getElementById('results');
-  if(!q||!box||typeof SEARCH_DOCS==='undefined')return;
+  if(!q||!box)return;
+  // 搜索逻辑整体放进 initSearch()：全文索引 4.3MB，**第一次用到搜索时才拉**
+  //   （原来每页都 <script src=search-index.js>，公网隧道下点一篇文档就要多等 10 秒，
+  //     还把别的请求挤到超时 —— 2026-11-30 实测的 400 读请求头超时就是这么来的）
+  function initSearch(){
   var timer=null, items=[], current=-1;
   function mark(s,terms){
     var out=esc(s);
@@ -266,6 +271,26 @@
   document.addEventListener('click',function(e){
     if(!e.target.closest('.searchbox'))box.className='results';
   });
+  if(q.value)render();
+  }
+
+  // 索引按需加载：聚焦或输入时才拉；拉完接管搜索。已有索引（缓存的旧页面）直接初始化
+  if(typeof SEARCH_DOCS==='undefined'){
+    var _idxLoading=false;
+    var _loadIndex=function(){
+      if(_idxLoading)return;
+      _idxLoading=true;
+      var s=document.createElement('script');
+      s.src=base()+'assets/search-index.js';
+      s.onload=function(){s.onload=null;initSearch()};
+      s.onerror=function(){_idxLoading=false;toast('搜索索引加载失败，请重试')};
+      document.head.appendChild(s);
+    };
+    q.addEventListener('focus',_loadIndex);
+    q.addEventListener('input',_loadIndex);
+  } else {
+    initSearch();
+  }
   /* 侧边目录随滚动高亮当前小节 */
   var links=Array.prototype.slice.call(document.querySelectorAll('.side a[href^="#"]'));
   if(links.length&&typeof IntersectionObserver!=='undefined'){
@@ -276,5 +301,4 @@
     },{rootMargin:'-70px 0px -75% 0px'});
     links.forEach(function(a){var el=document.getElementById(a.getAttribute('href').slice(1));if(el)obs.observe(el)});
   }
-  if(q.value)render();
 })();
