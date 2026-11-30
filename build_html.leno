@@ -32,6 +32,7 @@ var T_PAGE = ""
 var T_HOME = ""
 var T_DL = ""
 var T_SRC = ""
+var T_ARIA = ""
 var T_CSS = ""
 var T_JS = ""
 var T_THEME = ""
@@ -186,6 +187,7 @@ func app_cards():string {
     for data.APPS to a {
         var links = ""
         if a.dl != "" { links = links + "<a class=\"app-link\" href=\"" + a.dl + "\">下载</a>" }
+        if a.page != "" { links = links + "<a class=\"app-link\" href=\"" + a.page + "\">详情</a>" }
         if a.repo != "" { links = links + "<a class=\"app-link\" href=\"" + a.repo + "\">仓库</a>" }
         if a.docs != "" { links = links + "<a class=\"app-link\" href=\"" + a.docs + "\">案例</a>" }
         out.add("<div class=\"app-card\"><div class=\"app-head\"><strong>" + esc_html(a.name)
@@ -661,6 +663,7 @@ main() {
     T_HOME = read_tpl("HOME_TPL.txt")
     T_DL = read_tpl("DOWNLOAD_TPL.txt")
     T_SRC = read_tpl("SOURCE_TPL.txt")
+    T_ARIA = read_tpl("APP_ARIA_TPL.txt")
     T_CSS = read_tpl("CSS.txt")
     T_JS = read_tpl("APP_JS.txt")
     T_THEME = read_tpl("THEME_JS.txt")
@@ -886,6 +889,16 @@ main() {
         files.write(dirs.join(OUT, "source.html"), fill(T_SRC, skeys, svals))
     } else {
         print("⚠ 缺少模板：SOURCE_TPL.txt（没有生成源码页）\n")
+    }
+
+    // Aria 详情/下载页（站内下载包 + 下载次数）
+    if T_ARIA != "" {
+        Array[string] akeys = ["site", "tools", "aria_version", "aria_zip", "aria_size", "aria_sha"]
+        Array[string] avals = [data.SITE_TITLE, T_TOOLS, data.ARIA_VERSION, data.ARIA_ZIP,
+                               dl_size_text(data.ARIA_ZIP), data.ARIA_SHA]
+        files.write(dirs.join(OUT, "aria.html"), fill(T_ARIA, akeys, avals))
+    } else {
+        print("⚠ 缺少模板：APP_ARIA_TPL.txt（没有生成 Aria 页）\n")
     }
 
     // 静态资源

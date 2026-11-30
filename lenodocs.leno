@@ -22,6 +22,7 @@
 import dirs
 import files
 import strings
+import times
 import "HTTP" as http
 
 const string VERSION = "0.1.0"
@@ -34,6 +35,9 @@ var g_root = ""
 // 下载目录：`<站点根>/../dl`（源码运行 = 本仓 dl/；打包后 = exe 旁边 dl/）
 //   ⚠ 下载文件**不放 site/**：site/ 每次构建都会整目录替换，放里面会被删掉 ✗
 var g_dl = ""
+// 下载计数（一行一次：`epoch\t文件名`，追加写；/api/stats 按文件名汇总）。
+//   放 exe/site 目录旁边：打包后 = exe 目录，源码运行 = 仓库根。
+var g_counts = ""
 
 // 解析站点根：返回 "" 表示没找到（main 会打印期望路径并退出）
 func resolve_root(): string {
@@ -65,6 +69,52 @@ func h_robots(Dict req): Dict {
     return {status: 200,
             body: "User-agent: *\nAllow: /\n",
             contentType: "text/plain; charset=utf-8"}
+}
+
+// 下载计数 + 跳转：页面按钮指向 /dlc/<文件名>，记一次再 302 到 /dl/<文件名>
+//   ⚠ 只认**单层文件名**（挡 ../ 与子目录）；文件不存在直接 404，不记数
+func h_dlc(Dict req): Dict {
+    string name = ""
+    var ps = req.get("params", null) as Dict
+    if ps != null { name = _str(ps.get("name", "")) }
+    if name == "" { return http.status(404, "not found") }
+    if strings.has(name, "/") or strings.has(name, "\\") or strings.has(name, "..") {
+        return http.status(400, "bad name")
+    }
+    if not files.exists(dirs.join(g_dl, name)) { return http.status(404, "not found") }
+    try {
+        var fp = files.open(g_counts, "ab")
+        if fp != null {
+            fp.write(_str(times.now()) + "\t" + name + "\n")
+            fp.close()
+        }
+    } catch e {
+        print("[count] 写计数失败：" + _str(e) + "\n")
+    }
+    return http.redirect("/dl/" + name)
+}
+
+// 下载次数汇总（页面用 data-dl 取）
+func h_stats(Dict req): Dict {
+    Dict counts = {}
+    if files.exists(g_counts) {
+        try {
+            var raw = files.read(g_counts)
+            for strings.lines(_str(raw)) to ln {
+                string s = _str(ln).trim()
+                if s == "" { continue }
+                int tab = s.find("\t")
+                if tab < 0 { continue }
+                string name = s.slice(tab + 1, s.len() - 1)
+                int n = 1
+                if counts.has(name) { n = _int(_str(counts.get(name))) + 1 }
+                counts.set(name, n)
+            }
+        } catch e {
+            print("[stats] 读计数失败：" + _str(e) + "\n")
+        }
+    }
+    return http.json({counts: counts})
 }
 
 // 统一响应头：安全三件套 + 分级缓存
@@ -105,6 +155,9 @@ func buildApp(): Dict {
     var app = http.newApp()
     http.get(app, "/health", h_health)
     http.get(app, "/robots.txt", h_robots)
+    // 下载计次（302 到 /dl/...）与次数汇总
+    http.get(app, "/dlc/:name", h_dlc)
+    http.get(app, "/api/stats", h_stats)
     // ⚠ `/dl` 必须注册在 `/` **之前**：静态表按顺序前缀匹配、命中即返回，
     //   "/" 先注册会把 /dl/... 也吃掉（然后在 site/ 里找不到 ⇒ 404）✗
     if g_dl != "" { http.static(app, "/dl", g_dl) }
@@ -126,6 +179,8 @@ main() {
     // 下载目录与 site 同级：`<root>/../dl`（源码运行 = 本仓 dl/；打包后 = site 旁边的 dl/）
     g_dl = dirs.abspath(dirs.join(dirs.join(root, ".."), "dl"))
     if not dirs.is_dir(g_dl) { g_dl = "" }
+    // 计数文件放站点目录的上一级（= exe 所在目录 / 仓库根），和 dl/ 同级
+    g_counts = dirs.join(dirs.join(root, ".."), "downloads.log")
 
     var args = _args()
     int port = DEFAULT_PORT

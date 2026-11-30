@@ -156,6 +156,20 @@
     }else recentBox.style.display='none';
   }
 
+  /* ---- 下载次数：页面里写 <span data-dl="文件名">，数字来自 /api/stats ----
+     ⚠ 必须放在「搜索」段之前：搜索段开头有 `if(!q)return`（详情页/下载页没有搜索框），
+       放后面的话这些页面会**整段跳过**，计数永远显示 "—" */
+  (function(){
+    var els=document.querySelectorAll('[data-dl]'); if(!els.length)return;
+    fetch('/api/stats',{cache:'no-store'}).then(function(r){return r.json()}).then(function(d){
+      if(!d||!d.counts)return;
+      for(var i=0;i<els.length;i++){
+        var n=d.counts[els[i].getAttribute('data-dl')]||0;
+        els[i].textContent=n+' 次下载';
+      }
+    }).catch(function(){});
+  })();
+
   /* ---- 搜索 ---- */
   var q=document.getElementById('q'), box=document.getElementById('results');
   if(!q||!box||typeof SEARCH_DOCS==='undefined')return;

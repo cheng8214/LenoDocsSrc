@@ -19,3 +19,7 @@ dist/
 #   （只保留 dl/README.md 说明；下载清单在 _tpl/dl_data.leno）
 dl/*
 !dl/README.md
+# 站点图片（截图等）也属于"网站资源"：只在本机与服务器，不进仓库
+#   （构建时从 images/ 拷到 site/images/；部署时 pushdir 照常上传）
+images/
+site/images/

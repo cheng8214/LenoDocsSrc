@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Aria —— 用 Leno 编写的桌面音乐播放器：搜索试听下载、歌单广场、逐字桌面歌词、自定义背景。Windows 单文件分发。">
+<title>Aria · 桌面音乐播放器 · {site}</title>
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<script charset="utf-8" src="assets/search-index.js" defer></script>
+<script charset="utf-8" src="assets/app.js" defer></script>
+</head><body data-doc="">
+<header class="topbar">
+  <a class="brand" href="index.html">{site}</a>
+  <nav class="topnav">
+    <a href="index.html#download">下载</a><a href="index.html#apps">作品</a>
+    <a href="index.html#docs">文档</a><a href="index.html#updates">更新</a>
+    <a href="source.html">源码</a>
+  </nav>
+  {tools}
+  <span class="crumb">Aria v{aria_version}</span>
+</header>
+<main class="home">
+  <section class="portal-sec">
+    <div class="ph-tags"><span>桌面 · Windows</span><span>单文件分发</span><span>客户端 + 服务端都是 Leno</span></div>
+    <h1>Aria · 桌面音乐播放器</h1>
+    <p class="sec-sub">用 <strong>Leno</strong> 编写的桌面音乐播放器，Windows 单文件分发（<code>aria.exe</code>），
+       解压即用、无需安装运行时。</p>
+    <p class="app-intro">支持搜索 / 试听 / 下载、本地与在线歌单、歌单广场与评论、消息通知、逐字桌面歌词、
+       头像昵称资料；内置粉色主题、自定义背景与蒙版，窗口可自由缩放。<b>客户端与服务端都是 Leno 代码。</b></p>
+
+    <div class="repo-card" style="max-width:620px">
+      <div class="repo-head"><strong>Aria v{aria_version}</strong>
+        <span class="repo-tag">Windows x64 · {aria_size}</span></div>
+      <code class="repo-url">{aria_zip}（解压得到 aria.exe）</code>
+      <div class="repo-links">
+        <a class="btn primary" href="/dlc/{aria_zip}">下载</a>
+        <span class="dl-count" data-dl="{aria_zip}">—</span>
+      </div>
+      <span class="dl-sha">SHA256 {aria_sha}</span>
+    </div>
+  </section>
+
+  <section class="portal-sec">
+    <h2>界面</h2>
+    <div class="shots">
+      <figure class="shot">
+        <img src="images/案例/aria-2-home.jpg" alt="Aria 首页" loading="lazy" decoding="async">
+        <figcaption>首页：继续收听 / 为你推荐 / 最近添加</figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="images/案例/aria-3-lyric.jpg" alt="Aria 歌词页" loading="lazy" decoding="async">
+        <figcaption>歌词页：逐字扫光 + 大封面 + 操作行</figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="images/案例/aria-5-queue.jpg" alt="Aria 播放列表" loading="lazy" decoding="async">
+        <figcaption>播放列表浮层：拖动排序、单曲移除</figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="images/案例/aria-7-discover.jpg" alt="Aria 歌单详情" loading="lazy" decoding="async">
+        <figcaption>歌单详情：播放全部 / 分享 / 编辑</figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="images/案例/aria-4-settings.jpg" alt="Aria 设置" loading="lazy" decoding="async">
+        <figcaption>设置：下载并发、缓存目录、托盘与桌面歌词</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="portal-sec">
+    <h2>功能</h2>
+    <ul class="dl-notes">
+      <li><b>音乐</b>：搜索、排行榜、发现、试听、下载（可选格式 / 歌词 / 封面 / 内嵌标签）</li>
+      <li><b>曲库</b>：首页「继续收听 / 为你推荐」、我的收藏、最近播放、本地音乐</li>
+      <li><b>歌单</b>：本地歌单、在线歌单详情、分享到广场、点赞与评论（支持回复）</li>
+      <li><b>歌词</b>：歌词页 + 桌面歌词（可选逐字、配色、锁定 / 点击穿透）</li>
+      <li><b>账号</b>：注册 / 登录（密保找回）、昵称签名头像、收藏与歌单同步、消息通知</li>
+      <li><b>界面</b>：自绘标题栏、粉色主题、自定义背景图 + 蒙版、播放列表 / 音量浮层、系统托盘</li>
+      <li><b>其他</b>：自动检查更新、下载目录与缓存目录可配</li>
+    </ul>
+  </section>
+
+  <section class="portal-sec">
+    <h2>说明</h2>
+    <div class="warn-box">
+      <p>Aria 仅用于个人学习与交流，不提供任何音频存储；曲库与封面等资源来自第三方公开接口，
+         版权归原平台与权利人所有。</p>
+      <p>请勿用于商业用途或二次分发受版权保护的内容。</p>
+    </div>
+  </section>
+
+  <section class="portal-sec">
+    <h2>相关</h2>
+    <ul class="dl-notes">
+      <li>实现细节与截图：<a href="案例/Aria.html">Aria 案例页</a></li>
+      <li>服务端（账号 / 歌单 / 上报）：同样是 Leno 写的 LenoHTTP 服务，部署在 <code>AriaDeployd</code> 守护的机器上</li>
+    </ul>
+  </section>
+
+  <div class="footnote">页面由 <code>build_html.leno</code> 从 <code>_tpl/APP_ARIA_TPL.txt</code> +
+    <code>_tpl/site_data.leno</code> 生成 · <a href="index.html">返回首页</a></div>
+</main>
+<a class="totop" href="#top" title="返回顶部">↑</a>
+<div id="toast" class="toast"></div>
+</body></html>

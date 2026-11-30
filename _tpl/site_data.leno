@@ -58,7 +58,7 @@ export var PATHS = [["零基础学 Leno", "从没写过代码？从这里开始"
 //
 // 下载数据在 `_tpl/dl_data.leno`（版本 / 文件 / 校验值）—— 首页与下载页共用那一份 ✓
 
-// 「用 Leno 写的软件」：只列**公开仓库**；Aria 源码未公开 ⇒ 只链站内案例页，不放仓库按钮
+// 「用 Leno 写的软件」：只列**公开仓库**；Aria 源码未公开 ⇒ 只链站内页面
 export struct ShowApp {
     string name = ""
     string tag = ""
@@ -66,7 +66,13 @@ export struct ShowApp {
     string repo = ""      // "" = 没有公开仓库
     string docs = ""      // 站内案例页
     string dl = ""        // 发行版页（没有发行版的仓库留空 ⇒ 卡片不显示「下载」）
+    string page = ""      // 站内详情页（有就显示「详情」，如 aria.html）
 }
+
+// Aria 的站内下载（文件在 dl/，由 lenodocs 的 /dlc/ 计次后跳转 /dl/）
+export var ARIA_VERSION = "0.1.6"
+export var ARIA_ZIP = "Aria-v0.1.6-win64.zip"
+export var ARIA_SHA = "1f33c82f298af786f34eb7fc12524f71975679e5ee53497e533a98c01e6eaf63"
 
 export var APPS = [
     new ShowApp(name = "LenoMusic", tag = "桌面 · 音乐",
@@ -81,7 +87,8 @@ export var APPS = [
     new ShowApp(name = "Aria", tag = "桌面 · 音乐",
                 desc = "完整的桌面音乐客户端：歌词逐字扫光、频谱、播放列表浮层、桌面歌词小窗。源码暂未公开。",
                 repo = "",
-                docs = "案例/Aria.html"),
+                docs = "案例/Aria.html",
+                page = "aria.html"),
     new ShowApp(name = "LenoCleaner", tag = "桌面 · 系统工具",
                 desc = "C 盘清理与空间分析：扫描大文件/缓存目录，分类展示可清理项，支持安全删除与回收站。",
                 repo = "https://gitee.com/cheng8214/LenoCleaner",
