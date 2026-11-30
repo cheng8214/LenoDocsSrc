@@ -240,6 +240,50 @@ details.cat[open] summary h2:before{content:'▾ '}
 .stuck h3{margin:0 0 8px;font-size:15px;color:var(--warn)}
 .stuck ul{margin:0;padding-left:18px;line-height:2}
 .stuck a{font-weight:600}
+/* ---- 官网首页（门户，2026-11-30）---- */
+.topnav{display:flex;gap:16px;flex:none;font-size:13.5px}
+.topnav a{color:var(--muted);font-weight:600}
+.topnav a:hover{color:var(--accent);text-decoration:none}
+@media(max-width:1040px){.topnav{display:none}}
+.portal-hero{display:grid;grid-template-columns:1.08fr .92fr;gap:30px;align-items:center;
+  background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:30px 32px;margin-bottom:36px}
+.ph-tags{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:14px}
+.ph-tags span{font-size:12px;padding:3px 10px;border-radius:14px;background:var(--accent-soft);
+  color:var(--accent);border:1px solid var(--line)}
+.portal-hero h1{font-size:34px;line-height:1.28;margin:0 0 12px;letter-spacing:.4px}
+.portal-hero p{color:var(--muted);margin:0 0 8px;line-height:1.75;font-size:15px}
+.portal-hero p strong{color:var(--ink)}
+.ph-meta{font-size:12.5px!important;margin-top:14px!important}
+.portal-sec{margin-bottom:38px;scroll-margin-top:64px}
+.portal-sec h2{font-size:21px;margin:0 0 6px;display:flex;align-items:baseline;gap:10px}
+.portal-sec h2 .n{font-size:13px;font-weight:400;color:var(--muted)}
+.portal-sec .sec-sub{color:var(--muted);font-size:13.5px;margin:0 0 16px;line-height:1.7}
+.portal-sec .sec-sub code{font-size:12.5px}
+.dl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.dl-card{display:block;background:var(--panel);border:1px solid var(--line);border-radius:10px;
+  padding:15px 17px;color:var(--ink);transition:.15s}
+.dl-card:hover{border-color:var(--accent);transform:translateY(-2px);text-decoration:none}
+.dl-os{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-weight:700;font-size:15px}
+.dl-note{font-size:12px;font-weight:500;color:var(--accent);white-space:nowrap}
+.dl-desc{color:var(--muted);font-size:13px;margin-top:6px;line-height:1.6}
+.app-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+.app-card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:15px 17px;
+  display:flex;flex-direction:column;gap:8px;transition:border-color .15s}
+.app-card:hover{border-color:var(--accent)}
+.app-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.app-head strong{font-size:15.5px}
+.app-tag{font-size:11.5px;color:var(--muted);white-space:nowrap}
+.app-desc{margin:0;color:var(--muted);font-size:13px;line-height:1.65;flex:1}
+.app-links{display:flex;gap:14px;font-size:13px;font-weight:600}
+.u-list{list-style:none;margin:0;padding:0;background:var(--panel);border:1px solid var(--line);
+  border-radius:10px;overflow:hidden}
+.u-list li{display:flex;gap:14px;padding:9px 16px;border-top:1px solid var(--line);font-size:13.5px}
+.u-list li:first-child{border-top:0}
+.u-date{color:var(--muted);white-space:nowrap;font-family:Consolas,monospace;font-size:12.5px}
+.u-msg{color:var(--ink);line-height:1.55;word-break:break-word}
+.docs h2{margin-top:10px}
+@media(max-width:860px){.portal-hero{grid-template-columns:1fr;padding:20px}
+  .portal-hero h1{font-size:26px}}
 .footnote{margin-top:40px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
 @media(max-width:1200px){.layout{grid-template-columns:220px minmax(0,1fr);gap:20px}
   .side{display:none}}

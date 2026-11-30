@@ -2,13 +2,21 @@
 <html lang="zh-CN"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Leno Docs · 文档门户</title>
+<meta name="description" content="Leno —— 跑在自研 VM 上的工程脚本语言：静态类型、可空类型、模块系统、线程与 FFI。下载 Windows 版，看文档与用它写出的桌面软件、游戏和服务端项目。">
+<meta property="og:title" content="Leno · 自研 VM 上的工程脚本语言">
+<meta property="og:description" content="下载 Leno、看文档、看用 Leno 写出的真实软件。">
+<meta property="og:type" content="website">
+<title>Leno · 自研 VM 上的工程脚本语言</title>
 <link rel="stylesheet" href="assets/style.css">
 <script charset="utf-8" src="assets/search-index.js" defer></script>
 <script charset="utf-8" src="assets/app.js" defer></script>
 </head><body data-doc="">
 <header class="topbar">
-  <span class="brand">Leno Docs</span>
+  <span class="brand">Leno</span>
+  <nav class="topnav">
+    <a href="#download">下载</a><a href="#apps">作品</a><a href="#docs">文档</a>
+    <a href="#updates">更新</a><a href="https://gitee.com/cheng8214/LenoLang">源码</a>
+  </nav>
   <div class="searchbox wide">
     <input id="q" type="search" placeholder="搜索 144 篇文档：语言特性 / 报错症状 / 模块 API / 排查记录…" autocomplete="off" spellcheck="false" autofocus>
     <div id="results" class="results"></div>
@@ -19,71 +27,70 @@
   <button id="btn-fs-down" title="缩小字号">A−</button>
   <button id="btn-fs-up" title="放大字号">A+</button>
 </span>
-  <span class="crumb">144 篇 · 4.4 MB 原文</span>
+  <span class="crumb">144 篇 · 4.5 MB 原文</span>
 </header>
 <main class="home">
-  <div class="hero">
-    <h1>第一次用 Leno？从这三步开始</h1>
-    <p>不用先学完整个语言。<b>照着顺序走</b>：先跑起来 → 再懂语法 → 然后抄现成的。
-       已经在写代码了？直接在上面搜索框里搜关键词（按 <kbd>/</kbd> 聚焦）。全站 144 篇。</p>
-    <div class="hero-cta">
-      <a class="btn primary" href="Leno零基础入门.html"><span class="k">①</span> 零基础学 Leno</a>
-      <a class="btn" href="安装与第一个项目.html"><span class="k">②</span> 装好并跑起来</a>
-      <a class="btn" href="常见任务cookbook.html"><span class="k">③</span> 抄一段就用</a>
-    </div>
-  </div>
-  <section class="steps">
-    <a class="step" href="Leno零基础入门.html">
-      <span class="no">1</span><span class="t">约 2 小时</span>
-      <h3>先看懂代码</h3>
-      <p>18 章，从"打印一行字"讲到结构体/枚举/异常。每章都能直接运行，附真实输出和常见错误。</p>
-    </a>
-    <a class="step" href="安装与第一个项目.html">
-      <span class="no">2</span><span class="t">约 15 分钟</span>
-      <h3>让它在你机器上跑</h3>
-      <p>拿 exe → 配 PATH → <code>--init</code> 建项目 → 打包成能双击的 exe。含环境坑速查。</p>
-    </a>
-    <a class="step" href="常见任务cookbook.html">
-      <span class="no">3</span><span class="t">随时查</span>
-      <h3>按任务抄代码</h3>
-      <p>读文件 / JSON / 命令行参数 / 线程 / 随机数 …15 个完整程序，复制就能用。</p>
-    </a>
-  </section>
-  <section class="stuck">
-    <h3>卡住了？三条急救线</h3>
-    <ul>
-      <li>报错看不懂 → <a href="语言陷阱速查.html">语言陷阱速查</a>（按<b>症状</b>查：一句话说明原因和改法）</li>
-      <li>某个函数怎么用 → <a href="module_strings.html">模块 API</a>（20 个标准模块的函数清单，含示例）</li>
-      <li>不知道该怎么写才对 → <a href="idioms.html">惯用写法速查</a>（别再写 <code>Array[Array[string]]</code> 这种）</li>
-    </ul>
-  </section>
-  <section class="intro">
-    <div class="intro-text">
-      <h2>Leno 是什么</h2>
-      <p>一门自研 VM 上的<strong>工程脚本语言</strong>：兼具静态类型检查与运行时灵活性，
-         适合桌面应用、工具链、系统封装与脚本内核开发。既能写业务层，也能用 FFI / cstruct / Ptr 下探到原生内存。</p>
-      <div class="intro-tags">
-        <span>类型收窄 · 可空类型 · 泛型</span>
-        <span>struct / enum / face</span>
-        <span>模块系统 + 20 个标准模块</span>
-        <span>线程并发 + async / await</span>
-        <span>FFI · cstruct · Ptr 原生内存</span>
-        <span>int48 内联 · 自研字节码 VM</span>
+
+  <!-- ==================== 门面 ==================== -->
+  <section class="portal-hero">
+    <div class="ph-text">
+      <div class="ph-tags">
+        <span>自研字节码 VM</span><span>静态类型 + 可空</span><span>FFI / cstruct / Ptr</span><span>Windows · 单文件打包</span>
       </div>
-      <p class="intro-links"><a href="Leno零基础入门.html">零基础入门 →</a>
-        <a href="Leno入门教程.html">语言全貌 →</a>
-        <a href="module_ffi_api.html">模块 API →</a></p>
+      <h1>用 Leno 写真正能用的软件</h1>
+      <p>一门跑在自研 VM 上的<strong>工程脚本语言</strong>：静态类型检查与类型收窄、模块系统 + 20 个标准模块、
+         线程与 async / await，还能用 FFI 直达原生内存。桌面应用、命令行工具、服务端都在写。</p>
+      <div class="hero-cta">
+        <a class="btn primary" href="https://gitee.com/cheng8214/LenoLang/releases/latest">下载 Leno</a>
+        <a class="btn" href="#docs">阅读文档</a>
+        <a class="btn" href="https://gitee.com/cheng8214/LenoLang">查看源码</a>
+      </div>
+      <p class="ph-meta">Windows x64 免安装 · 支持单文件打包成 exe · Linux 从源码构建</p>
     </div>
     <div class="intro-code">
       <div class="ic-bar"><span>hello.leno</span><span class="ic-run">leno hello.leno</span></div>
-      <pre><code class="language-leno">main() {
-    print("Hello, Leno!")
+      <pre><code class="language-leno">struct Song {
+    string name = ""
+    int dur = 0
+}
+
+main() {
+    Song s = new Song(name = "晴天", dur = 269)
+    print($"{s.name} · {s.dur}s")
 }</code></pre>
     </div>
   </section>
-  <section class="paths"><h2>从这里开始</h2><div class="path-grid"><a class="path-card" href="Leno零基础入门.html"><span class="pc-tag">① 小白入门</span><strong>零基础学 Leno</strong><span class="pc-desc">从没写过代码？从这里开始</span></a><a class="path-card" href="安装与第一个项目.html"><span class="pc-tag">② 安装上手</span><strong>装好并跑起来</strong><span class="pc-desc">拿 exe → 第一个项目 → 打包成 exe</span></a><a class="path-card" href="常见任务cookbook.html"><span class="pc-tag">③ 任务配方</span><strong>抄一段就用</strong><span class="pc-desc">读写文件 / JSON / 参数 / 线程 15 个现成任务</span></a><a class="path-card" href="Leno入门教程.html"><span class="pc-tag">入门教程</span><strong>学 Leno（全貌）</strong><span class="pc-desc">语法 + 类型系统 + 模块</span></a><a class="path-card" href="案例/_总览.html"><span class="pc-tag">案例</span><strong>看真实项目</strong><span class="pc-desc">桌面应用 / 游戏 / 系统工具 / 自动化 8 个案例</span></a><a class="path-card" href="idioms.html"><span class="pc-tag">惯用写法</span><strong>看惯用法</strong><span class="pc-desc">别再写 Array[Array[string]]</span></a><a class="path-card" href="语言陷阱速查.html"><span class="pc-tag">陷阱速查</span><strong>查报错</strong><span class="pc-desc">症状 → 病因 → 怎么办</span></a><a class="path-card" href="module_strings.html"><span class="pc-tag">模块索引</span><strong>查模块 API</strong><span class="pc-desc">20 个标准模块的函数清单</span></a><a class="path-card" href="扩展模块/_总览.html"><span class="pc-tag">独立包</span><strong>扩展模块</strong><span class="pc-desc">压缩 / 加密 / HTTP / SQLite / Web / GUI…</span></a></div></section>
-  <div class="recent" id="recent"></div>
-  <section class="cat"><h2>01 入门 · 先读这些<span class="n">11 篇</span></h2><p class="cat-desc">第一次接触 Leno：从教程到惯用写法，按顺序读</p><div class="grid"><a class="card" href="Leno零基础入门.html"><div class="f">Leno零基础入门</div><div class="d"></div></a><a class="card" href="安装与第一个项目.html"><div class="f">安装与第一个项目</div><div class="d"></div></a><a class="card" href="常见任务cookbook.html"><div class="f">常见任务cookbook</div><div class="d"></div></a><a class="card" href="示例程序导览.html"><div class="f">示例程序导览</div><div class="d"></div></a><a class="card" href="Leno入门教程.html"><div class="f">Leno入门教程</div><div class="d"></div></a><a class="card" href="FAQ.html"><div class="f">常见问题</div><div class="d"></div></a><a class="card" href="idioms.html"><div class="f">惯用写法速查</div><div class="d">高频惯用写法：数组 / 字典构造、字符串处理、错误处理的地道写法</div></a><a class="card" href="语言陷阱速查.html"><div class="f">语言陷阱速查</div><div class="d"></div></a><a class="card" href="Leno_规范草稿.html"><div class="f">Leno_规范草稿</div><div class="d"></div></a><a class="card" href="区间口径约定.html"><div class="f">区间口径约定</div><div class="d"></div></a><a class="card" href="Leno语法对照_Python_JS_Go.html"><div class="f">Leno 对照 Python / JS / Go</div><div class="d">和 Python / JS / Go 逐条对照：哪些一样、哪些看着像但语义不同、哪些根本没有</div></a></div></section>
+
+  <!-- ==================== 下载 ==================== -->
+  <section class="portal-sec" id="download">
+    <h2>下载 Leno</h2>
+    <p class="sec-sub">版本号与正式更新日志以 <a href="https://gitee.com/cheng8214/LenoLang/releases">Releases</a> 为准（
+      <a href="https://github.com/cheng8214/LenoLang/releases">GitHub 镜像</a>）。解压后把 <code>leno.exe</code> 所在目录加进 PATH，
+      用 <code>leno --check x.leno</code> 验证安装。</p>
+    <div class="dl-grid"><a class="dl-card" href="https://gitee.com/cheng8214/LenoLang/releases/latest"><div class="dl-os">Windows x64<span class="dl-note">国内推荐 · gitee</span></div><div class="dl-desc">免安装：解压后 leno.exe 放进 PATH 即可（含标准库与打包器）</div></a><a class="dl-card" href="https://github.com/cheng8214/LenoLang/releases/latest"><div class="dl-os">Windows x64<span class="dl-note">海外 · GitHub</span></div><div class="dl-desc">同上，海外镜像</div></a><a class="dl-card" href="https://gitee.com/cheng8214/LenoLang"><div class="dl-os">源码 / Linux<span class="dl-note">gitee</span></div><div class="dl-desc">clone 后用 build.bat（Windows）/ make（Linux）自编；Linux 二进制需自行构建</div></a></div>
+  </section>
+
+  <!-- ==================== 作品 ==================== -->
+  <section class="portal-sec" id="apps">
+    <h2>用 Leno 写的软件</h2>
+    <p class="sec-sub">不是示例片段，是真的在用的项目：桌面客户端、游戏、系统工具、自动化脚本、服务端守护进程。
+       源码公开的可以直接 clone 或自行打包。</p>
+    <div class="app-grid"><div class="app-card"><div class="app-head"><strong>LenoMusic</strong><span class="app-tag">桌面 · 音乐</span></div><p class="app-desc">音乐搜索 / 试听 / 下载：酷我、网易云多源解析，ID3/FLAC 标签读写，FFT 频谱。</p><div class="app-links"><a class="app-link" href="https://gitee.com/cheng8214/LenoMusic/releases">下载</a><a class="app-link" href="https://gitee.com/cheng8214/LenoMusic">仓库</a><a class="app-link" href="案例/LenoMusic.html">案例</a></div></div><div class="app-card"><div class="app-head"><strong>LenoGame</strong><span class="app-tag">桌面 · 游戏</span></div><p class="app-desc">9 个用 LenoSDL3 写的图形小游戏（超级玛丽、飞机大战等），键盘/碰撞/精灵图全在语言层。</p><div class="app-links"><a class="app-link" href="https://gitee.com/cheng8214/LenoGame">仓库</a><a class="app-link" href="案例/LenoGame.html">案例</a></div></div><div class="app-card"><div class="app-head"><strong>Aria</strong><span class="app-tag">桌面 · 音乐</span></div><p class="app-desc">完整的桌面音乐客户端：歌词逐字扫光、频谱、播放列表浮层、桌面歌词小窗。源码暂未公开。</p><div class="app-links"><a class="app-link" href="案例/Aria.html">案例</a></div></div><div class="app-card"><div class="app-head"><strong>LenoCleaner</strong><span class="app-tag">桌面 · 系统工具</span></div><p class="app-desc">C 盘清理与空间分析：扫描大文件/缓存目录，分类展示可清理项，支持安全删除与回收站。</p><div class="app-links"><a class="app-link" href="https://gitee.com/cheng8214/LenoCleaner">仓库</a><a class="app-link" href="案例/LenoCleaner.html">案例</a></div></div><div class="app-card"><div class="app-head"><strong>LenoTrae</strong><span class="app-tag">桌面 · 自动化</span></div><p class="app-desc">Trae 自动签到：内置浏览器/接口两种签到路径，失败重试与登录态维护。</p><div class="app-links"><a class="app-link" href="https://gitee.com/cheng8214/LenoTrae">仓库</a><a class="app-link" href="案例/LenoTrae.html">案例</a></div></div><div class="app-card"><div class="app-head"><strong>LenoWorkBuddy</strong><span class="app-tag">桌面 · 自动化</span></div><p class="app-desc">WorkBuddy 自动签到与任务巡检，托盘常驻。</p><div class="app-links"><a class="app-link" href="https://gitee.com/cheng8214/LenoWorkBuddy">仓库</a><a class="app-link" href="案例/LenoWorkBuddy.html">案例</a></div></div><div class="app-card"><div class="app-head"><strong>LenoDumate</strong><span class="app-tag">桌面 · 签到</span></div><p class="app-desc">搭子签到：多账号管理、签到日历与数据看板（dashboard 就是它的界面）。</p><div class="app-links"><a class="app-link" href="https://gitee.com/cheng8214/LenoDumate">仓库</a><a class="app-link" href="案例/LenoDumate.html">案例</a></div></div><div class="app-card"><div class="app-head"><strong>AriaDeployd</strong><span class="app-tag">服务端 · 运维</span></div><p class="app-desc">部署守护进程：进程托管、健康检查、崩溃拉起 —— 用 Leno 写的服务端程序。</p><div class="app-links"><a class="app-link" href="https://gitee.com/cheng8214/AriaDeployd">仓库</a><a class="app-link" href="案例/AriaDeployd.html">案例</a></div></div></div>
+  </section>
+
+  <!-- ==================== 最近更新 ==================== -->
+  <section class="portal-sec" id="updates">
+    <h2>最近更新</h2>
+    <p class="sec-sub">直接取仓库最近的提交（开发中，随时在变）；按版本发布的说明见上面的 Releases。</p>
+    <ul class="u-list"><li><span class="u-date">2026-11-30</span><span class="u-msg">fix(table): 排序识别人类可读体积与时长</span></li><li><span class="u-date">2026-11-30</span><span class="u-msg">fix(LenoSDL3): 控件级模态期间背景控件的 hover 状态卡住</span></li><li><span class="u-date">2026-11-30</span><span class="u-msg">fix(sockets/regexs): 字符类按码点匹配 + socket 字节序/select/recvfrom 规格修正</span></li><li><span class="u-date">2026-11-30</span><span class="u-msg">fix(LenoSDL3): 控件级模态吞掉 motion 导致悬停气泡残留（Aria 实测）</span></li><li><span class="u-date">2026-11-30</span><span class="u-msg">修复：regexs.split 的 limit 用 int 截断 int48（2^32 变 0 ⇒ 一个都不切）</span></li><li><span class="u-date">2026-11-30</span><span class="u-msg">修复：files.tell/len 在 Windows 用 32 位 ftell，&gt;2GB 位置返回 -1</span></li><li><span class="u-date">2026-11-30</span><span class="u-msg">strings.format：%s 数值回退与 %b 二进制也不按 32 位截断（续 int48 大值修复）</span></li><li><span class="u-date">2026-11-30</span><span class="u-msg">压测：修复 int48 大值在 FFI 偏移 / strings.format / cstruct 下标 / 排序比较器上的静默截断</span></li><li><span class="u-date">2026-11-30</span><span class="u-msg">修复：字典 int 键 (int) 截断导致大键与小区间键串值</span></li><li><span class="u-date">2026-11-30</span><span class="u-msg">修复：strings 切片/查找/重复的超大参数截断</span></li></ul>
+  </section>
+
+  <!-- ==================== 文档 ==================== -->
+  <section class="portal-sec docs" id="docs">
+    <h2>文档<span class="n">144 篇</span></h2>
+    <p class="sec-sub">顶部搜索框（按 <kbd>/</kbd> 聚焦）能全文检索；下面是按主题分的目录。</p>
+    <section class="paths"><h2>从这里开始</h2><div class="path-grid"><a class="path-card" href="Leno零基础入门.html"><span class="pc-tag">① 小白入门</span><strong>零基础学 Leno</strong><span class="pc-desc">从没写过代码？从这里开始</span></a><a class="path-card" href="安装与第一个项目.html"><span class="pc-tag">② 安装上手</span><strong>装好并跑起来</strong><span class="pc-desc">拿 exe → 第一个项目 → 打包成 exe</span></a><a class="path-card" href="常见任务cookbook.html"><span class="pc-tag">③ 任务配方</span><strong>抄一段就用</strong><span class="pc-desc">读写文件 / JSON / 参数 / 线程 15 个现成任务</span></a><a class="path-card" href="Leno入门教程.html"><span class="pc-tag">入门教程</span><strong>学 Leno（全貌）</strong><span class="pc-desc">语法 + 类型系统 + 模块</span></a><a class="path-card" href="案例/_总览.html"><span class="pc-tag">案例</span><strong>看真实项目</strong><span class="pc-desc">桌面应用 / 游戏 / 系统工具 / 自动化 8 个案例</span></a><a class="path-card" href="idioms.html"><span class="pc-tag">惯用写法</span><strong>看惯用法</strong><span class="pc-desc">别再写 Array[Array[string]]</span></a><a class="path-card" href="语言陷阱速查.html"><span class="pc-tag">陷阱速查</span><strong>查报错</strong><span class="pc-desc">症状 → 病因 → 怎么办</span></a><a class="path-card" href="module_strings.html"><span class="pc-tag">模块索引</span><strong>查模块 API</strong><span class="pc-desc">20 个标准模块的函数清单</span></a><a class="path-card" href="扩展模块/_总览.html"><span class="pc-tag">独立包</span><strong>扩展模块</strong><span class="pc-desc">压缩 / 加密 / HTTP / SQLite / Web / GUI…</span></a></div></section>
+    <section class="cat"><h2>01 入门 · 先读这些<span class="n">11 篇</span></h2><p class="cat-desc">第一次接触 Leno：从教程到惯用写法，按顺序读</p><div class="grid"><a class="card" href="Leno零基础入门.html"><div class="f">Leno零基础入门</div><div class="d"></div></a><a class="card" href="安装与第一个项目.html"><div class="f">安装与第一个项目</div><div class="d"></div></a><a class="card" href="常见任务cookbook.html"><div class="f">常见任务cookbook</div><div class="d"></div></a><a class="card" href="示例程序导览.html"><div class="f">示例程序导览</div><div class="d"></div></a><a class="card" href="Leno入门教程.html"><div class="f">Leno入门教程</div><div class="d"></div></a><a class="card" href="FAQ.html"><div class="f">常见问题</div><div class="d"></div></a><a class="card" href="idioms.html"><div class="f">惯用写法速查</div><div class="d">高频惯用写法：数组 / 字典构造、字符串处理、错误处理的地道写法</div></a><a class="card" href="语言陷阱速查.html"><div class="f">语言陷阱速查</div><div class="d"></div></a><a class="card" href="Leno_规范草稿.html"><div class="f">Leno_规范草稿</div><div class="d"></div></a><a class="card" href="区间口径约定.html"><div class="f">区间口径约定</div><div class="d"></div></a><a class="card" href="Leno语法对照_Python_JS_Go.html"><div class="f">Leno 对照 Python / JS / Go</div><div class="d">和 Python / JS / Go 逐条对照：哪些一样、哪些看着像但语义不同、哪些根本没有</div></a></div></section>
 <section class="cat"><h2>02 模块 API 参考<span class="n">21 篇</span></h2><p class="cat-desc">标准模块的函数清单 —— 写代码时最常翻的</p><div class="grid"><a class="card" href="module_arrays.html"><div class="f">arrays 模块 API</div><div class="d"></div></a><a class="card" href="module_asyncs.html"><div class="f">asyncs 模块 API</div><div class="d"></div></a><a class="card" href="module_bytes.html"><div class="f">bytes 模块 API</div><div class="d"></div></a><a class="card" href="module_cstructs.html"><div class="f">cstructs 模块 API</div><div class="d"></div></a><a class="card" href="module_dicts.html"><div class="f">dicts 模块 API</div><div class="d"></div></a><a class="card" href="module_dirs.html"><div class="f">dirs 模块 API</div><div class="d"></div></a><a class="card" href="module_ffi_api.html"><div class="f">ffi 模块 API</div><div class="d"></div></a><a class="card" href="module_files.html"><div class="f">files 模块 API</div><div class="d"></div></a><a class="card" href="module_io.html"><div class="f">io 模块 API</div><div class="d"></div></a><a class="card" href="module_jsons.html"><div class="f">jsons 模块 API</div><div class="d"></div></a><a class="card" href="module_maths.html"><div class="f">maths 模块 API</div><div class="d"></div></a><a class="card" href="module_rands.html"><div class="f">rands 模块 API</div><div class="d"></div></a><a class="card" href="module_reflect.html"><div class="f">reflect 模块 API</div><div class="d"></div></a><a class="card" href="module_regexs.html"><div class="f">regexs 模块 API</div><div class="d"></div></a><a class="card" href="module_sockets.html"><div class="f">sockets 模块 API</div><div class="d"></div></a><a class="card" href="module_strings.html"><div class="f">strings 模块 API</div><div class="d"></div></a><a class="card" href="module_sys.html"><div class="f">sys 模块 API</div><div class="d"></div></a><a class="card" href="module_threads_api.html"><div class="f">threads 模块 API</div><div class="d"></div></a><a class="card" href="module_times.html"><div class="f">times 模块 API</div><div class="d"></div></a><a class="card" href="module_types.html"><div class="f">types 模块 API</div><div class="d"></div></a><a class="card" href="module_web.html"><div class="f">web 模块 API</div><div class="d"></div></a></div></section>
 <section class="cat"><h2>03 使用指南<span class="n">10 篇</span></h2><p class="cat-desc">按任务查：import / 打包 / 并发 / FFI / 加密 / GUI 布局</p><div class="grid"><a class="card" href="FFI使用指南.html"><div class="f">FFI使用指南</div><div class="d"></div></a><a class="card" href="frozen使用指南.html"><div class="f">frozen使用指南</div><div class="d"></div></a><a class="card" href="import使用指南.html"><div class="f">import 使用指南</div><div class="d"></div></a><a class="card" href="threads使用指南.html"><div class="f">threads使用指南</div><div class="d"></div></a><a class="card" href="包管理与安装使用指南.html"><div class="f">包管理与安装使用指南</div><div class="d"></div></a><a class="card" href="单文件打包使用指南.html"><div class="f">单文件打包使用指南</div><div class="d"></div></a><a class="card" href="并发选择指引.html"><div class="f">并发选择指引</div><div class="d"></div></a><a class="card" href="布局配方.html"><div class="f">布局配方</div><div class="d"></div></a><a class="card" href="Leno跨模块clib开发经验.html"><div class="f">Leno跨模块clib开发经验</div><div class="d"></div></a><a class="card" href="加密算法示例指南.html"><div class="f">加密算法示例指南</div><div class="d"></div></a></div></section>
 <section class="cat"><h2>04 语言设计与实现<span class="n">12 篇</span></h2><p class="cat-desc">类型系统、语法提案、编译器与 VM 的实现细节</p><div class="grid"><a class="card" href="F2_非可空与可空类型设计.html"><div class="f">非可空与可空类型设计（F2）</div><div class="d"></div></a><a class="card" href="类型收窄与绑定语法改进.html"><div class="f">类型收窄与绑定语法改进</div><div class="d"></div></a><a class="card" href="解构语法实现文档.html"><div class="f">解构语法实现文档</div><div class="d"></div></a><a class="card" href="enum载荷_设计草案.html"><div class="f">enum 载荷（已实现）</div><div class="d"></div></a><a class="card" href="注解系统与optkeys设计草案.html"><div class="f">注解系统与 @optkeys（已实现）</div><div class="d"></div></a><a class="card" href="struct 里const可行性.html"><div class="f">struct 中 const 的可行性</div><div class="d"></div></a><a class="card" href="struct_extend_设计草案.html"><div class="f">struct 继承设计草案</div><div class="d"></div></a><a class="card" href="cstruct_packed_align_设计文档.html"><div class="f">C 结构体对齐与 packed 设计</div><div class="d"></div></a><a class="card" href="错误与空值契约.html"><div class="f">错误与空值契约</div><div class="d"></div></a><a class="card" href="单一事实来源与重复实现收敛.html"><div class="f">单一事实来源与重复实现收敛</div><div class="d"></div></a><a class="card" href="寄存式与栈式的差异清单.html"><div class="f">寄存式与栈式的差异清单</div><div class="d"></div></a><a class="card" href="错误堆栈追踪改进方案.html"><div class="f">错误堆栈追踪改进方案</div><div class="d"></div></a></div></section>
@@ -92,10 +99,16 @@
 <details class="cat fold"><summary><h2>07 开发台账<span class="n">7 篇 · 点击展开</span></h2><p class="cat-desc">待办、待修、实测评估与改进清单 —— 维护者视角，按需展开</p></summary><div class="grid"><a class="card" href="待办与路线图.html"><div class="f">待办与路线图</div><div class="d"></div></a><a class="card" href="待修_2026-11-17_实测发现.html"><div class="f">待修_2026-11-17_实测发现</div><div class="d"></div></a><a class="card" href="待修_编译与语义问题.html"><div class="f">待修_编译与语义问题</div><div class="d"></div></a><a class="card" href="类型可见性与use逃生阀修复追踪.html"><div class="f">类型可见性与use逃生阀修复追踪</div><div class="d"></div></a><a class="card" href="线程并发能力修复追踪.html"><div class="f">线程并发能力修复追踪</div><div class="d"></div></a><a class="card" href="Leno语言改进建议.html"><div class="f">Leno语言改进建议</div><div class="d"></div></a><a class="card" href="语言摩擦与隐式契约清单.html"><div class="f">语言摩擦与隐式契约清单</div><div class="d"></div></a></div></details>
 <section class="cat"><h2>08 扩展模块（独立包）<span class="n">27 篇</span></h2><p class="cat-desc">按需 import 的扩展包：压缩 / 加密 / HTTP / SQLite / SDL3 / Web / Excel / 二维码…</p><div class="grid"><a class="card" href="扩展模块/LenoCLI.html"><div class="f">CLI · 命令行解析</div><div class="d"></div></a><a class="card" href="扩展模块/LenoCSV.html"><div class="f">CSV · 表格读写</div><div class="d"></div></a><a class="card" href="扩展模块/LenoCompress.html"><div class="f">Compress · 压缩</div><div class="d"></div></a><a class="card" href="扩展模块/LenoConfig.html"><div class="f">Config · 配置读取</div><div class="d"></div></a><a class="card" href="扩展模块/LenoContainers.html"><div class="f">Containers · 栈/队列/LRU</div><div class="d"></div></a><a class="card" href="扩展模块/LenoCrypto.html"><div class="f">Crypto · 加密</div><div class="d"></div></a><a class="card" href="扩展模块/LenoFS.html"><div class="f">FS · 文件系统/目录监控</div><div class="d"></div></a><a class="card" href="扩展模块/LenoGlob.html"><div class="f">Glob · 通配匹配</div><div class="d"></div></a><a class="card" href="扩展模块/LenoHTTP.html"><div class="f">HTTP · 服务端</div><div class="d"></div></a><a class="card" href="扩展模块/LenoImage.html"><div class="f">LenoImage</div><div class="d"></div></a><a class="card" href="扩展模块/LenoMarkdown.html"><div class="f">LenoMarkdown</div><div class="d"></div></a><a class="card" href="扩展模块/LenoTemplate.html"><div class="f">LenoTemplate</div><div class="d"></div></a><a class="card" href="扩展模块/LenoValidate.html"><div class="f">LenoValidate</div><div class="d"></div></a><a class="card" href="扩展模块/LenoLog.html"><div class="f">Log · 日志</div><div class="d"></div></a><a class="card" href="扩展模块/LenoMIME.html"><div class="f">MIME · 文件类型识别</div><div class="d"></div></a><a class="card" href="扩展模块/LenoMusic.html"><div class="f">Music · 音频</div><div class="d"></div></a><a class="card" href="扩展模块/LenoQR.html"><div class="f">QR · 二维码</div><div class="d"></div></a><a class="card" href="扩展模块/LenoResult.html"><div class="f">Result · 错误与空值</div><div class="d"></div></a><a class="card" href="扩展模块/LenoSDL3.html"><div class="f">SDL3 · GUI 渲染</div><div class="d"></div></a><a class="card" href="扩展模块/LenoStats.html"><div class="f">Stats · 统计</div><div class="d"></div></a><a class="card" href="扩展模块/LenoSys.html"><div class="f">Sys · 系统/磁盘/进程</div><div class="d"></div></a><a class="card" href="扩展模块/LenoTUI.html"><div class="f">TUI · 终端输出</div><div class="d"></div></a><a class="card" href="扩展模块/LenoUUID.html"><div class="f">UUID · 唯一 ID</div><div class="d"></div></a><a class="card" href="扩展模块/LenoXLSX.html"><div class="f">XLSX · Excel</div><div class="d"></div></a><a class="card" href="扩展模块/LenoZip.html"><div class="f">Zip · 归档</div><div class="d"></div></a><a class="card" href="扩展模块/LenoSqlite.html"><div class="f">sqlite3 · 数据库</div><div class="d"></div></a><a class="card" href="扩展模块/_总览.html"><div class="f">扩展模块总览</div><div class="d"></div></a></div></section>
 <details class="cat fold"><summary><h2>09 性能 · 排查 · 历史<span class="n">32 篇 · 点击展开</span></h2><p class="cat-desc">性能数据与已完结的排查记录；部分基于旧栈式 VM，看前先核对源码</p></summary><div class="grid"><a class="card" href="archive/FFI优化方案.html"><div class="f">FFI优化方案<span class="badge arch">归档</span></div><div class="d"></div></a><a class="card" href="archive/GC与分配优化.html"><div class="f">GC与分配优化<span class="badge arch">归档</span></div><div class="d"></div></a><a class="card" href="archive/JIT安全点与去优化_参考实现调研.html"><div class="f">JIT安全点与去优化_参考实现调研<span class="badge arch">归档</span></div><div class="d"></div></a><a class="card" href="archive/JIT实现与调试记录.html"><div class="f">JIT实现与调试记录<span class="badge arch">归档</span></div><div class="d"></div></a><a class="card" href="archive/JIT模块调用优化与bailout排查记录.html"><div class="f">JIT模块调用优化与bailout排查记录<span class="badge arch">归档</span></div><div class="d"></div></a><a class="card" href="archive/JIT闭包与upvalue设计_R5.html"><div class="f">JIT闭包与upvalue设计_R5<span class="badge arch">归档</span></div><div class="d"></div></a><a class="card" href="LENB-format-reverse-notes.html"><div class="f">LENB 格式逆向笔记</div><div class="d"></div></a><a class="card" href="archive/leno对比.html"><div class="f">Leno vs Python（早期对比 · 已归档）<span class="badge arch">归档</span></div><div class="d"></div></a><a class="card" href="archive/Leno报错提示改进计划.html"><div class="f">Leno报错提示改进计划<span class="badge arch">归档</span></div><div class="d"></div></a><a class="card" href="archive/Leno真实项目可用性评估_2026-11-08.html"><div class="f">Leno真实项目可用性评估_2026-11-08<span class="badge arch">归档</span></div><div class="d"></div></a><a class="card" href="archive/VM字节码校验与崩溃防护设计方案.html"><div class="f">VM字节码校验与崩溃防护设计方案<span class="badge arch">归档</span></div><div class="d"></div></a><a class="card" href="VM自证与语言债_路线_2026-11.html"><div class="f">VM自证与语言债_路线_2026-11</div><div class="d"></div></a><a class="card" href="async_await入门指南.html"><div class="f">async / await 入门指南</div><div class="d"></div></a><a class="card" href="archive/代码生成性能排查记录.html"><div class="f">代码生成性能排查记录<span class="badge arch">归档</span></div><div class="d"></div></a><a class="card" href="archive/优化方案_内存态序列化运行.html"><div class="f">优化方案_内存态序列化运行<span class="badge arch">归档</span></div><div class="d"></div></a><a class="card" href="archive/内联器崩溃排查记录.html"><div class="f">内联器崩溃排查记录<span class="badge arch">归档</span></div><div class="d"></div></a><a class="card" href="archive/函数调用性能优化_调用帧与多返回值解构.html"><div class="f">函数调用性能优化_调用帧与多返回值解构<span class="badge arch">归档</span></div><div class="d"></div></a><a class="card" href="archive/多线程struct与模块全局变量问题记录.html"><div class="f">多线程struct与模块全局变量问题记录<span class="badge arch">归档</span></div><div class="d"></div></a><a class="card" href="大对象零拷贝共享设计.html"><div class="f">大对象零拷贝共享设计</div><div class="d"></div></a><a class="card" href="archive/字节码优化分析.html"><div class="f">字节码优化分析<span class="badge arch">归档</span></div><div class="d"></div></a><a class="card" href="archive/字节码融合指令优化_光线追踪对象版.html"><div class="f">字节码融合指令优化_光线追踪对象版<span class="badge arch">归档</span></div><div class="d"></div></a><a class="card" href="archive/密集数据与FFI能力评估_2026-11-11.html"><div class="f">密集数据与FFI能力评估_2026-11-11<span class="badge arch">归档</span></div><div class="d"></div></a><a class="card" href="archive/性能_分支与枚举.html"><div class="f">性能_分支与枚举<span class="badge arch">归档</span></div><div class="d"></div></a><a class="card" href="archive/性能优化记录.html"><div class="f">性能优化记录<span class="badge arch">归档</span></div><div class="d"></div></a><a class="card" href="archive/性能测试总结_Leno_vs_Python.html"><div class="f">性能测试总结_Leno_vs_Python<span class="badge arch">归档</span></div><div class="d"></div></a><a class="card" href="archive/易用性痛点（TraeSign 移植实录）.html"><div class="f">易用性痛点（TraeSign 移植实录）<span class="badge arch">归档</span></div><div class="d"></div></a><a class="card" href="archive/枚举求值与模块符号表问题.html"><div class="f">枚举求值与模块符号表问题<span class="badge arch">归档</span></div><div class="d"></div></a><a class="card" href="archive/移植音乐下载器实录与待办.html"><div class="f">移植音乐下载器实录与待办<span class="badge arch">归档</span></div><div class="d"></div></a><a class="card" href="窥孔优化复盘.html"><div class="f">窥孔优化复盘</div><div class="d"></div></a><a class="card" href="编译器崩溃排查手册.html"><div class="f">编译器崩溃排查手册</div><div class="d"></div></a><a class="card" href="语法改进建议_2026-11-02.html"><div class="f">语法改进建议_2026-11-02</div><div class="d"></div></a><a class="card" href="archive/语言与框架问题_Aria实战_2026-10-31.html"><div class="f">语言与框架问题_Aria实战_2026-10-31<span class="badge arch">归档</span></div><div class="d"></div></a></div></details>
-  <div class="footnote">由 <code>build_html.py</code> 从 <code>LenoDocsSrc/*.md</code> 生成 ·
-    <a href="INDEX_raw.html">查看原始索引全文</a> · 标题右侧的 <code>#</code> 可复制直达链接<br>
-    ⚠ 这里是**生成物**（<code>LenoDocsSrc/site/</code>）：要改文档请改上一层的 <code>*.md</code>，
-    再跑一次 <code>python build_html.py</code>；手改本目录的 html 会在下次生成时被整目录覆盖</div>
+    <div class="recent" id="recent"></div>
+  </section>
+
+  <div class="footnote">由 <code>build_html.leno</code> 从 <code>LenoDocsSrc/*.md</code> 生成 ·
+    <a href="INDEX_raw.html">查看原始索引全文</a> · 标题右侧的 <code>#</code> 可复制直达链接 ·
+    <a href="https://gitee.com/cheng8214/LenoLang">gitee</a> /
+    <a href="https://github.com/cheng8214/LenoLang">GitHub</a> /
+    <a href="https://gitee.com/cheng8214/LenoLang/releases">Releases</a><br>
+    ⚠ 这里是<strong>生成物</strong>（<code>LenoDocsSrc/site/</code>）：要改文档请改上一层的 <code>*.md</code>，
+    再跑一次 <code>leno build_html.leno</code>；手改本目录的 html 会在下次生成时被整目录覆盖</div>
 </main>
 <a class="totop" href="#top" title="返回顶部">↑</a>
 <div id="toast" class="toast"></div>

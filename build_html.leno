@@ -118,6 +118,63 @@ func read_tpl(string name):string {
     return _str(t)
 }
 
+// ==================== 官网首页（门户）====================
+// 下载卡：模板里已有 .dl-grid 容器，这里只产出卡本身
+//   ⚠ 一律链到 Releases 页、不写死版本号/资产名 —— 发行版说明常落后于仓库，
+//     写死只会过期（用户 2026-11-30 明确"发新版已过时"）✓
+func dl_cards():string {
+    Array[string] out = []
+    for data.DOWNLOADS to d {
+        out.add("<a class=\"dl-card\" href=\"" + d.url + "\">"
+                + "<div class=\"dl-os\">" + esc_html(d.os) + "<span class=\"dl-note\">"
+                + esc_html(d.note) + "</span></div>"
+                + "<div class=\"dl-desc\">" + esc_html(d.desc) + "</div></a>")
+    }
+    return strings.join(out, "")
+}
+
+// 作品卡：有公开仓库才给「仓库」；有发行版才给「下载」；「案例」始终给（站内文档页）
+func app_cards():string {
+    Array[string] out = []
+    for data.APPS to a {
+        var links = ""
+        if a.dl != "" { links = links + "<a class=\"app-link\" href=\"" + a.dl + "\">下载</a>" }
+        if a.repo != "" { links = links + "<a class=\"app-link\" href=\"" + a.repo + "\">仓库</a>" }
+        if a.docs != "" { links = links + "<a class=\"app-link\" href=\"" + a.docs + "\">案例</a>" }
+        out.add("<div class=\"app-card\"><div class=\"app-head\"><strong>" + esc_html(a.name)
+                + "</strong><span class=\"app-tag\">" + esc_html(a.tag) + "</span></div>"
+                + "<p class=\"app-desc\">" + esc_html(a.desc) + "</p>"
+                + "<div class=\"app-links\">" + links + "</div></div>")
+    }
+    return strings.join(out, "")
+}
+
+// 最近更新：从同级 Leno 仓的 git log 取。
+//   构建机没有 git / 没有 Leno 仓 ⇒ 返回空串（整段自然消失），不会让整站构建失败 ✓
+//   为什么不用发行版说明：版本页常落后于仓库 ⇒ 官网展示"真实提交"，正式日志链 Releases。
+func recent_updates(int lim):string {
+    string repo = dirs.abspath(dirs.join(dirs.join(SRC, ".."), "Leno"))
+    if not dirs.is_dir(repo) { return "" }
+    // ⚠ 分隔符别用 `|`：`_exec` 走 cmd.exe，`|` 会被当成管道（实测 `%s` 被当命令执行 ✗）。
+    //   用 `;` —— Git 的 format 里是字面字符，cmd 也不解释 ✓
+    var r = _exec("git -C \"" + repo + "\" log --date=short --pretty=format:%ad;%s -" + _str(lim), 8000)
+    if r == null { return "" }
+    string txt = ""
+    if r is ExecResult => rr { txt = _str(rr.out) }
+    Array[string] lines = strings.lines(txt)
+    Array[string] items = []
+    for lines to ln {
+        string s = _str(ln).trim()
+        if s == "" { continue }
+        int bar = s.find(";")
+        if bar <= 0 { continue }
+        items.add("<li><span class=\"u-date\">" + s.slice(0, bar - 1)
+                  + "</span><span class=\"u-msg\">" + esc_html(s.slice(bar + 1, s.len() - 1)) + "</span></li>")
+    }
+    if items.len() == 0 { return "" }
+    return "<ul class=\"u-list\">" + strings.join(items, "") + "</ul>"
+}
+
 // ⚠ 参数不能叫 `to`（保留字）⇒ 用 stop
 func join_range(Array[string] lines, int from, int stop):string {
     Array[string] part = []
@@ -753,10 +810,12 @@ main() {
     }
 
     var mb = strings.format("%.1f MB 原文", _float(total_bytes) / 1048576.0)
-    Array[string] hkeys = ["site", "n", "tools", "total", "recent", "paths", "sections"]
+    Array[string] hkeys = ["site", "n", "tools", "total", "recent", "paths", "sections",
+                           "downloads", "apps", "updates"]
     Array[string] hvals = [data.SITE_TITLE, _str(docs.len()), T_TOOLS, mb,
                            "<div class=\"recent\" id=\"recent\"></div>", paths_html,
-                           strings.join(sections, "\n")]
+                           strings.join(sections, "\n"),
+                           dl_cards(), app_cards(), recent_updates(10)]
     files.write(dirs.join(OUT, "index.html"), fill(T_HOME, hkeys, hvals))
 
     // 静态资源

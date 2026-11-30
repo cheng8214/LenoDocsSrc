@@ -13,3 +13,5 @@ desktop.ini
 site.bak/
 # build_html.leno 的对照产物（用 Leno 版构建到独立目录，和 py 版逐页比）
 site_leno/
+# serve.leno 的打包产物（-p --onefile 产出，部署时和 site/ 一起拷走即可，不入库）
+dist/

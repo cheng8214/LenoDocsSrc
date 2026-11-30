@@ -1,0 +1,141 @@
+// serve.leno —— Leno 文档站（site/）的 HTTP 服务
+//
+// 为什么单独一个入口：site/ 是 build_html.leno 的纯静态产物（144+ 篇 html + assets），
+//   官网只需要"把目录以正确 MIME / 缓存 / gzip / HEAD / Range 发出去"，不需要任何业务接口。
+//   照 Aria 服务端同一条路：LenoHTTP + serveWorkers（纯 Leno，零原生依赖，可单文件打包）。
+//
+// 跑法（开发机 / 服务器都一样）：
+//   d:\CLeno\Leno\build\leno.exe serve.leno                       // 127.0.0.1:8095，4 workers
+//   d:\CLeno\Leno\build\leno.exe serve.leno 8095 0.0.0.0 8        // 端口 / 监听地址 / worker 数
+//   DOCS_ROOT=D:\CLeno\LenoDocsSrc\site ... serve.leno            // 指定站点根目录
+//   DOCS_PORT=8095 / DOCS_HOST=0.0.0.0 / DOCS_WORKERS=8           // 环境变量等价于上面三个参数
+//
+// 打包（服务器上不想带 leno.exe + 一堆模块时）：
+//   cd D:\CLeno\LenoDocsSrc
+//   d:\CLeno\Leno\build\leno.exe -p --onefile serve.leno          // 产出 dist\serve.exe
+//   把 site\ 放到 exe **同级**（script_dir() 打包后就是 exe 目录），或设 DOCS_ROOT。
+//
+// 站点根目录解析顺序（都不命中就报错退出，不做"随便找个目录就发"）：
+//   ① 环境变量 DOCS_ROOT
+//   ② <脚本/exe 目录>/site（源码运行 = 本仓 site/；打包后 = exe 旁边的 site/）
+//   ③ <脚本/exe 目录>/../site（打包时把 exe 放 dist/、site 留在上层）
+import dirs
+import files
+import strings
+import "HTTP" as http
+
+const string VERSION = "0.1.0"
+const string SERVICE = "leno-docs"
+const int DEFAULT_PORT = 8095
+const int DEFAULT_WORKERS = 4
+
+// 站点根（main 里解析一次；worker 线程读的是**自己那份**模块副本 ⇒ 也是同一个值 ✓）
+var g_root = ""
+
+// 解析站点根：返回 "" 表示没找到（main 会打印期望路径并退出）
+func resolve_root(): string {
+    var env = _env("DOCS_ROOT")
+    if env != null and _str(env).trim() != "" {
+        return _str(env)
+    }
+    string base = _str(dirs.script_dir())
+    string own = dirs.join(base, "site")
+    if files.exists(dirs.join(own, "index.html")) { return own }
+    string up = dirs.join(dirs.join(base, ".."), "site")
+    if files.exists(dirs.join(up, "index.html")) { return up }
+    return ""
+}
+
+func to_int_or(string s, int def): int {
+    try { return _int(s.trim()) } catch e { return def }
+}
+
+// ==================== 路由 ====================
+
+// 健康检查：反代 / 监控 / 部署脚本都用它（不暴露路径，只报"我在服务哪个站"）
+func h_health(Dict req): Dict {
+    return http.json({ok: true, service: SERVICE, version: VERSION})
+}
+
+// robots：文档站没有需要隐藏的东西，全放开（没有 sitemap：文章列表由首页 / 搜索索引维护）
+func h_robots(Dict req): Dict {
+    return {status: 200,
+            body: "User-agent: *\nAllow: /\n",
+            contentType: "text/plain; charset=utf-8"}
+}
+
+// 统一响应头：安全三件套 + 分级缓存
+//   html 每次走 ETag/Last-Modified 校验（改一篇立刻生效）；其它资源（css/js/图片）缓存 1 小时
+//   ⚠ 不能给 html 长缓存：站点是重新生成的，同 URL 内容会变（浏览器拿旧的 = 文档更新看不到 ✗）
+func add_headers(Dict req, Dict res): Dict {
+    Dict h = {}
+    var hv = res.get("headers", null)
+    if hv is Dict => old { h = old }
+    h.set("X-Content-Type-Options", "nosniff")
+    h.set("Referrer-Policy", "strict-origin-when-cross-origin")
+    string path = _str(req.get("path", "/"))
+    // 缓存口径（2026-11-30 实测调整）：**只有二进制资源**让浏览器缓存一天；
+    //   html / css / js / 搜索索引一律 `no-cache`（带 ETag ⇒ 命中就是 304，成本很低）。
+    //   为什么：站点是**重新生成**的，css/js 的 URL 不变 ⇒ 给它们长缓存会出现
+    //   "文档改了、样式还是旧的"（实测：新加的首页样式被浏览器 1 小时的缓存挡住 ✗）。
+    bool is_bin = strings.ends_with(path, ".png") or strings.ends_with(path, ".jpg")
+        or strings.ends_with(path, ".jpeg") or strings.ends_with(path, ".webp")
+        or strings.ends_with(path, ".gif") or strings.ends_with(path, ".svg")
+        or strings.ends_with(path, ".ico") or strings.ends_with(path, ".woff")
+        or strings.ends_with(path, ".woff2") or strings.ends_with(path, ".ttf")
+    string cc = if is_bin then "public, max-age=86400" else "no-cache"
+    h.set("Cache-Control", cc)
+    res.set("headers", h)
+    return res
+}
+
+// worker 线程入口：必须是**具名模块函数**、arity 恰好 2（VM 直接调用，默认参数不会补）
+func workerMain(int idx, Channel conns): int {
+    return http.workerLoop(buildApp(), conns)
+}
+
+// 每个 worker 各建一份 app（路由 handler 是闭包，只能活在**使用它的线程**的堆上 ✓）
+func buildApp(): Dict {
+    var app = http.newApp()
+    http.get(app, "/health", h_health)
+    http.get(app, "/robots.txt", h_robots)
+    // 根前缀 "/"：静态匹配会把 "/" 之后的路径原样交给 sitemeta（含 index.html 补全 / 目录穿越拦截）
+    http.static(app, "/", g_root)
+    http.after(app, add_headers)
+    return app
+}
+
+main() {
+    string root = resolve_root()
+    if root == "" {
+        print("找不到站点目录（site/index.html）。")
+        print("  期望：" + dirs.join(_str(dirs.script_dir()), "site") + "（或它上一级的 site/）")
+        print("  也可以设 DOCS_ROOT 指向站点根目录。")
+        return
+    }
+    g_root = root
+
+    var args = _args()
+    int port = DEFAULT_PORT
+    string host = "127.0.0.1"
+    int workers = DEFAULT_WORKERS
+    var pe = _env("DOCS_PORT")
+    if pe != null { port = to_int_or(_str(pe), port) }
+    var he = _env("DOCS_HOST")
+    if he != null and _str(he).trim() != "" { host = _str(he).trim() }
+    var we = _env("DOCS_WORKERS")
+    if we != null { workers = to_int_or(_str(we), workers) }
+    if args.len() > 0 { port = to_int_or(_str(args[0]), port) }
+    if args.len() > 1 and _str(args[1]).trim() != "" { host = _str(args[1]).trim() }
+    if args.len() > 2 { workers = to_int_or(_str(args[2]), workers) }
+    if port < 1 or port > 65535 { port = DEFAULT_PORT }
+    if workers < 1 { workers = 1 }
+    if workers > 64 { workers = 64 }        // 静态站：再多也只是白占内存
+
+    var app = buildApp()                    // 主线程这份只当 running 开关（与 Aria 服务端同口径）
+    print("Leno 文档站 v" + VERSION + "  根目录：" + root)
+    print("  监听 http://" + host + ":" + _str(port) + "   worker 线程：" + _str(workers))
+    print("  自检：curl http://127.0.0.1:" + _str(port) + "/health")
+    var r = http.serveWorkers(app, host, port, workers, workerMain)
+    if not (r["ok"] as bool) { print("启动失败：" + _str(r.get("err", ""))) }
+}

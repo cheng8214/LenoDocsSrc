@@ -2,13 +2,21 @@
 <html lang="zh-CN"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{site} · 文档门户</title>
+<meta name="description" content="Leno —— 跑在自研 VM 上的工程脚本语言：静态类型、可空类型、模块系统、线程与 FFI。下载 Windows 版，看文档与用它写出的桌面软件、游戏和服务端项目。">
+<meta property="og:title" content="Leno · 自研 VM 上的工程脚本语言">
+<meta property="og:description" content="下载 Leno、看文档、看用 Leno 写出的真实软件。">
+<meta property="og:type" content="website">
+<title>{site} · 自研 VM 上的工程脚本语言</title>
 <link rel="stylesheet" href="assets/style.css">
 <script charset="utf-8" src="assets/search-index.js" defer></script>
 <script charset="utf-8" src="assets/app.js" defer></script>
 </head><body data-doc="">
 <header class="topbar">
   <span class="brand">{site}</span>
+  <nav class="topnav">
+    <a href="#download">下载</a><a href="#apps">作品</a><a href="#docs">文档</a>
+    <a href="#updates">更新</a><a href="https://gitee.com/cheng8214/LenoLang">源码</a>
+  </nav>
   <div class="searchbox wide">
     <input id="q" type="search" placeholder="搜索 {n} 篇文档：语言特性 / 报错症状 / 模块 API / 排查记录…" autocomplete="off" spellcheck="false" autofocus>
     <div id="results" class="results"></div>
@@ -17,72 +25,77 @@
   <span class="crumb">{n} 篇 · {total}</span>
 </header>
 <main class="home">
-  <div class="hero">
-    <h1>第一次用 Leno？从这三步开始</h1>
-    <p>不用先学完整个语言。<b>照着顺序走</b>：先跑起来 → 再懂语法 → 然后抄现成的。
-       已经在写代码了？直接在上面搜索框里搜关键词（按 <kbd>/</kbd> 聚焦）。全站 {n} 篇。</p>
-    <div class="hero-cta">
-      <a class="btn primary" href="Leno零基础入门.html"><span class="k">①</span> 零基础学 Leno</a>
-      <a class="btn" href="安装与第一个项目.html"><span class="k">②</span> 装好并跑起来</a>
-      <a class="btn" href="常见任务cookbook.html"><span class="k">③</span> 抄一段就用</a>
-    </div>
-  </div>
-  <section class="steps">
-    <a class="step" href="Leno零基础入门.html">
-      <span class="no">1</span><span class="t">约 2 小时</span>
-      <h3>先看懂代码</h3>
-      <p>18 章，从"打印一行字"讲到结构体/枚举/异常。每章都能直接运行，附真实输出和常见错误。</p>
-    </a>
-    <a class="step" href="安装与第一个项目.html">
-      <span class="no">2</span><span class="t">约 15 分钟</span>
-      <h3>让它在你机器上跑</h3>
-      <p>拿 exe → 配 PATH → <code>--init</code> 建项目 → 打包成能双击的 exe。含环境坑速查。</p>
-    </a>
-    <a class="step" href="常见任务cookbook.html">
-      <span class="no">3</span><span class="t">随时查</span>
-      <h3>按任务抄代码</h3>
-      <p>读文件 / JSON / 命令行参数 / 线程 / 随机数 …15 个完整程序，复制就能用。</p>
-    </a>
-  </section>
-  <section class="stuck">
-    <h3>卡住了？三条急救线</h3>
-    <ul>
-      <li>报错看不懂 → <a href="语言陷阱速查.html">语言陷阱速查</a>（按<b>症状</b>查：一句话说明原因和改法）</li>
-      <li>某个函数怎么用 → <a href="module_strings.html">模块 API</a>（20 个标准模块的函数清单，含示例）</li>
-      <li>不知道该怎么写才对 → <a href="idioms.html">惯用写法速查</a>（别再写 <code>Array[Array[string]]</code> 这种）</li>
-    </ul>
-  </section>
-  <section class="intro">
-    <div class="intro-text">
-      <h2>Leno 是什么</h2>
-      <p>一门自研 VM 上的<strong>工程脚本语言</strong>：兼具静态类型检查与运行时灵活性，
-         适合桌面应用、工具链、系统封装与脚本内核开发。既能写业务层，也能用 FFI / cstruct / Ptr 下探到原生内存。</p>
-      <div class="intro-tags">
-        <span>类型收窄 · 可空类型 · 泛型</span>
-        <span>struct / enum / face</span>
-        <span>模块系统 + 20 个标准模块</span>
-        <span>线程并发 + async / await</span>
-        <span>FFI · cstruct · Ptr 原生内存</span>
-        <span>int48 内联 · 自研字节码 VM</span>
+
+  <!-- ==================== 门面 ==================== -->
+  <section class="portal-hero">
+    <div class="ph-text">
+      <div class="ph-tags">
+        <span>自研字节码 VM</span><span>静态类型 + 可空</span><span>FFI / cstruct / Ptr</span><span>Windows · 单文件打包</span>
       </div>
-      <p class="intro-links"><a href="Leno零基础入门.html">零基础入门 →</a>
-        <a href="Leno入门教程.html">语言全貌 →</a>
-        <a href="module_ffi_api.html">模块 API →</a></p>
+      <h1>用 Leno 写真正能用的软件</h1>
+      <p>一门跑在自研 VM 上的<strong>工程脚本语言</strong>：静态类型检查与类型收窄、模块系统 + 20 个标准模块、
+         线程与 async / await，还能用 FFI 直达原生内存。桌面应用、命令行工具、服务端都在写。</p>
+      <div class="hero-cta">
+        <a class="btn primary" href="https://gitee.com/cheng8214/LenoLang/releases/latest">下载 Leno</a>
+        <a class="btn" href="#docs">阅读文档</a>
+        <a class="btn" href="https://gitee.com/cheng8214/LenoLang">查看源码</a>
+      </div>
+      <p class="ph-meta">Windows x64 免安装 · 支持单文件打包成 exe · Linux 从源码构建</p>
     </div>
     <div class="intro-code">
       <div class="ic-bar"><span>hello.leno</span><span class="ic-run">leno hello.leno</span></div>
-      <pre><code class="language-leno">main() {{
-    print("Hello, Leno!")
+      <pre><code class="language-leno">struct Song {{
+    string name = ""
+    int dur = 0
+}}
+
+main() {{
+    Song s = new Song(name = "晴天", dur = 269)
+    print($"{{s.name}} · {{s.dur}}s")
 }}</code></pre>
     </div>
   </section>
-  {paths}
-  {recent}
-  {sections}
-  <div class="footnote">由 <code>build_html.py</code> 从 <code>LenoDocsSrc/*.md</code> 生成 ·
-    <a href="INDEX_raw.html">查看原始索引全文</a> · 标题右侧的 <code>#</code> 可复制直达链接<br>
-    ⚠ 这里是**生成物**（<code>LenoDocsSrc/site/</code>）：要改文档请改上一层的 <code>*.md</code>，
-    再跑一次 <code>python build_html.py</code>；手改本目录的 html 会在下次生成时被整目录覆盖</div>
+
+  <!-- ==================== 下载 ==================== -->
+  <section class="portal-sec" id="download">
+    <h2>下载 Leno</h2>
+    <p class="sec-sub">版本号与正式更新日志以 <a href="https://gitee.com/cheng8214/LenoLang/releases">Releases</a> 为准（
+      <a href="https://github.com/cheng8214/LenoLang/releases">GitHub 镜像</a>）。解压后把 <code>leno.exe</code> 所在目录加进 PATH，
+      用 <code>leno --check x.leno</code> 验证安装。</p>
+    <div class="dl-grid">{downloads}</div>
+  </section>
+
+  <!-- ==================== 作品 ==================== -->
+  <section class="portal-sec" id="apps">
+    <h2>用 Leno 写的软件</h2>
+    <p class="sec-sub">不是示例片段，是真的在用的项目：桌面客户端、游戏、系统工具、自动化脚本、服务端守护进程。
+       源码公开的可以直接 clone 或自行打包。</p>
+    <div class="app-grid">{apps}</div>
+  </section>
+
+  <!-- ==================== 最近更新 ==================== -->
+  <section class="portal-sec" id="updates">
+    <h2>最近更新</h2>
+    <p class="sec-sub">直接取仓库最近的提交（开发中，随时在变）；按版本发布的说明见上面的 Releases。</p>
+    {updates}
+  </section>
+
+  <!-- ==================== 文档 ==================== -->
+  <section class="portal-sec docs" id="docs">
+    <h2>文档<span class="n">{n} 篇</span></h2>
+    <p class="sec-sub">顶部搜索框（按 <kbd>/</kbd> 聚焦）能全文检索；下面是按主题分的目录。</p>
+    {paths}
+    {sections}
+    {recent}
+  </section>
+
+  <div class="footnote">由 <code>build_html.leno</code> 从 <code>LenoDocsSrc/*.md</code> 生成 ·
+    <a href="INDEX_raw.html">查看原始索引全文</a> · 标题右侧的 <code>#</code> 可复制直达链接 ·
+    <a href="https://gitee.com/cheng8214/LenoLang">gitee</a> /
+    <a href="https://github.com/cheng8214/LenoLang">GitHub</a> /
+    <a href="https://gitee.com/cheng8214/LenoLang/releases">Releases</a><br>
+    ⚠ 这里是<strong>生成物</strong>（<code>LenoDocsSrc/site/</code>）：要改文档请改上一层的 <code>*.md</code>，
+    再跑一次 <code>leno build_html.leno</code>；手改本目录的 html 会在下次生成时被整目录覆盖</div>
 </main>
 <a class="totop" href="#top" title="返回顶部">↑</a>
 <div id="toast" class="toast"></div>

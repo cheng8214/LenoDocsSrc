@@ -18,7 +18,7 @@ func cat(string name, bool fold, string desc, Array[string] rules):Cat {
     return c
 }
 
-export var SITE_TITLE = "Leno Docs"
+export var SITE_TITLE = "Leno"
 
 export var CATEGORIES = [
     cat("01 入门 · 先读这些", false, "第一次接触 Leno：从教程到惯用写法，按顺序读",
@@ -51,4 +51,75 @@ export var EXT_DISPLAY = {"_总览": "扩展模块总览", "LenoCLI": "CLI · �
 
 // 首页「从这里开始」的快捷卡：(标题, 说明, 链接, 角标)
 export var PATHS = [["零基础学 Leno", "从没写过代码？从这里开始", "Leno零基础入门.html", "① 小白入门"], ["装好并跑起来", "拿 exe → 第一个项目 → 打包成 exe", "安装与第一个项目.html", "② 安装上手"], ["抄一段就用", "读写文件 / JSON / 参数 / 线程 15 个现成任务", "常见任务cookbook.html", "③ 任务配方"], ["学 Leno（全貌）", "语法 + 类型系统 + 模块", "Leno入门教程.html", "入门教程"], ["看真实项目", "桌面应用 / 游戏 / 系统工具 / 自动化 8 个案例", "案例/_总览.html", "案例"], ["看惯用法", "别再写 Array[Array[string]]", "idioms.html", "惯用写法"], ["查报错", "症状 → 病因 → 怎么办", "语言陷阱速查.html", "陷阱速查"], ["查模块 API", "20 个标准模块的函数清单", "module_strings.html", "模块索引"], ["扩展模块", "压缩 / 加密 / HTTP / SQLite / Web / GUI…", "扩展模块/_总览.html", "独立包"]]
+
+// ==================== 官网首页（门户）====================
+// 为什么数据放这里：首页的下载入口 / 作品列表是**产品信息**，不是文档内容；
+//   和分类表一样属于"改一次就生效"的唯一事实来源（build_html.leno 只读不写）✓
+//
+// ⚠ 下载一律**链到 Releases 页**，不写死版本号和资产名：
+//   发行版说明常常落后于仓库（用户 2026-11-30 明确"发新版已过时"）⇒ 写死只会过期，
+//   真正的版本号 / 更新日志以 Releases 页为准 ✓
+
+export struct DlItem {
+    string os = ""
+    string desc = ""
+    string url = ""
+    string note = ""
+}
+
+// 下载入口（按顺序展示；Windows 两行只是**同一版本的国内外镜像**，不是两个版本）
+export var DOWNLOADS = [
+    new DlItem(os = "Windows x64", desc = "免安装：解压后 leno.exe 放进 PATH 即可（含标准库与打包器）",
+               url = "https://gitee.com/cheng8214/LenoLang/releases/latest", note = "国内推荐 · gitee"),
+    new DlItem(os = "Windows x64", desc = "同上，海外镜像", 
+               url = "https://github.com/cheng8214/LenoLang/releases/latest", note = "海外 · GitHub"),
+    new DlItem(os = "源码 / Linux", desc = "clone 后用 build.bat（Windows）/ make（Linux）自编；Linux 二进制需自行构建",
+               url = "https://gitee.com/cheng8214/LenoLang", note = "gitee"),
+]
+
+// 「用 Leno 写的软件」：只列**公开仓库**；Aria 源码未公开 ⇒ 只链站内案例页，不放仓库按钮
+export struct ShowApp {
+    string name = ""
+    string tag = ""
+    string desc = ""
+    string repo = ""      // "" = 没有公开仓库
+    string docs = ""      // 站内案例页
+    string dl = ""        // 发行版页（没有发行版的仓库留空 ⇒ 卡片不显示「下载」）
+}
+
+export var APPS = [
+    new ShowApp(name = "LenoMusic", tag = "桌面 · 音乐",
+                desc = "音乐搜索 / 试听 / 下载：酷我、网易云多源解析，ID3/FLAC 标签读写，FFT 频谱。",
+                repo = "https://gitee.com/cheng8214/LenoMusic",
+                docs = "案例/LenoMusic.html",
+                dl = "https://gitee.com/cheng8214/LenoMusic/releases"),
+    new ShowApp(name = "LenoGame", tag = "桌面 · 游戏",
+                desc = "9 个用 LenoSDL3 写的图形小游戏（超级玛丽、飞机大战等），键盘/碰撞/精灵图全在语言层。",
+                repo = "https://gitee.com/cheng8214/LenoGame",
+                docs = "案例/LenoGame.html"),
+    new ShowApp(name = "Aria", tag = "桌面 · 音乐",
+                desc = "完整的桌面音乐客户端：歌词逐字扫光、频谱、播放列表浮层、桌面歌词小窗。源码暂未公开。",
+                repo = "",
+                docs = "案例/Aria.html"),
+    new ShowApp(name = "LenoCleaner", tag = "桌面 · 系统工具",
+                desc = "C 盘清理与空间分析：扫描大文件/缓存目录，分类展示可清理项，支持安全删除与回收站。",
+                repo = "https://gitee.com/cheng8214/LenoCleaner",
+                docs = "案例/LenoCleaner.html"),
+    new ShowApp(name = "LenoTrae", tag = "桌面 · 自动化",
+                desc = "Trae 自动签到：内置浏览器/接口两种签到路径，失败重试与登录态维护。",
+                repo = "https://gitee.com/cheng8214/LenoTrae",
+                docs = "案例/LenoTrae.html"),
+    new ShowApp(name = "LenoWorkBuddy", tag = "桌面 · 自动化",
+                desc = "WorkBuddy 自动签到与任务巡检，托盘常驻。",
+                repo = "https://gitee.com/cheng8214/LenoWorkBuddy",
+                docs = "案例/LenoWorkBuddy.html"),
+    new ShowApp(name = "LenoDumate", tag = "桌面 · 签到",
+                desc = "搭子签到：多账号管理、签到日历与数据看板（dashboard 就是它的界面）。",
+                repo = "https://gitee.com/cheng8214/LenoDumate",
+                docs = "案例/LenoDumate.html"),
+    new ShowApp(name = "AriaDeployd", tag = "服务端 · 运维",
+                desc = "部署守护进程：进程托管、健康检查、崩溃拉起 —— 用 Leno 写的服务端程序。",
+                repo = "https://gitee.com/cheng8214/AriaDeployd",
+                docs = "案例/AriaDeployd.html"),
+]
 
