@@ -66,7 +66,7 @@ sha256sum LenoLang-v{version}-win64.zip</code></pre>
   </section>
 
   <div class="footnote">页面由 <code>build_html.leno</code> 从 <code>_tpl/dl_data.leno</code> 生成 ·
-    文件放在 <code>LenoDocsSrc/dl/</code>，由 <code>serve.leno</code> 以 <code>/dl/</code> 提供 ·
+    文件放在 <code>LenoDocsSrc/dl/</code>，由 <code>lenodocs.leno</code> 以 <code>/dl/</code> 提供 ·
     <a href="index.html">返回首页</a></div>
 </main>
 <a class="totop" href="#top" title="返回顶部">↑</a>

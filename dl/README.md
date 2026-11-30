@@ -1,7 +1,7 @@
 # dl/ —— 官网自托管的发行包
 
 这个目录里的 **zip/7z/tar 一律不进仓库**（每个约 20MB，见上级 `.gitignore`）。
-`serve.leno` 把本目录挂到 `/dl`，下载页（`site/download.html`）的链接就是 `/dl/<文件名>`。
+`lenodocs.leno` 把本目录挂到 `/dl`，下载页（`site/download.html`）的链接就是 `/dl/<文件名>`。
 
 ## 部署前怎么补文件
 

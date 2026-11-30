@@ -1,18 +1,18 @@
-// serve.leno —— Leno 文档站（site/）的 HTTP 服务
+// lenodocs.leno —— Leno 官网（site/）的 HTTP 服务
 //
 // 为什么单独一个入口：site/ 是 build_html.leno 的纯静态产物（144+ 篇 html + assets），
 //   官网只需要"把目录以正确 MIME / 缓存 / gzip / HEAD / Range 发出去"，不需要任何业务接口。
 //   照 Aria 服务端同一条路：LenoHTTP + serveWorkers（纯 Leno，零原生依赖，可单文件打包）。
 //
 // 跑法（开发机 / 服务器都一样）：
-//   d:\CLeno\Leno\build\leno.exe serve.leno                       // 127.0.0.1:8095，4 workers
-//   d:\CLeno\Leno\build\leno.exe serve.leno 8095 0.0.0.0 8        // 端口 / 监听地址 / worker 数
-//   DOCS_ROOT=D:\CLeno\LenoDocsSrc\site ... serve.leno            // 指定站点根目录
+//   d:\CLeno\Leno\build\leno.exe lenodocs.leno                       // 127.0.0.1:8095，4 workers
+//   d:\CLeno\Leno\build\leno.exe lenodocs.leno 8095 0.0.0.0 8        // 端口 / 监听地址 / worker 数
+//   DOCS_ROOT=D:\CLeno\LenoDocsSrc\site ... lenodocs.leno            // 指定站点根目录
 //   DOCS_PORT=8095 / DOCS_HOST=0.0.0.0 / DOCS_WORKERS=8           // 环境变量等价于上面三个参数
 //
 // 打包（服务器上不想带 leno.exe + 一堆模块时）：
 //   cd D:\CLeno\LenoDocsSrc
-//   d:\CLeno\Leno\build\leno.exe -p --onefile serve.leno          // 产出 dist\serve.exe
+//   d:\CLeno\Leno\build\leno.exe -p --onefile lenodocs.leno          // 产出 dist\lenodocs.exe
 //   把 site\ 放到 exe **同级**（script_dir() 打包后就是 exe 目录），或设 DOCS_ROOT。
 //
 // 站点根目录解析顺序（都不命中就报错退出，不做"随便找个目录就发"）：
@@ -145,7 +145,7 @@ main() {
     if workers > 64 { workers = 64 }        // 静态站：再多也只是白占内存
 
     var app = buildApp()                    // 主线程这份只当 running 开关（与 Aria 服务端同口径）
-    print("Leno 文档站 v" + VERSION + "  根目录：" + root)
+    print("Leno 官网 v" + VERSION + "  根目录：" + root)
     if g_dl != "" {
         print("  下载目录：" + g_dl)
     } else {

@@ -865,7 +865,7 @@ main() {
                            dl.VERSION, dl.DATE, esc_html(dl.TITLE)]
     files.write(dirs.join(OUT, "index.html"), fill(T_HOME, hkeys, hvals))
 
-    // 下载页（站内自托管：文件在 `<仓>/dl/`，由 serve.leno 以 `/dl/` 提供）
+    // 下载页（站内自托管：文件在 `<仓>/dl/`，由 lenodocs.leno 以 `/dl/` 提供）
     if T_DL != "" {
         Array[string] dkeys = ["site", "version", "date", "title", "tools", "files", "notes"]
         Array[string] dvals = [data.SITE_TITLE, dl.VERSION, dl.DATE, esc_html(dl.TITLE), T_TOOLS,
