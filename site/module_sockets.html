@@ -136,6 +136,12 @@ Socket，而原来那个 <code>accept()</code> 永远等不到连接（服务静
 - <code>sockets_array</code> (array): 要监听的 socket 对象数组
 - <code>timeout_ms</code> (int): 超时时间（毫秒），-1 表示无限等待</p>
 <p><strong>返回</strong>: <code>Array[Socket]</code> - 包含可读的 socket 对象（元素类型<strong>跟入参走</strong>，v3.2.6 起）</p>
+<blockquote>
+<p>⚠ 两点边界（2026-11-30 加固）：
+① 同一个 socket 在入参里出现多次 ⇒ 结果里也会出现多次（容量按入参个数分配，不会越界）；
+② POSIX 下 <code>fd &gt;= FD_SETSIZE</code>（默认 1024）的 socket 会被<strong>跳过</strong>（<code>fd_set</code> 是位图，
+直接按 fd 数值定位）—— 进程打开的文件描述符很多时请留意，必要时提高 <code>FD_SETSIZE</code>。</p>
+</blockquote>
 <pre><code class="language-leno">var ready = sockets.select(clients, 100)
 var i = 0
 while i &lt; ready.len() {
@@ -1330,7 +1336,7 @@ print(&quot;端口 &quot; + port + &quot; 的网络字节序: &quot; + port_be) 
 <p>将 32 位整数从主机字节序转换为网络字节序。</p>
 <p><strong>参数</strong>:
 - <code>host_long</code> (int): 主机字节序的 32 位整数</p>
-<p><strong>返回</strong>: 网络字节序的 32 位整数</p>
+<p><strong>返回</strong>: 网络字节序的 32 位整数（<strong>无符号</strong>：0 ~ 4294967295；2026-11-30 起高位置 1 不再返回负数）</p>
 <pre><code class="language-leno">var addr = 0x7f000001  // 127.0.0.1
 var addr_be = sockets.htonl(addr)
 </code></pre>
@@ -1345,7 +1351,7 @@ var addr_be = sockets.htonl(addr)
 <p>将 32 位整数从网络字节序转换为主机字节序。</p>
 <p><strong>参数</strong>:
 - <code>net_long</code> (int): 网络字节序的 32 位整数</p>
-<p><strong>返回</strong>: 主机字节序的 32 位整数</p>
+<p><strong>返回</strong>: 主机字节序的 32 位整数（<strong>无符号</strong>：0 ~ 4294967295；2026-11-30 起高位置 1 不再返回负数）</p>
 <hr>
 <p><em>最后更新: 2026-08-01</em></p>
 </main>
