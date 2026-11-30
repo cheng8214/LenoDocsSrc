@@ -62,6 +62,15 @@ main() {
 - 解析成功: 对应的 Leno 值（字典、数组、字符串、数字、布尔值或 null）
 - 解析失败: <code>null</code></p>
 <blockquote>
+<p><strong>严格性（2026-11-30 起）</strong> —— 下面这些都算"解析失败"⇒ <code>null</code>，不再静默读出半个结果：
+① <strong>尾随垃圾</strong>：<code>decode('{"a":1}xyz')</code>、<code>decode('1 2')</code>、NDJSON（<code>{...}\n{...}</code>）—— 旧实现只校验
+"第一个值解析成功没"⇒ 静默返回第一个值（数据截断/拼接时最难查）；
+② <strong>非法/截断转义</strong>：<code>"\x"</code>、<code>"\u12"</code>、<code>"\u12zz"</code> —— 旧实现把 <code>\x</code> 原样保留、把截断的 <code>\u12</code> 吞掉；
+③ 尾随<strong>空白</strong>仍然合法（<code>decode('1 ')</code> ⇒ <code>1</code>）。
+<strong>孤立代理</strong>（<code>\ud800</code> / <code>\udc00</code>）按 WHATWG 口径替换成 <code>U+FFFD</code>（旧实现会写出 <code>ED A0 80</code>
+这种非法 UTF-8）；成对代理照常合成一个码点（emoji）。</p>
+</blockquote>
+<blockquote>
 <p><strong>数字精度口径（2026-11-15 起）</strong> —— 分三档，别猜：</p>
 <table>
 <thead>
