@@ -31,8 +31,10 @@ var T_TOOLS = ""
 var T_PAGE = ""
 var T_HOME = ""
 var T_DL = ""
+var T_SRC = ""
 var T_CSS = ""
 var T_JS = ""
+var T_THEME = ""
 
 // INDEX.md 里读出来的每篇描述/状态（两个字典而不是 struct：省掉可空类型的收窄）
 Dict[string, string] META_DESC = {}
@@ -143,9 +145,9 @@ func dl_cards():string {
     out.add("<a class=\"dl-card\" href=\"download.html\">"
             + "<div class=\"dl-os\">下载页<span class=\"dl-note\">校验 / 安装</span></div>"
             + "<div class=\"dl-desc\">SHA256、安装步骤、历史版本与镜像入口</div></a>")
-    out.add("<a class=\"dl-card\" href=\"https://gitee.com/cheng8214/LenoLang\">"
-            + "<div class=\"dl-os\">源码 / Linux<span class=\"dl-note\">gitee</span></div>"
-            + "<div class=\"dl-desc\">clone 后用 build.bat / gcc 自编（Linux 二进制需自行构建）</div></a>")
+    out.add("<a class=\"dl-card\" href=\"source.html\">"
+            + "<div class=\"dl-os\">源码 / 构建<span class=\"dl-note\">GitHub · gitee</span></div>"
+            + "<div class=\"dl-desc\">两个远程地址、clone 与 build.bat / gcc 构建说明</div></a>")
     return strings.join(out, "")
 }
 
@@ -658,8 +660,10 @@ main() {
     T_PAGE = read_tpl("PAGE_TPL.txt")
     T_HOME = read_tpl("HOME_TPL.txt")
     T_DL = read_tpl("DOWNLOAD_TPL.txt")
+    T_SRC = read_tpl("SOURCE_TPL.txt")
     T_CSS = read_tpl("CSS.txt")
     T_JS = read_tpl("APP_JS.txt")
+    T_THEME = read_tpl("THEME_JS.txt")
     if T_PAGE == "" {
         print("缺少模板：" + TPL + "\n")
         _exit(2)
@@ -875,9 +879,20 @@ main() {
         print("⚠ 缺少模板：DOWNLOAD_TPL.txt（没有生成下载页）\n")
     }
 
+    // 源码页（显示 GitHub / gitee 两个地址，不直接跳第三方）
+    if T_SRC != "" {
+        Array[string] skeys = ["site", "tools"]
+        Array[string] svals = [data.SITE_TITLE, T_TOOLS]
+        files.write(dirs.join(OUT, "source.html"), fill(T_SRC, skeys, svals))
+    } else {
+        print("⚠ 缺少模板：SOURCE_TPL.txt（没有生成源码页）\n")
+    }
+
     // 静态资源
     files.write(dirs.join(ASSETS, "style.css"), T_CSS)
     files.write(dirs.join(ASSETS, "app.js"), T_JS)
+    // 首帧前应用主题（同步脚本，避免深色模式下打开文档先闪一帧白）
+    files.write(dirs.join(ASSETS, "theme-init.js"), T_THEME)
     var js = "/* 由 build_html.leno 生成；用 script src 加载以绕开 file:// 下 fetch 的 CORS 限制 */\n"
              + "var SEARCH_DOCS=" + jsons.encode(docs) + ";\n"
     files.write(dirs.join(ASSETS, "search-index.js"), js)

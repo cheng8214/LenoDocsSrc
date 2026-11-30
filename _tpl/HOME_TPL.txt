@@ -2,11 +2,13 @@
 <html lang="zh-CN"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <meta name="description" content="Leno —— 跑在自研 VM 上的工程脚本语言：静态类型、可空类型、模块系统、线程与 FFI。下载 Windows 版，看文档与用它写出的桌面软件、游戏和服务端项目。">
 <meta property="og:title" content="Leno · 自研 VM 上的工程脚本语言">
 <meta property="og:description" content="下载 Leno、看文档、看用 Leno 写出的真实软件。">
 <meta property="og:type" content="website">
 <title>{site} · 自研 VM 上的工程脚本语言</title>
+<script src="assets/theme-init.js"></script>
 <link rel="stylesheet" href="assets/style.css">
 <script charset="utf-8" src="assets/search-index.js" defer></script>
 <script charset="utf-8" src="assets/app.js" defer></script>
@@ -15,7 +17,7 @@
   <span class="brand">{site}</span>
   <nav class="topnav">
     <a href="#download">下载</a><a href="#apps">作品</a><a href="#docs">文档</a>
-    <a href="#updates">更新</a><a href="https://gitee.com/cheng8214/LenoLang">源码</a>
+    <a href="#updates">更新</a><a href="source.html">源码</a>
   </nav>
   <div class="searchbox wide">
     <input id="q" type="search" placeholder="搜索 {n} 篇文档：语言特性 / 报错症状 / 模块 API / 排查记录…" autocomplete="off" spellcheck="false" autofocus>
@@ -38,7 +40,7 @@
       <div class="hero-cta">
         <a class="btn primary" href="download.html">下载 Leno</a>
         <a class="btn" href="#docs">阅读文档</a>
-        <a class="btn" href="https://gitee.com/cheng8214/LenoLang">查看源码</a>
+        <a class="btn" href="source.html">查看源码</a>
       </div>
       <p class="ph-meta">Windows x64 免安装 · 支持单文件打包成 exe · Linux 从源码构建</p>
     </div>

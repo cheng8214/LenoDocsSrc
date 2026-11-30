@@ -282,6 +282,17 @@ details.cat[open] summary h2:before{content:'▾ '}
 .dl-hash{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;
   padding:12px 14px;font-size:13px;overflow:auto;margin:0}
 .dl-hash code{background:none;padding:0}
+/* ---- 源码页 ---- */
+.repo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
+.repo-card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;
+  display:flex;flex-direction:column;gap:10px}
+.repo-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.repo-head strong{font-size:16px}
+.repo-tag{font-size:12px;color:var(--muted);white-space:nowrap}
+.repo-url{display:block;background:var(--code-bg);border:1px solid var(--line);border-radius:6px;
+  padding:8px 10px;font-size:12.5px;word-break:break-all;color:var(--ink)}
+.repo-links{display:flex;gap:10px;flex-wrap:wrap}
+.repo-links .btn{padding:8px 14px;font-size:13.5px}
 .app-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
 .app-card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:15px 17px;
   display:flex;flex-direction:column;gap:8px;transition:border-color .15s}

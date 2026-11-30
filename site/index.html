@@ -2,11 +2,13 @@
 <html lang="zh-CN"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <meta name="description" content="Leno —— 跑在自研 VM 上的工程脚本语言：静态类型、可空类型、模块系统、线程与 FFI。下载 Windows 版，看文档与用它写出的桌面软件、游戏和服务端项目。">
 <meta property="og:title" content="Leno · 自研 VM 上的工程脚本语言">
 <meta property="og:description" content="下载 Leno、看文档、看用 Leno 写出的真实软件。">
 <meta property="og:type" content="website">
 <title>Leno · 自研 VM 上的工程脚本语言</title>
+<script src="assets/theme-init.js"></script>
 <link rel="stylesheet" href="assets/style.css">
 <script charset="utf-8" src="assets/search-index.js" defer></script>
 <script charset="utf-8" src="assets/app.js" defer></script>
@@ -15,7 +17,7 @@
   <span class="brand">Leno</span>
   <nav class="topnav">
     <a href="#download">下载</a><a href="#apps">作品</a><a href="#docs">文档</a>
-    <a href="#updates">更新</a><a href="https://gitee.com/cheng8214/LenoLang">源码</a>
+    <a href="#updates">更新</a><a href="source.html">源码</a>
   </nav>
   <div class="searchbox wide">
     <input id="q" type="search" placeholder="搜索 144 篇文档：语言特性 / 报错症状 / 模块 API / 排查记录…" autocomplete="off" spellcheck="false" autofocus>
@@ -43,7 +45,7 @@
       <div class="hero-cta">
         <a class="btn primary" href="download.html">下载 Leno</a>
         <a class="btn" href="#docs">阅读文档</a>
-        <a class="btn" href="https://gitee.com/cheng8214/LenoLang">查看源码</a>
+        <a class="btn" href="source.html">查看源码</a>
       </div>
       <p class="ph-meta">Windows x64 免安装 · 支持单文件打包成 exe · Linux 从源码构建</p>
     </div>
@@ -67,7 +69,7 @@ main() {
     <p class="sec-sub">当前 <strong>v0.3.0</strong>（2026-11-20）· 非可空类型落地（含破坏性变更） —— 压缩包由<b>本站直接提供</b>；
       校验值、安装步骤与历史版本见 <a href="download.html">下载页</a>。
       解压后把 <code>leno.exe</code> 所在目录加进 PATH，用 <code>leno --check x.leno</code> 验证安装。</p>
-    <div class="dl-grid"><a class="dl-card" href="/dl/LenoLang-v0.3.0-win64.zip"><div class="dl-os">Windows x64<span class="dl-note">19.1 MB</span></div><div class="dl-desc">免安装压缩包 · 本站直接下载</div></a><a class="dl-card" href="download.html"><div class="dl-os">下载页<span class="dl-note">校验 / 安装</span></div><div class="dl-desc">SHA256、安装步骤、历史版本与镜像入口</div></a><a class="dl-card" href="https://gitee.com/cheng8214/LenoLang"><div class="dl-os">源码 / Linux<span class="dl-note">gitee</span></div><div class="dl-desc">clone 后用 build.bat / gcc 自编（Linux 二进制需自行构建）</div></a></div>
+    <div class="dl-grid"><a class="dl-card" href="/dl/LenoLang-v0.3.0-win64.zip"><div class="dl-os">Windows x64<span class="dl-note">19.1 MB</span></div><div class="dl-desc">免安装压缩包 · 本站直接下载</div></a><a class="dl-card" href="download.html"><div class="dl-os">下载页<span class="dl-note">校验 / 安装</span></div><div class="dl-desc">SHA256、安装步骤、历史版本与镜像入口</div></a><a class="dl-card" href="source.html"><div class="dl-os">源码 / 构建<span class="dl-note">GitHub · gitee</span></div><div class="dl-desc">两个远程地址、clone 与 build.bat / gcc 构建说明</div></a></div>
   </section>
 
   <!-- ==================== 作品 ==================== -->
@@ -82,7 +84,7 @@ main() {
   <section class="portal-sec" id="updates">
     <h2>最近更新</h2>
     <p class="sec-sub">直接取仓库最近的提交（开发中，随时在变）；按版本发布的说明见上面的 Releases。</p>
-    <ul class="u-list"><li><span class="u-date">2026-11-30</span><span class="u-msg">docs(AGENTS): 文档站补 dl/ 与 download.html 的说明</span></li><li><span class="u-date">2026-11-30</span><span class="u-msg">fix(LenoHTTP): http.after 挂上后大文件静态响应变 0 字节</span></li><li><span class="u-date">2026-11-30</span><span class="u-msg">fix(jsons): 严格解析 —— 尾随垃圾/非法转义判失败，孤立代理替换 U+FFFD</span></li><li><span class="u-date">2026-11-30</span><span class="u-msg">fix(table): 排序识别人类可读体积与时长</span></li><li><span class="u-date">2026-11-30</span><span class="u-msg">fix(LenoSDL3): 控件级模态期间背景控件的 hover 状态卡住</span></li><li><span class="u-date">2026-11-30</span><span class="u-msg">fix(sockets/regexs): 字符类按码点匹配 + socket 字节序/select/recvfrom 规格修正</span></li><li><span class="u-date">2026-11-30</span><span class="u-msg">fix(LenoSDL3): 控件级模态吞掉 motion 导致悬停气泡残留（Aria 实测）</span></li><li><span class="u-date">2026-11-30</span><span class="u-msg">修复：regexs.split 的 limit 用 int 截断 int48（2^32 变 0 ⇒ 一个都不切）</span></li><li><span class="u-date">2026-11-30</span><span class="u-msg">修复：files.tell/len 在 Windows 用 32 位 ftell，&gt;2GB 位置返回 -1</span></li><li><span class="u-date">2026-11-30</span><span class="u-msg">strings.format：%s 数值回退与 %b 二进制也不按 32 位截断（续 int48 大值修复）</span></li></ul>
+    <ul class="u-list"><li><span class="u-date">2026-11-30</span><span class="u-msg">fix(LenoHTTP): 大文件经慢链路/隧道被 5s 发送超时截断</span></li><li><span class="u-date">2026-11-30</span><span class="u-msg">docs(AGENTS): 文档站服务改名 lenodocs.leno；补两个解析器坑</span></li><li><span class="u-date">2026-11-30</span><span class="u-msg">docs(AGENTS): 文档站补 dl/ 与 download.html 的说明</span></li><li><span class="u-date">2026-11-30</span><span class="u-msg">fix(LenoHTTP): http.after 挂上后大文件静态响应变 0 字节</span></li><li><span class="u-date">2026-11-30</span><span class="u-msg">fix(jsons): 严格解析 —— 尾随垃圾/非法转义判失败，孤立代理替换 U+FFFD</span></li><li><span class="u-date">2026-11-30</span><span class="u-msg">fix(table): 排序识别人类可读体积与时长</span></li><li><span class="u-date">2026-11-30</span><span class="u-msg">fix(LenoSDL3): 控件级模态期间背景控件的 hover 状态卡住</span></li><li><span class="u-date">2026-11-30</span><span class="u-msg">fix(sockets/regexs): 字符类按码点匹配 + socket 字节序/select/recvfrom 规格修正</span></li><li><span class="u-date">2026-11-30</span><span class="u-msg">fix(LenoSDL3): 控件级模态吞掉 motion 导致悬停气泡残留（Aria 实测）</span></li><li><span class="u-date">2026-11-30</span><span class="u-msg">修复：regexs.split 的 limit 用 int 截断 int48（2^32 变 0 ⇒ 一个都不切）</span></li></ul>
   </section>
 
   <!-- ==================== 文档 ==================== -->
