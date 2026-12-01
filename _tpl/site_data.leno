@@ -212,7 +212,7 @@ export struct ShowApp {
 // Aria 的站内下载（文件在 dl/，由 lenodocs 的 /dlc/ 计次后跳转 /dl/）
 export var ARIA_VERSION = "0.1.6"
 export var ARIA_ZIP = "Aria-v0.1.6-win64.zip"
-export var ARIA_SHA = "1f33c82f298af786f34eb7fc12524f71975679e5ee53497e533a98c01e6eaf63"
+export var ARIA_SHA = "0223aba1346a07175edfcd3b8c5ab518bc788db492024bb07e33021d8ee0c47d"
 
 export var APPS = [
     new ShowApp(name = "LenoMusic", tag = "桌面 · 音乐",
