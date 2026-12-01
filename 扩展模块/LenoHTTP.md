@@ -340,7 +340,8 @@ func search(Dict req): Dict {
   代价：客户端请求间隔 > `idle_ms` 会重连（标准 HTTP 客户端如 libcurl/浏览器自动处理）。
 - **上限**：请求头 64KB、请求体 8MB（超出报 413/400）
 - **静态文件**：拒绝任何含 `..` 的路径段（防目录穿越）；目录请求补 `index.html`；
-  按扩展名给 Content-Type；文件整读进内存
+  按扩展名给 Content-Type；**≤256KB 整读**（享受 gzip，带 ETag/304），
+  **>256KB 走 `file` 分块发送**（64KB 一块，支持 Range/206、不整读进内存）
 - **并发模型**：两条路 —— `run/serve` 单线程顺序处理；`serveWorkers` 是**线程池**：
   主线程只 `accept`，`sock.detach()` 拿到 fd（整数）经 `Channel` 交给 worker，
   worker 用 `sockets.from_fd(fd)` 在自己堆上重建 Socket 再处理（`Socket` 对象本身仍不能跨线程）。
@@ -425,14 +426,21 @@ Python 压测（Windows x64，同一台机器）：
 | 200KB 静态文件 | sha256 逐字节一致（验证 `send` 循环修复） |
 | keep-alive 20 个请求 | 全 200 |
 
-## 边界（v0.1 明确不做）
+## 当前边界（v0.1 时代的限制，多数已补上）
 
-| 不做 | 说明 |
+| 项 | 现状 |
 |---|---|
-| chunked 请求体 / multipart | 只按 `Content-Length` 读；文件上传后续版本再说 |
-| TLS / HTTP/2 / WebSocket | 没有；需要时套反向代理（nginx/caddy） |
-| Range / 断点续传 / gzip 响应 | 没有（`LenoCompress` 有压缩能力，但响应侧还没接） |
-| 大文件流式发送 | 整读进内存（<几十 MB 还行） |
+| chunked 请求体 | ✅ 2026-11-06（`http_parse.dechunk`）|
+| `multipart/form-data` 上传 | ✅ 2026-10-21（`parse_multipart` + `req["files"]` + `http.file/files`；`test_multipart_upload`）|
+| Range / 206 / 416 / 断点续传 | ✅ 静态文件支持（`test_static_range`）|
+| gzip 响应 | ✅ `Compress.gzip`（≥1KB 且可压缩类型）；**分块发送的大文件不压**（见「下一步」）|
+| ETag / Last-Modified / 304 | ✅（`test_static_cache`）|
+| 大文件流式发送 | ✅ 64KB 分块 + 独立发送超时（慢链路 180s）|
+| 中间件 / 鉴权 | ✅ `http.before` / `http.after` / `Route(auth = true)` |
+| `:param` 路径参数 | ✅（`test_route_params`）|
+| 连接处理下沉到线程 | ✅ `serveWorkers`（fd 交接 + 线程池）|
+| TLS / HTTP/2 / WebSocket | ❌ 仍建议套反向代理（nginx / caddy）|
+| 请求体大小 | 8MB（`MAX_BODY`），整读进内存；更大的上传要调大上限 |
 
 ## 能力缺口与路线
 
@@ -441,7 +449,11 @@ Python 压测（Windows x64，同一台机器）：
 
 ## 下一步
 
-- `multipart/form-data`（文件上传）
-- 响应 gzip（接 `LenoCompress.deflateRaw`）+ 静态文件 ETag/Last-Modified
+- TLS / HTTP/2 / WebSocket（短期建议仍走反向代理）
+- 大文本响应（>256KB，如搜索索引）也走 gzip：现在只有内联 `body` 会压，走 `file` 分块发送的不压
+- 请求体上限可配 + 上传落盘（现在 `MAX_BODY` 8MB，整读进内存）
+- multipart 的边角用例：`filename*=UTF-8''`、无 `filename` 的 Part、超长头部
+- ~~`multipart/form-data`（文件上传）~~ ✅ 2026-10-21
+- ~~响应 gzip + 静态文件 ETag/Last-Modified~~ ✅ 2026-10 已接（`Compress.gzip`）
 - ~~连接处理下沉到线程~~ ✅ 0.2 已用 `fd` 交接 + 线程池落地（见 `serveWorkers`）
-- 简单中间件（日志/超时/鉴权）与 `:param` 路由
+- ~~简单中间件（日志/超时/鉴权）与 `:param` 路由~~ ✅ `http.before` / `http.after` / `Route(auth)` / `test_route_params`
