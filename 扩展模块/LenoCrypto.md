@@ -72,6 +72,26 @@ var rct = crypto.rc4(strings.to_bytes("Key"), strings.to_bytes("Plaintext"))
 var r5 = crypto.rc5_encrypt_block(0, 0, 0, 0, 0, 0)                 // ⇒ [0xEEDBA521, 0x6D8F4B15]
 var r5ct = crypto.rc5_ecb_encrypt(strings.to_bytes("0123456789abcdef"), strings.to_bytes("hello"))
 
+// Speck64/128（8 字节块；密钥/块都按小端拆字）
+var sct = crypto.speck_encrypt(strings.to_bytes("0123456789abcdef"), strings.to_bytes("LenoSpek"))
+
+// Vigenère（只处理 ASCII 字母；非字母原样保留）
+var vct = crypto.vigenere_encrypt("LEMON", "ATTACKATDAWN")          // ⇒ "LXFOPVEFRNHR"
+
+// Poly1305 一次性认证码（key 32 字节）⇒ 16 字节标签
+var ptag = crypto.poly1305(strings.to_bytes("0123456789abcdef0123456789abcdef"), strings.to_bytes("msg"))
+
+// ChaCha20-Poly1305 AEAD：seal 返回 密文||标签(16)；open 校验失败**抛错**
+var ak = strings.to_bytes("0123456789abcdef0123456789abcdef")
+var an = crypto.hex_to_bytes("070000004041424344454647")
+var sealed = crypto.chacha20_poly1305_seal(ak, an, strings.to_bytes("aad"), strings.to_bytes("hello"))
+var opened = crypto.chacha20_poly1305_open(ak, an, strings.to_bytes("aad"), sealed)
+
+// RSA（裸 RSA；模幂走原生 maths.pow_mod，支持任意位长）
+var kp = crypto.rsa_generate(512)                                   // 返回 {n,e,d,p,q}
+var rct2 = crypto.rsa_encrypt(123456789, kp)
+var rpt2 = crypto.rsa_decrypt(rct2, kp)
+
 // AES-128-CBC（**内置 PKCS7**：加密自动补、解密自动去）
 var key = strings.to_bytes("0123456789abcdef")   // 16 字节
 var iv  = strings.to_bytes("abcdef0123456789")   // 16 字节
@@ -116,6 +136,10 @@ var tag    = crypto.gcm_tag_bytes(k32, nonce, aad, ct_bytes)           // 只算
   ② `examples/crypto/rc5.leno` 的密钥扩展把"旋转量 A+B"在**旋转之后**才取，等于用了
   `A + (L[j]+A+B)` ⇒ 与 RFC 2040 的测试向量对不上（要先存 `s_ab` 再旋转）。
   这正是"示例不等于标准"的一次实证：收编时必须配权威向量，不能只做往返自测。
+- **第二轮修正（2026-12-01）**：`crypto_poly1305` 与 `crypto_rsa` 最初按"多肢 + 小模数"写，
+  理由是"Leno 没有大整数"——**这是错的**：Leno 的 `int` 溢出会**自动提升**（`2^100`、
+  `(2^130-5) % p` 都直接算），`maths.pow_mod` 也有 bignum 路径。现在两处都改成直接用大整数：
+  Poly1305 就是 `((h+n)*r) % (2^130-5)`，RSA 支持任意位长（测试里 256 位密钥实时生成 0.6s 内跑完）。
 - **例外（2026-10-14）**：AES-256 与 GCM **不是**搬运来的（`examples/crypto/` 里没有对应实现），
   是本模块内新写的 —— 因此它们**必须有权威向量兜底**（FIPS-197 单块 + NIST SP 800-38D 用例，
   用 node:crypto 复算一致），不接受"自洽往返"当验收 ✓。
@@ -145,6 +169,11 @@ Python `hashlib` 与 **RFC 8439** 官方向量 ✓
 | XXTEA（key=0） | `[0,0]` ⇒ `0x053704AB` / `0x575D8C80`；`[1,2]` ⇒ `0xDF7106C6` / `0x19444E64`；字节入口 `053704ab575d8c80` |
 | RC4 | `"Key"/"Plaintext"` ⇒ `bbf316e8d940af0ad3`；`"Wiki"/"pedia"` ⇒ `1021bf0420`；RFC 6229 前 4 字节 `b2396305` |
 | RC5（RFC 2040） | 零密钥零明文、12 轮 ⇒ 字值 `0xEEDBA521` / `0x6D8F4B15`（RFC 表按字节写为 `21A5DBEE154B8F6D`）|
+| Speck64/128 | key `0001020308090a0b1011121318191a1b`、pt `7465723b2d437574` ⇒ ct `48a56f8c8b024e45`（即文档向量 `8c6fa548/454e028b` 的小端字节序）|
+| Vigenère | `LEMON` + `ATTACKATDAWN` ⇒ `LXFOPVEFRNHR`；大小写/非字母保留、且不消耗密钥位 |
+| Poly1305 | RFC 8439 §2.5.2 ⇒ `a8061dc1305136c6c22b8baf0c0127a9`；空消息 ⇒ 标签等于 `s`（key 后 16 字节）|
+| ChaCha20-Poly1305 | RFC 8439 §2.8.2：114 字节明文 + AAD ⇒ 密文 `d31a8d34…6ec64b6116`、标签 `1ae10b59…d0600691`；改密文或改 AAD 都**抛错** |
+| RSA | 教科书密钥 n=3233/e=17/d=2753：m=65 ⇒ 2790；另测 256 位实时生成密钥的加解密与签名验签自洽 |
 | `sha256("abc")` | `ba7816bf…20015ad` |
 | `sha512("abc")` | `ddaf35a1…fa54ca49f` |
 | `hmac_sha256("key","msg")` | `2d93cbc1…bb1b8c628` |
@@ -164,14 +193,16 @@ build\leno.exe leno_module\LenoCrypto\test\test_crypto_vectors.leno
 ## 现状 / 待做（2026-12-01 按代码核对）
 
 - ✅ 已收录：MD5、SHA-1、SHA-256、SHA-512、HMAC-SHA256、PBKDF2（HMAC-SHA1 / HMAC-SHA256）、
-  ChaCha20、TEA / XTEA / XXTEA、RC4、RC5、AES-128（ECB/CBC/PKCS7）、**AES-256（ECB 单块 + GCM）**；
+  ChaCha20、Poly1305、**ChaCha20-Poly1305 AEAD**、TEA / XTEA / XXTEA、RC4、RC5、Speck64/128、
+  Vigenère、RSA（裸 RSA，任意位长）、AES-128（ECB/CBC/PKCS7）、**AES-256（ECB 单块 + GCM）**；
   base64 与文本⇄字节归核心标准库 `strings`
-  - 2026-12-01 新收录：`sha1` / `sha1_bytes`、`pbkdf2_sha1(_bytes)` / `pbkdf2_sha256(_bytes)`、
-    `chacha20_block` / `chacha20_xor`（RFC 8439）、`tea_*` / `xtea_*`（ECB+PKCS7）、
-    `xxtea_*`（字数组 + 字节入口）、`rc4`、`rc5_*`（RFC 2040，12 轮）。
-    ⚠ 其中 TEA/XTEA/XXTEA/RC4/RC5 都属"过时算法"，只为对接老格式，新设计用 AES-GCM / ChaCha20-Poly1305
-- ⏳ 待收录（`examples/crypto/` 里已有实现，可直接搬）：Speck、Vigenere、RSA
-  （MD5 于 2026-10-08 收录，触发点是**酷狗 API 的签名就是 md5** —— 见音乐下载器的酷狗源）
+  - 2026-12-01 新收录：`sha1`、`pbkdf2_*`、`chacha20_*`、`tea_*` / `xtea_*` / `xxtea_*`、
+    `rc4` / `rc5_*`、`speck_*`、`vigenere_*`、`poly1305(_verify)`、
+    `chacha20_poly1305_seal/open`、`rsa_*`（密钥生成 / 加解密 / 签名验签）。
+    ⚠ TEA/XTEA/XXTEA/RC4/RC5/Speck/Vigenère 都属"过时或教学向"，新设计用 AES-GCM / ChaCha20-Poly1305
+- ✅ `examples/crypto/` 里的加密**示例已全部收编并删除**（收编即删，避免两边实现分叉）；
+  目录里只剩 `caesar`（凯撒替换演示）、`chacha20_1/2`（早期变体）、`file_encrypt`（用法示例）、
+  `aes128` / `md5` / `sha256` / `sha512` / `hmac_sha256`（保留的最初几份示例）
 - ⏳ 性能：`sha512_bytes` 里两个循环目前较慢（每轮都有 `OP_CAST_INT` 的开销，结果正确）⇒
 - ⏳ 性能：`sha512_bytes` 里两个循环目前较慢（每轮都有 `OP_CAST_INT` 的开销，结果正确）⇒
   见 `docs/待办_易用性痛点（TraeSign 移植实录）.md` 的 J1 —— **已评估、结论是暂缓**：
