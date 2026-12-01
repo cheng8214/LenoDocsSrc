@@ -171,11 +171,12 @@ export struct Inflated {
 - ✅ 支持：`stored(00)` / `fixed(01)` / `dynamic(10)` 三种块、**多块流**、
   gzip 头的可选字段 `FEXTRA` / `FNAME` / `FCOMMENT` / `FHCRC` 跳过。
 - ✅ 校验：头部魔数与保留位、stored 块的 `LEN/NLEN`、Huffman 码长合法性、回拷距离越界、
-  gzip trailer 的 `ISIZE` ⇒ 截断与大部分损坏**都能报出来**（报错可读，不静默返回空）。
-- ❌ **不做 CRC32 校验**（ISIZE 已能挡住截断与大部分损坏）。
+  gzip trailer 的 `ISIZE` 与 **CRC32**、zlib 的 **adler32** ⇒ 截断与**同长度损坏**都能报出来
+  （报错可读，不静默返回错误内容）。★ 2026-12-01 起补上两个校验和：修前只查 ISIZE，
+  改 1 个 payload 字节（长度不变）会静默解出错误内容。
 - ❌ **不支持多成员的"连接式" gzip**：只解第一个成员，尾部多余字节不参与。
-- ❌ `inflateZlib` **不校验 adler32**，也**不查** RFC1950 的 FCHECK（`(CMF*256+FLG)%31`）。
-- ❌ **没有压缩产出侧**（只解不压）。
+- ❌ `inflateZlib` **不查** RFC1950 的 FCHECK（`(CMF*256+FLG)%31`）—— 该位不影响解码。
+- ❌ **没有压缩产出侧**（只解不压；压缩在 LenoCompress 的 `gzip` / `zlib` / `deflateRaw`）。
 
 **为什么是纯 Leno 而不是 zlib**：系统里没有独立 zlib（PATH / System32 / Git usr/bin 都查过）；
 libcurl 也不导出 `gzopen` / `inflate*`（它自己的 gzip 解码是内部静态链接的）；随模块分发 zlib 要维护
