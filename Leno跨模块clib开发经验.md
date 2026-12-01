@@ -30,7 +30,7 @@ export func myFunc(): Ptr[u8] {
 ```
 
 **编译器报错**（✅ 已改进）：当未 `use` 导入 clib 类型时，编译器会提示：
-```
+```text
 clib 'sdl3' 函数 'SDL_Init' 未找到，请添加 use 语句导入 clib 类型（如 use module.sdl3）
 ```
 
@@ -71,7 +71,7 @@ ffi.write_int8(buf, off, 32); ffi.write_int8(buf, off+1, 0)
 ```
 
 **编译器报错**（✅ 已改进）：当调用不存在的 ffi 方法时，编译器会列出可用方法：
-```
+```text
 未找到模块方法: ffi.write_int32（可用: utf8_to_utf16, write_bool, call_void, alloc, call, ...）
 ```
 
@@ -89,7 +89,7 @@ ffi.write_int8(buf, off, 32); ffi.write_int8(buf, off+1, 0)
 | `kernel32.dll` | `GlobalAlloc`, `GlobalFree`, `GlobalLock`, `GlobalUnlock` 等 |
 
 **运行时错误**（✅ 已改进）：`clib.call()` 找不到函数时，错误信息会附带 DLL 文件名：
-```
+```text
 在库 'SDL3.dll' 中找不到函数 'SDL_FakeFunction'，错误码: 127
 ```
 
@@ -99,7 +99,7 @@ ffi.write_int8(buf, off, 32); ffi.write_int8(buf, off+1, 0)
 
 独立模块文件夹结构（参照 `LenoSDL3/`）：
 
-```
+```text
 LenoWin32/
 ├── leno.toml              # 包元数据
 ├── lib/
@@ -121,7 +121,7 @@ LenoWin32/
 
 ### 布局
 
-```
+```text
 LenoXXX/
 ├── leno.toml
 ├── lib/

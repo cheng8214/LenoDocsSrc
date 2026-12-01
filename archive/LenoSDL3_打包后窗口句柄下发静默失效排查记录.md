@@ -60,7 +60,7 @@ pri func update_ime() {
 
 插桩实测（打包态）：
 
-```
+```text
 [probe] Window.setRootAt 进入 type(root)=VBox
 [probe] Window.setRootAt 返回          ← 中间整条句柄下发**一个调用都没发生**
 [probe] update_ime 跳过：focused=true hwndNull=true   ← 于是 Edit.hwnd 永远是 null
@@ -68,7 +68,7 @@ pri func update_ime() {
 
 句柄下发链（正常时）：
 
-```
+```text
 Window.setRootAt → Window._passWindowHandle(root)
   → VBox._bind_window → _layout_pass_window → _lay_dispatch_handle（原 _passWindowHandle）
       → HBox._bind_window → … → TabControl._bind_window → _tab_pass_window
@@ -136,7 +136,7 @@ if (s_wild_safe || strset_has(&s_used_types, s_funcs[idx].type_name)) mark_live(
 
 **证据**：`LENO_DCE_VERBOSE=2` 打包应用，裁剪清单里正好是被依赖的那些：
 
-```
+```text
 [DCE] cut: _bind_window [ComboBox] / [VBox] / [AnchorBox] / [TabControl] / [SpinBox]
 [DCE] cut: _bind_window [GridLayout] / [ScrollView] / [GroupBox] / [Splitter] / [Canvas]
 ```
@@ -185,7 +185,7 @@ case is AnchorBox { c._bind_window(hwnd); return }
 
 验证（**开 DCE 的默认打包流程**，真实应用）：
 
-```
+```text
 [probe] Window.setRootAt 进入 type(root)=VBox
 [probe] Edit.set_window null=false      ×N     ← 页签里的搜索框拿到句柄 ✓
 [probe] Window.setRootAt 返回
@@ -193,7 +193,7 @@ case is AnchorBox { c._bind_window(hwnd); return }
 
 最小复现（Edit 在 TabControl 布局页里）打包后：
 
-```
+```text
 [probe] SetTextInputArea rect=(12,17,876,19) ret=true
 ```
 

@@ -22,16 +22,16 @@
 - [1. 架构概述](#1-架构概述)
 
 - [2. 寄存器约定与内联规则](#2-寄存器约定与内联规则)
-  - [2.3 写内联操作码的规则（必读）](#23-写内联操作码的规则必读)
-  - [2.4 反面案例：内联用 RSI → Windows 上段错误](#24-反面案例内联用-rsi--windows-上段错误2026-09-12)
-  - [2.5 跨平台结论](#25-跨平台结论)
-  - [2.6 ffi 定宽内存读写内联（表驱动）](#26-ffi-定宽内存读写内联表驱动2026-09-12)
+  - [2.3 写内联操作码的规则（必读）](#2-3-写内联操作码的规则-必读)
+  - [2.4 反面案例：内联用 RSI → Windows 上段错误](#2-4-反面案例-内联用-rsi-windows-上段错误-2026-09-12)
+  - [2.5 跨平台结论](#2-5-跨平台结论)
+  - [2.6 ffi 定宽内存读写内联（表驱动）](#2-6-ffi-定宽内存读写内联-表驱动-2026-09-12)
 
 - [3. NaN-boxing 与 JIT 虚拟栈](#3-nan-boxing-与-jit-虚拟栈)
 
 - [4. 已支持字节码清单](#4-已支持字节码清单)
 
-- [5. 不支持的字节码（导致 scan 拒绝）](#5-不支持的字节码导致-scan-拒绝)
+- [5. 不支持的字节码（导致 scan 拒绝）](#5-不支持的字节码-导致-scan-拒绝)
 
 - [6. Callout 机制](#6-callout-机制)
 
@@ -57,7 +57,7 @@ Leno JIT 是一个**模板 JIT（template JIT）**，工作在栈式 VM 的热�
 
 **两条触发路径**（2026-09-13 起）：
 
-```
+```text
 A. 热循环（原有）
 VM 执行 OP_LOOP / OP_FOR_LOOP
   → jit_try_hot_loop() 被调用
@@ -195,7 +195,7 @@ ret
 给 `ffi.read_int` / `ffi.write_int` 写内联时，第一版用 `RSI` 存 `size`、`RDI` 存 `offset+4`
 （觉得都是 scratch）。结果：正常路径全部正确，**只有 bailout 之后**崩：
 
-```
+```text
 Thread 1 received signal SIGSEGV
 0x00007ff76d728a9b in jit_try_hot_loop ()
 => addl $0x1,0x4008(%rsi)        ; RSI = 0x10 —— 正是刚读出的 size=16
@@ -283,7 +283,7 @@ bailout 后由解释器抛原样错误（"空指针引用或指针已释放" / "
 
 ### NaN-boxing 方案
 
-```
+```text
 QNAN        = 0x7FF8000000000000
 SIGN_BIT    = 0x8000000000000000
 TAG_MASK    = 0x0007000000000000
@@ -346,7 +346,7 @@ movq dst, src              ; 裸 double 位模式直通
 
 ### Prologue：locals 加载与类型守卫
 
-```
+```leno
 for each local i:
   load rax = [rcx + slot*8]     ; 加载 NaN-boxed Value
   mov r8, rax; shr r8, 48       ; 取 top 16 bits
@@ -362,7 +362,7 @@ for each local i:
 
 ### Epilogue：locals 写回（类型感知）
 
-```
+```leno
 for each local i:
   BT RBX, i           ; 测试 bit i
   jc .float_wb        ; bit=1 → float/obj 路径
@@ -489,7 +489,7 @@ for each local i:
 编译器在操作数类型不可静态确定时（如 `<float 变量> + <native 调用返回值>`、
 `<int 循环变量> + <float>`）会发这些「通用」opcode。JIT 采用三段式：
 
-```
+```text
 ① int 快路径：两边都是 int48 → 整数运算
 ② float 快路径：两边都不是 NaN-boxed（即都是裸数值）→ SSE2 运算
    （int48 操作数经 EMIT_NUM_TO_XMM 的 CVTSI2SD 提升；结果按 val_float 保持 float）
@@ -620,7 +620,7 @@ bailout，只加一半会出现「能编译但一进去就 bailout」的假收�
 
 **实测拒收直方图（`file_manager.leno`，2026-09-14，补完 R1 之后）**：
 
-```
+```text
 op=138(OP_GET_CSTRUCT_DEF)   ×1   ← **仅剩它一条，且属"建议维持拒绝"**（运行时取 cstruct 定义）
 inline-scan: 76(OP_STRING_ADD) / 88(模块变量访问) / 156(SWITCH_LOOKUP，R1 起显式拒绝内联)
 （§8.59 后 `59:OP_CALL` 归零；§8.61（R1）后 `156:OP_SWITCH_LOOKUP` 归零 ⇒ **循环级拒收清零**）
@@ -672,7 +672,7 @@ R2 的多批 opcode 已补齐。⇒ **当前剩余缺口的完整清单见 §8.7
 `90:GET_MODULE_FUNC`、`134:GET_METHOD`、`38:SET_PTR_ELEM_TYPE`、`39:SET_DECLARED_FACE`、`59:CALL`、
 `156:SWITCH_LOOKUP` 已于 §8.52~§8.61 补齐，从本表移除；同时补录 `137:CSTRUCT_DEF` / `138:GET_CSTRUCT_DEF`）**：
 
-```
+```text
 14:GET_UPVALUE 15:SET_UPVALUE 16:CLOSE_UPVALUE 17:DEFINE_GLOBAL 18:GET_GLOBAL_FUNC
 19:DEFINE_GLOBAL_FUNC 20:GET_NATIVE 33:NEG
 48:IS_NULL 53:IN 54:RANGE 60:TAIL_CALL 61:CLOSURE 65:ARRAY_GET 66:ARRAY_SET
@@ -777,7 +777,7 @@ int tmp3_disp = -8 * (n + sr->max_vstack + 3);
 
 ### Callout 调用流程（以 OP\_DICT\_SET 为例）
 
-```
+```text
 1. pop value → EMIT_RAW_TO_VALUE → store tmp1
 2. pop key   → EMIT_RAW_TO_VALUE → store tmp2
 3. pop dict  → EMIT_RAW_TO_VALUE → store tmp3
@@ -830,7 +830,7 @@ int tmp3_disp = -8 * (n + sr->max_vstack + 3);
 
 ### 调试输出示例
 
-```
+```text
 [JIT-DEBUG] scan result: n_locals=28 max_vstack=4
 [JIT-DEBUG]   scratch[0] = slot 29          ← bytecode 槽位 → scratch 槽位映射
 [JIT-DEBUG]   for_loop_var_slot=29 for_end_slot=30 for_step_slot=31 inclusive=1
@@ -883,7 +883,7 @@ objdump -D -b binary -m i386:x86-64 -M intel jitdump1.bin
 
 **修复**：所有 `emit_jcc` 调用统一使用 `0x80+条件码` 格式：
 
-```
+```text
 JP  = 0x8A    JNE = 0x85    JAE = 0x83
 JG  = 0x8F    JGE = 0x8D    JL  = 0x8C
 JLE = 0x8E    JB  = 0x82    JA  = 0x87
@@ -897,7 +897,7 @@ JLE = 0x8E    JB  = 0x82    JA  = 0x87
 
 **修复**：改用无符号条件码（基于 CF/ZF）：
 
-```
+```text
 SETB  (CF=1)         → float <
 SETA  (CF=0且ZF=0)   → float >
 SETBE (CF=1或ZF=1)   → float ≤
@@ -911,7 +911,7 @@ SETE  (ZF=1)         → float ==
 
 **根因**：`emit_sse2_rr` 使用 `0x66` 前缀（packed 操作），但标量双精度算术需要 `0xF2` 前缀。
 
-```
+```text
 ADDSD/SUBSD/MULSD/DIVSD → 0xF2 前缀（scalar double）
 MOVQ (0F 6E / 0F 7E)    → 0x66 前缀
 UCOMISD (0F 2E)         → 0x66 前缀
@@ -1084,7 +1084,7 @@ pop  rax            ; ← 这句被跳过！慢路径却假设 RAX = 左操作�
 **根因**：`OP_GET_PROPERTY` + `OP_CALL` 窥孔合并成的调用 callout
 （`jit_callout_get_property`）取实参方向反了。JIT 虚拟栈是「栈顶在低地址」的反向栈：
 
-```
+```text
 vstack_top[0]     = receiver      ← 编译器把 receiver 最后压栈
 vstack_top[1]     = 最后一个实参
 vstack_top[arg_count] = 第一个实参
@@ -1322,7 +1322,7 @@ opcode 前先确认该处的表示，并对照 `val_is_truthy()`。**NaN 的无�
 2. **实现陷阱（这次真正花时间的部分）**：`TRUE_VAL` 与 `FALSE_VAL` **相差
    `1<<48`，但必须用 ADD 而不是 OR**：
 
-   ```
+   ```text
    FALSE_VAL = QNAN|SIGN_BIT|TAG_FALSE = 0xFFF9_000000000000   ← 第 48 位本来就是 1
    TRUE_VAL  = QNAN|SIGN_BIT|TAG_TRUE  = 0xFFFA_000000000000
    FALSE_VAL | (1<<48) == FALSE_VAL          ← OR 是空操作（错！）
@@ -3004,7 +3004,7 @@ OFF 组 172/172/203/250。172→203→250 的间隔暴露了 `times.ms()` 的刻
 
 `enum E1`（37 行）+ `face E1`（40 行）修复前的报错是：
 
-```
+```text
 probe.leno(37,1): error: [重复定义] 类型 'E1' 已经定义为 face，不能重复定义为 enum
 ```
 
@@ -3023,7 +3023,7 @@ probe.leno(37,1): error: [重复定义] 类型 'E1' 已经定义为 face，不�
 
 正对照（两个模块各定义 `Shared`，1 字段 / 2 字段，main 同时 import）：
 
-```
+```text
 [DUPNAME] struct name=Shared old{fc=1,mc=0,f0=x} new{fc=2,mc=0,f0=x}
 ```
 
@@ -3086,7 +3086,7 @@ while b0 <= 5000 {                          // 101 个桶
 `drift = (rbp - frame_sz - 8*内存栈项数) - rsp`，按 `bc_off` 分别记最大值 —— 漂移在某条
 算子之后整段抬高，那条算子就是漏点。实测阶梯：
 
-```
+```text
 bc_off 0..77 = 15984      ← 1998 × 8
 bc_off 90    = 15992      ← 1999 × 8，即 +8/轮
 ```
@@ -3154,7 +3154,7 @@ JIT 用 `RDI`/`RSI` 当 callout 实参寄存器（`JIT_ARG1/JIT_ARG2`），但�
 
 **症状**：`leno_module/LenoSDL3/examples/应用示例/文件管理器/file_manager.leno` 交互一段后退出统计：
 
-```
+```text
 Compiled: 62  Executed: 73760  Bailouts: 15
 Bailout: fn='_ensure_fitted_range' loop_bc=303 x3 — 非溢出类 @bc_off=398（= loop_bc 303 + 95）
 Bailout: fn='_ensure_fitted_range' loop_bc=260 x3 — 非溢出类 @bc_off=131425（= loop_bc 260 + 131165）
@@ -3171,7 +3171,7 @@ Bailout: fn='_colW' loop_bc=33 x3 — 非溢出类 @bc_off=117
 循环要跨 50 次命中阈值才会编译，交互式程序不制造热度就复现不出来）。解码 `_topRects`
 （`bc_off=246`）循环体字节码：
 
-```
+```text
 [69] a1 00 00 12   OP_GET_FIELD_FAST   → _font（对象，RAX=0xfffc...）
 [73] 01            OP_NULL
 [74] 2f            OP_NEQ             ← 每次都在这条回退
@@ -3277,7 +3277,7 @@ Bailout: fn='_colW' loop_bc=33 x3 — 非溢出类 @bc_off=117
 **必须记住的结论：单补一个 opcode ≠ 解锁循环。**
 `file_manager` 的 `scan FAIL` **总行数仍是 16**，只是 `OP_LENGTH` 那几条消失、**拒收点前移**到下一个缺口：
 
-```
+```text
 op=81 (OP_ITER_GET)          ×4      ← 现在最高频
 op=132(OP_SET_FIELD)         ×2
 op=156(OP_SWITCH_LOOKUP)     ×2
@@ -3538,7 +3538,7 @@ face 动态派发、接收者静态类型解析不出来、原生方法、async/
 
 **栈布局（用最小探针反汇编实测，别再靠猜）**：
 
-```
+```text
 0085  OP_GET_LOCAL   0        // self（作为 args[0]）
 0088  OP_GET_LOCAL   0        // 供 OP_GET_METHOD 消费的额外 receiver
 0091  OP_GET_METHOD  8 (area)
@@ -3737,7 +3737,7 @@ struct），也是 GC 的标记对象（`gc.c`）；`element_type` 决定 FFI �
    撞到了正在执行者的槽位 ⇒ 正在执行的机器码被 unmap ⇒ 一返回就跳进未映射页。
    构造最小复现（`build/probe_r4_collide.leno`：main 热循环经**函数值**调 `callIt`，`callIt`
    体内再经函数值调 `h0..h5`），把缓存掩码缩到 4 位后 **4/4 必崩**：
-   ```
+   ```text
    exit=-1073741819    (0xC0000005 STATUS_ACCESS_VIOLATION)
    ```
 
@@ -3969,7 +3969,7 @@ int / bigint / float / string 四路二分查找。
   `unsupported opcode N（已收录长度、未实现）` —— 排查时一眼可分。
 * **实测收益（`file_manager` 交互负载）**：拒收直方图从含糊的一行变成可直接排期的清单：
 
-```
+```text
 unsupported:138 x49  ← OP_GET_CSTRUCT_DEF（刻意保留）
 unsupported:14  x2   ← OP_GET_UPVALUE（R5 闭包）
 unsupported:142 x2   ← OP_CLIB_CALL（维持拒绝）
@@ -4146,7 +4146,7 @@ unsupported:93  x3   ← OP_TYPE_CHECK   ← 同上
   （子串重叠！）⇒ **内联侧**的拒收被当成**循环侧**的拒收，两个完全不同的结论被混在一起。
 * 用确切消息 `[JIT-DEBUG] scan FAIL` 拆开后，真实分布是：
 
-```
+```text
 循环级（决定"循环能否编译"）：138 ×2（刻意保留） / 14 ×2（R5 闭包） / 142 ×2（维持拒绝）
 内联级（只影响"能否内联"）：134 ×36（本轮的 GET_METHOD）+ 138 ×116 + 模块变量访问 ×166
 ```
@@ -4195,7 +4195,7 @@ grep 编译器可见，`OP_GET_METHOD` 的所有发射点后面都紧跟调用�
 **第 0 步曾走错**：最初把它归类为"循环内 dict 取值"（怀疑 `OP_INDEX` 的 dict callout /
 `vm.stack` 越界），并据此写了一版诊断。**字节码 dump 一句话纠正了它**（`--debug-out`）：
 
-```
+```text
 崩溃形态（box["p"]）： OP_GET_LOCAL 0 → OP_GET_PROPERTY 11 (p) → OP_SET_LOCAL_POP 4
 正常形态（box[k]  ）： OP_GET_LOCAL 0 → OP_GET_LOCAL 1 → OP_INDEX → OP_SET_LOCAL_POP 5
 ```
@@ -4208,7 +4208,7 @@ int 键不崩（`OP_INDEX`）。而 `jit_callout_index` 的 dict 分支**一次�
 **测量：这种 bug 别读代码，先量漂移**。在 callout 里打印一个**局部变量的地址**即可 ——
 它随 JIT 调用点的 RSP 一起移动：
 
-```
+```text
 [PROP] n=100000  vm_sp=2 (delta=0)  rsp_delta=-800000     ← 每轮 -8 字节
 [PROP] n=200000  vm_sp=2 (delta=0)  rsp_delta=-1600000
 ```
@@ -4441,7 +4441,7 @@ callout）—— 那已经把省下的 callout 开销吃掉，**与 §11 P5 早�
 
 复现本轮实验：
 
-```
+```bash
 build\leno.exe jit_probes\probe_dict_set.leno 2000000      # JIT：看 str / new / ikey 三行
 set LENO_NO_JIT=1 && build\leno.exe jit_probes\probe_dict_set.leno 2000000
 ```
@@ -4719,7 +4719,7 @@ set LENO_NO_JIT=1 && build\leno.exe jit_probes\probe_dict_set.leno 2000000
 **动手前最有价值的一条取证**：调用侧的**多返回值交付合约早就存在且完备** ——
 VM 重入路径（`jit_invoke_closure` / `jit_callout_global_func`）已在做同一件事：
 
-```
+```text
 RAX = results[rc-1]（新 TOS）；vstack_top[arg_count-1-i] = results[i]（i = 0..rc-2）
 ```
 
@@ -4791,7 +4791,7 @@ RAX = results[rc-1]（新 TOS）；vstack_top[arg_count-1-i] = results[i]（i = 
 `return f(x)` 的字节码形态是 `OP_GET_GLOBAL_FUNC f` + `OP_TAIL_CALL argc`
 （**不是**合体的 `OP_CALL_GLOBAL_FUNC`）：
 
-```
+```text
 0000 OP_GET_LOCAL      0
 0003 OP_GET_GLOBAL_FUNC 1     ← opcode 18
 0006 OP_TAIL_CALL      1
@@ -5633,7 +5633,7 @@ native 绑定方法把**接收者插到 `args[0]`**（与 `call_value` 的 bound
 
 **它立刻给出了答案**（fm，300 帧，无需 debug）
 
-```
+```text
 Bailout: fn='render' loop_bc=414 x3 — 非溢出类 @bc_off=787（= loop_bc 414 + 373） | 触发指令=OP_FOR_PREP
 ```
 
@@ -5688,7 +5688,7 @@ if (call_callee_is_native_like(callee)) {      /* OBJ_NATIVE / bound method(clos
 ⚠ **上一次尝试只做了 ① 没做 ②** ⇒ 结果被 `vm_run_with_vm` 的收尾冲成 `NULL_VAL`
 （§8.88 的双向仪器）：
 
-```
+```text
 [R6K-VM]  publish=0xfffc019fda2c9350 last_return_value=0xfffc019fda2c9350   ← 发布了 ✓
 [R6K-JIT] raw=0xfff8000000000000     last_return_value=0xfff8000000000000   ← 又被冲掉 ✗
 ```
@@ -5864,7 +5864,7 @@ dict / bound method）JIT/`LENO_NO_JIT=1` **逐字一致** ✓、assert **311 pa
 
 **A 的全部拒收只有一行**（`LENO_JIT_GAPS=1`）：
 
-```
+```text
 1  func|函数体含循环（func_mode 不支持）op=95(OP_FOR_PREP)
 ```
 
@@ -6072,7 +6072,7 @@ JIT 尝试）⇒ **外层与内层两条循环都被拒** ✓（6 条 bailout �
 
 `26875acf` 上的 stats（可复现，稳定）：
 
-```
+```text
 Compiled: 13   Executed: 2026   Bailouts: 4
 Bailout: fn='_flushTexBatch' loop_bc=25  x3 — 非溢出类 @bc_off=138（= loop_bc 25 + 113）
 Bailout: fn='renderPlay'     loop_bc=1004 x1 — 非溢出类 @bc_off=1056（= loop_bc 1004 + 52）
@@ -6320,7 +6320,7 @@ default: {
 
 **症状**（新值域探针 `jit_probes/probe_type_check_float_zero.leno`）
 
-```
+```text
 JIT   : zero=50  negzero=2000 sub=2000 normal=2000 intzero=0
 NOJIT : zero=2000 negzero=2000 sub=2000 normal=2000 intzero=0
 ```
@@ -6503,7 +6503,7 @@ cc 0、五子棋 0）、`upf` 全在噪声内（3803 / 5559 / 2941 vs 3791~3830 
 **探针 `jit_probes/probe_array_literal_float.leno`**：`var a = [z]` / `{"v": z}` 在 **JIT 热循环**
 里构建 → 存入**全局** → **循环外**用解释器读回：
 
-```
+```text
 JIT   : g=[0]        ✗
 NOJIT : g=[0.0]      ✓        （Compiled: 1, Bailouts: 0 ⇒ 循环确实在 JIT 里跑，不是被守卫掩盖）
 ```
@@ -6539,7 +6539,7 @@ NOJIT : g=[0.0]      ✓        （Compiled: 1, Bailouts: 0 ⇒ 循环确实在 
 `0.0` 不行 ✗（`_str(0.0)` 本来就输出 `"0"`，与 `_str(0)` **无法区分**，实测两边都是 `"0"`）；
 改用 **2^-1074**（位型 `0x1`，撞码对象正好是 **int 1**）后一眼可辨：
 
-```
+```text
 JIT   : cast:   tiny=[1]                     native: tiny=[1.0]                     ✗
 NOJIT : cast:   tiny=[4.94066e-324]          native: tiny=[4.9406564584124654e-324] ✓
 ```
@@ -6586,7 +6586,7 @@ float 判定**三处同时变正确** ✓。代价：每次 store 多几条指�
 
 1. **分离"取操作数"与"返回/写回"**（`probe_tiny_fetch_or_store.leno`）：`half(x) = x * 0.5` 与
    `keep(x) = x` 分别作用于同一个 2^-1060：
-   ```
+   ```text
    JIT   : tiny=16384.0   half=8192.0      keep=16384.0      ✗
    NOJIT : tiny=8.09e-320 half=4.047e-320  keep=8.09e-320    ✓
    ```
@@ -6657,7 +6657,7 @@ float 判定**三处同时变正确** ✓。代价：每次 store 多几条指�
 
 **症状**（四个探针：`probe_mul_float_min` / `probe_tiny_make_where` / `probe_tiny_fetch_or_store` / `probe_native_arg_float`）
 
-```
+```text
 JIT   : 1060=16384.0    1074=1.0        ✗   ← 数值恰等于"该 float 的位型当整数"
 NOJIT : 1060=8.09e-320  1074=4.94e-324  ✓
 ```
@@ -6671,7 +6671,7 @@ NOJIT : 1060=8.09e-320  1074=4.94e-324  ✓
 **修法（一处收口）**：`EMIT_MOVQ_RAX_XMM0()`（只用于**浮点结果**：add/sub/mul/div/neg/cast_float）
 在写回 RAX 后加守卫：
 
-```
+```text
 r8 = raw >> 47
   非 0                              ⇒ 不在歧义区 ⇒ 放行（负次正规 / 负数 / 已归一化 NaN ✓）
   == 0 且 raw != 0                  ⇒ 正次正规 ⇒ **bailout**（交解释器算这一轮）
@@ -6700,7 +6700,7 @@ r8 = raw >> 47
 
 **症状**（用户实测，跑 `leno 光线追踪对比.leno`）
 
-```
+```text
 Phase A 数组索引: 3000000次循环(4次索引/轮): 1224928028ms (sum=50730000.000273108)
 Phase B sphereHit多返回值: 3000000次调用:   3807095921ms (hits=900000)
 Phase C 递归trace: 300000条射线(depth=5):  25997104854ms (hits=585500)
@@ -6857,7 +6857,7 @@ bailout ✗ —— 序言里的 `-3` 守卫（`x86_64.c` 的 loop prologue）还
 ### 8.114 【已修·诊断】`Bailout: … 触发指令=` 对**内联帧**会报出不可能的指令名（如 `OP_NULL`）（2026-09-17）
 
 **症状**（植物大战僵尸 pvz 实测）：
-```
+```text
 Bailout: fn='drawMowers' loop_bc=13 x3 — 非溢出类 @bc_off=151（…，内联深度 2） | 触发指令=OP_NULL
 ```
 `OP_NULL` 是纯压栈指令 ✓，不可能是 bailout 原因 ✗ ⇒ 一看就是**诊断在骗人** ✗。
@@ -6881,7 +6881,7 @@ bailout 发生在**被内联函数**的字节码里（另一个 `chunk` ✓）�
 
 **怎么发现的**（PvZ 的观测驱动 ✓）：60 帧带 `LENO_JIT_DEBUG=1` 跑一遍，callout 日志 72841 行里
 **只有 16 条失败**，且全是这一条 ✗：
-```
+```text
 x13 [JIT-CALLOUT-FAIL] native 实参落在歧义区 ⇒ 交解释器（§8.106）
 x3  [JIT-CALLOUT-FAIL] native 直调实参落在歧义区 ⇒ 交解释器（§8.106）
 ```
@@ -7224,7 +7224,7 @@ assert **311/0** ✓。
 
 **症状**（用户 bug3 末尾那条"`& 0xffffffff` 掩码语义也可能有 32 位带符号中间值的问题"✓，实测确认 ✓）
 
-```
+```text
 (0x80000000 * 4294967296) & 0xffffffffffffffff   ⇒ -9223372036854775808  ✗（应 +2^63 = 9223372036854775808 ✓）
 -1 & 0xffffffffffffffff                          ⇒ 4294967295            ✗（应 +2^64-1 = 18446744073709551615 ✓）
 -1 | 0xffffffffffffffff                          ⇒ -79228162495817593519834398721 ✗（应 -1 ✓）
@@ -7286,7 +7286,7 @@ JIT 与 `LENO_NO_JIT` **逐字一致** ✓；用户那份 `bug4_control_masked.l
 **确定性最小复现**（新件 `_jit_bugs/diag_add64_many.leno` ✓）：同一个
 `add64(0x472a31970310840c, 0x0400200000000008)` 连续调用 100 次：
 
-```
+```text
 i = 0..48   → 4b2a519703108414  ✓
 i = 49..99  → 000001b5ea3cec80  ✗（裸堆指针；且**恒定**⇒同一对象地址）
 ```
@@ -7711,7 +7711,7 @@ POSIX(sh) 写法不同 ⇒ 用 `_os()` 分支 ✓。
 
 **取证**（`LENO_JIT_DEBUG=1` + **真实窗口** + 用户拖鼠标；日志 4.2 MB / 13982 行）：
 
-```
+```text
 [FIELD-FAIL] get_field: obj 不是 struct（bits=0xfffc0276cd5959a0, type=17）    × 291
 [JIT-CALLOUT] call_value 委派 VM 重入: is_obj=1 obj_type=10 arg_count=1       × 291
 ```
@@ -7781,7 +7781,7 @@ POSIX(sh) 写法不同 ⇒ 用 `_os()` 分支 ✓。
 
 正确的字节序必须是：
 
-```
+```text
 [jne 通用路径][快路径体][jmp .next][通用路径][.next]
 ```
 
@@ -7958,7 +7958,7 @@ LuaJIT 的 snapshot + side exit（旁路**回到主循环** ✓ 不是作废 ✓
 
 ### 回归测试
 
-```
+```text
 Results: 270 passed, 0 failed (total 270)   // JIT 与 LENO_NO_JIT=1 两种模式均通过
 ```
 
@@ -9134,7 +9134,7 @@ JIT 机器码返回非 0（bailout / `jit_callout_failed`）时，把控制权�
 `BAILOUT` 共 **5560** 条 ✓，`site=33` **4813** 条（正数 ⇒ 溢出/截断类命中 ✓）、`site=36` 374、`site=291` 341、`site=137` 31 ✓。
 第一次 `[GC-SAFEPOINT] i=8` 出现在第 **7764** 行 ✓，它**之前紧邻**的事件是：
 
-```
+```text
 [JIT-VS] RETURN 'aes_decrypt_block' bc=705 / bc=707 vstack=0/1 tos_live=1 type=0
 [JIT-DEBUG] func compiled: 'aes_decrypt_block' func=… slot=0 locals=20 bytes=708   ← 恰在此刻被函数级编译
 [JIT-DEBUG] EXEC call #1427 … fn=… locals=…      ← 随后连续进入机器码（#1427~#1431 …）

@@ -1273,7 +1273,7 @@ func process(any obj) {
 
 ### 9.2 大型项目组织
 
-```
+```text
 project/
 ├── main.leno           # 入口文件
 ├── core/               # 核心模块

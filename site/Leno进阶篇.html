@@ -1,0 +1,4052 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Leno 进阶篇 · Leno</title>
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<script charset="utf-8" src="assets/doc-titles.js" defer></script>
+<script charset="utf-8" src="assets/app.js" defer></script>
+</head><body data-doc="Leno进阶篇.html">
+<header class="topbar">
+  <button id="btn-menu" class="menu-btn" title="打开全站目录" aria-label="打开全站目录">☰</button>
+  <a class="brand" href="index.html">Leno</a>
+  <div class="searchbox">
+    <input id="q" type="search" placeholder="搜索全部文档（/ 聚焦）…" autocomplete="off" spellcheck="false">
+    <div id="results" class="results"></div>
+  </div>
+  <span class="tools">
+  <button id="btn-theme" title="切换深浅主题">◐</button>
+  <button id="btn-wide" title="切换阅读宽度">⇔</button>
+  <button id="btn-fs-down" title="缩小字号">A−</button>
+  <button id="btn-fs-up" title="放大字号">A+</button>
+</span>
+  <span class="crumb"><a href="index.html">首页</a><span class="sep">/</span><a href="index.html">01 入门 · 先读这些</a><span class="sep">/</span><span class="here">Leno 进阶篇</span></span>
+</header>
+
+<div class="layout">
+  <nav class="nav" id="nav" aria-label="全站文档目录"><div class="side-title">全站目录</div><details open><summary>01 入门 · 先读这些 <span style="color:var(--muted);font-weight:400">14</span></summary><div class="nv-group"><a href="Leno零基础入门.html">Leno零基础入门</a><a href="安装与第一个项目.html">安装与第一个项目</a><a href="常见任务cookbook.html">常见任务cookbook</a><a href="示例程序导览.html">示例程序导览</a><a href="Leno入门篇.html">Leno入门篇</a><a href="Leno进阶篇.html" class="active" aria-current="page">Leno进阶篇</a><a href="Leno参考篇.html">Leno参考篇</a><a href="Leno入门教程.html">Leno入门教程</a><a href="FAQ.html">常见问题</a><a href="idioms.html">惯用写法速查</a><a href="语言陷阱速查.html">语言陷阱速查</a><a href="Leno_规范草稿.html">Leno_规范草稿</a><a href="区间口径约定.html">区间口径约定</a><a href="Leno语法对照_Python_JS_Go.html">Leno 对照 Python / JS / Go</a></div></details><details><summary>02 模块 API 参考 <span style="color:var(--muted);font-weight:400">21</span></summary><div class="nv-group"><a href="module_arrays.html">arrays 模块 API</a><a href="module_asyncs.html">asyncs 模块 API</a><a href="module_bytes.html">bytes 模块 API</a><a href="module_cstructs.html">cstructs 模块 API</a><a href="module_dicts.html">dicts 模块 API</a><a href="module_dirs.html">dirs 模块 API</a><a href="module_ffi_api.html">ffi 模块 API</a><a href="module_files.html">files 模块 API</a><a href="module_io.html">io 模块 API</a><a href="module_jsons.html">jsons 模块 API</a><a href="module_maths.html">maths 模块 API</a><a href="module_rands.html">rands 模块 API</a><a href="module_reflect.html">reflect 模块 API</a><a href="module_regexs.html">regexs 模块 API</a><a href="module_sockets.html">sockets 模块 API</a><a href="module_strings.html">strings 模块 API</a><a href="module_sys.html">sys 模块 API</a><a href="module_threads_api.html">threads 模块 API</a><a href="module_times.html">times 模块 API</a><a href="module_types.html">types 模块 API</a><a href="module_web.html">web 模块 API</a></div></details><details><summary>03 使用指南 <span style="color:var(--muted);font-weight:400">10</span></summary><div class="nv-group"><a href="FFI使用指南.html">FFI使用指南</a><a href="frozen使用指南.html">frozen使用指南</a><a href="import使用指南.html">import 使用指南</a><a href="threads使用指南.html">threads使用指南</a><a href="包管理与安装使用指南.html">包管理与安装使用指南</a><a href="单文件打包使用指南.html">单文件打包使用指南</a><a href="并发选择指引.html">并发选择指引</a><a href="布局配方.html">布局配方</a><a href="Leno跨模块clib开发经验.html">Leno跨模块clib开发经验</a><a href="加密算法示例指南.html">加密算法示例指南</a></div></details><details><summary>04 语言设计与实现 <span style="color:var(--muted);font-weight:400">12</span></summary><div class="nv-group"><a href="F2_非可空与可空类型设计.html">非可空与可空类型设计（F2）</a><a href="类型收窄与绑定语法改进.html">类型收窄与绑定语法改进</a><a href="解构语法实现文档.html">解构语法实现文档</a><a href="enum载荷_设计草案.html">enum 载荷（已实现）</a><a href="注解系统与optkeys设计草案.html">注解系统与 @optkeys（已实现）</a><a href="struct 里const可行性.html">struct 中 const 的可行性</a><a href="struct_extend_设计草案.html">struct 继承设计草案</a><a href="cstruct_packed_align_设计文档.html">C 结构体对齐与 packed 设计</a><a href="错误与空值契约.html">错误与空值契约</a><a href="单一事实来源与重复实现收敛.html">单一事实来源与重复实现收敛</a><a href="寄存式与栈式的差异清单.html">寄存式与栈式的差异清单</a><a href="错误堆栈追踪改进方案.html">错误堆栈追踪改进方案</a></div></details><details><summary>05 GUI · 平台 <span style="color:var(--muted);font-weight:400">15</span></summary><div class="nv-group"><a href="LenoSDL3_Card卡片控件设计文档.html">LenoSDL3_Card卡片控件设计文档</a><a href="archive/LenoSDL3_Table方法表断裂编译器bug排查记录.html">LenoSDL3_Table方法表断裂编译器bug排查记录</a><a href="LenoSDL3_三个疑难排查复盘.html">LenoSDL3_三个疑难排查复盘</a><a href="扩展模块/LenoSDL3_常用API与易踩坑速查.html">LenoSDL3_常用API与易踩坑速查</a><a href="archive/LenoSDL3_打包后窗口句柄下发静默失效排查记录.html">LenoSDL3_打包后窗口句柄下发静默失效排查记录</a><a href="扩展模块/LenoSDL3_控件优化清单.html">LenoSDL3_控件优化清单</a><a href="LenoSDL3_控件实战教程.html">LenoSDL3_控件实战教程</a><a href="LenoSDL3_窗口与控件参考.html">LenoSDL3_窗口与控件参考</a><a href="archive/LenoSDL3_裁剪过多导致闪烁排查记录.html">LenoSDL3_裁剪过多导致闪烁排查记录</a><a href="LenoSDL3像素直写渲染优化.html">LenoSDL3像素直写渲染优化</a><a href="Android正经App路线.html">Android正经App路线</a><a href="archive/Android能力实测_2026-11-18.html">Android能力实测_2026-11-18</a><a href="LenoWeb能力缺口与修复路线.html">LenoWeb能力缺口与修复路线</a><a href="扩展模块/LenoWeb.html">Web · HTTP/HTML/爬虫</a><a href="archive/LenoNet_崩溃问题排查记录.html">LenoNet_崩溃问题排查记录</a></div></details><details><summary>06 案例 · 真实项目 <span style="color:var(--muted);font-weight:400">9</span></summary><div class="nv-group"><a href="案例/Aria.html">Aria</a><a href="案例/AriaDeployd.html">AriaDeployd</a><a href="案例/LenoCleaner.html">LenoCleaner</a><a href="案例/LenoDumate.html">LenoDumate</a><a href="案例/LenoGame.html">LenoGame</a><a href="案例/LenoMusic.html">LenoMusic</a><a href="案例/LenoTrae.html">LenoTrae</a><a href="案例/LenoWorkBuddy.html">LenoWorkBuddy</a><a href="案例/_总览.html">扩展模块总览</a></div></details><details><summary>07 开发台账 <span style="color:var(--muted);font-weight:400">7</span></summary><div class="nv-group"><a href="待办与路线图.html">待办与路线图</a><a href="待修_2026-11-17_实测发现.html">待修_2026-11-17_实测发现</a><a href="待修_编译与语义问题.html">待修_编译与语义问题</a><a href="类型可见性与use逃生阀修复追踪.html">类型可见性与use逃生阀修复追踪</a><a href="线程并发能力修复追踪.html">线程并发能力修复追踪</a><a href="Leno语言改进建议.html">Leno语言改进建议</a><a href="语言摩擦与隐式契约清单.html">语言摩擦与隐式契约清单</a></div></details><details><summary>08 扩展模块（独立包） <span style="color:var(--muted);font-weight:400">27</span></summary><div class="nv-group"><a href="扩展模块/LenoCLI.html">CLI · 命令行解析</a><a href="扩展模块/LenoCSV.html">CSV · 表格读写</a><a href="扩展模块/LenoCompress.html">Compress · 压缩</a><a href="扩展模块/LenoConfig.html">Config · 配置读取</a><a href="扩展模块/LenoContainers.html">Containers · 栈/队列/LRU</a><a href="扩展模块/LenoCrypto.html">Crypto · 加密</a><a href="扩展模块/LenoFS.html">FS · 文件系统/目录监控</a><a href="扩展模块/LenoGlob.html">Glob · 通配匹配</a><a href="扩展模块/LenoHTTP.html">HTTP · 服务端</a><a href="扩展模块/LenoImage.html">LenoImage</a><a href="扩展模块/LenoMarkdown.html">LenoMarkdown</a><a href="扩展模块/LenoMusic.html">LenoMusic</a><a href="扩展模块/LenoTemplate.html">LenoTemplate</a><a href="扩展模块/LenoValidate.html">LenoValidate</a><a href="扩展模块/LenoLog.html">Log · 日志</a><a href="扩展模块/LenoMIME.html">MIME · 文件类型识别</a><a href="扩展模块/LenoQR.html">QR · 二维码</a><a href="扩展模块/LenoResult.html">Result · 错误与空值</a><a href="扩展模块/LenoSDL3.html">SDL3 · GUI 渲染</a><a href="扩展模块/LenoStats.html">Stats · 统计</a><a href="扩展模块/LenoSys.html">Sys · 系统/磁盘/进程</a><a href="扩展模块/LenoTUI.html">TUI · 终端输出</a><a href="扩展模块/LenoUUID.html">UUID · 唯一 ID</a><a href="扩展模块/LenoXLSX.html">XLSX · Excel</a><a href="扩展模块/LenoZip.html">Zip · 归档</a><a href="扩展模块/LenoSqlite.html">sqlite3 · 数据库</a><a href="扩展模块/_总览.html">扩展模块总览</a></div></details><details><summary>09 性能 · 排查 · 历史 <span style="color:var(--muted);font-weight:400">32</span></summary><div class="nv-group"><a href="archive/FFI优化方案.html">FFI优化方案</a><a href="archive/GC与分配优化.html">GC与分配优化</a><a href="archive/JIT安全点与去优化_参考实现调研.html">JIT安全点与去优化_参考实现调研</a><a href="archive/JIT实现与调试记录.html">JIT实现与调试记录</a><a href="archive/JIT模块调用优化与bailout排查记录.html">JIT模块调用优化与bailout排查记录</a><a href="archive/JIT闭包与upvalue设计_R5.html">JIT闭包与upvalue设计_R5</a><a href="LENB-format-reverse-notes.html">LENB 格式逆向笔记</a><a href="archive/leno对比.html">Leno vs Python（早期对比 · 已归档）</a><a href="archive/Leno报错提示改进计划.html">Leno报错提示改进计划</a><a href="archive/Leno真实项目可用性评估_2026-11-08.html">Leno真实项目可用性评估_2026-11-08</a><a href="archive/VM字节码校验与崩溃防护设计方案.html">VM字节码校验与崩溃防护设计方案</a><a href="VM自证与语言债_路线_2026-11.html">VM自证与语言债_路线_2026-11</a><a href="async_await入门指南.html">async / await 入门指南</a><a href="archive/代码生成性能排查记录.html">代码生成性能排查记录</a><a href="archive/优化方案_内存态序列化运行.html">优化方案_内存态序列化运行</a><a href="archive/内联器崩溃排查记录.html">内联器崩溃排查记录</a><a href="archive/函数调用性能优化_调用帧与多返回值解构.html">函数调用性能优化_调用帧与多返回值解构</a><a href="archive/多线程struct与模块全局变量问题记录.html">多线程struct与模块全局变量问题记录</a><a href="大对象零拷贝共享设计.html">大对象零拷贝共享设计</a><a href="archive/字节码优化分析.html">字节码优化分析</a><a href="archive/字节码融合指令优化_光线追踪对象版.html">字节码融合指令优化_光线追踪对象版</a><a href="archive/密集数据与FFI能力评估_2026-11-11.html">密集数据与FFI能力评估_2026-11-11</a><a href="archive/性能_分支与枚举.html">性能_分支与枚举</a><a href="archive/性能优化记录.html">性能优化记录</a><a href="archive/性能测试总结_Leno_vs_Python.html">性能测试总结_Leno_vs_Python</a><a href="archive/易用性痛点（TraeSign 移植实录）.html">易用性痛点（TraeSign 移植实录）</a><a href="archive/枚举求值与模块符号表问题.html">枚举求值与模块符号表问题</a><a href="archive/移植音乐下载器实录与待办.html">移植音乐下载器实录与待办</a><a href="窥孔优化复盘.html">窥孔优化复盘</a><a href="编译器崩溃排查手册.html">编译器崩溃排查手册</a><a href="语法改进建议_2026-11-02.html">语法改进建议_2026-11-02</a><a href="archive/语言与框架问题_Aria实战_2026-10-31.html">语言与框架问题_Aria实战_2026-10-31</a></div></details></nav>
+  <main class="content" id="top"><div class="learnbar"><span class="lb-k">学习路径</span><a href="Leno零基础入门.html">① 小白入门 零基础学 Leno</a><a href="安装与第一个项目.html">② 安装上手 装好并跑起来</a><a href="常见任务cookbook.html">③ 任务配方 抄一段就用</a><span class="lb-k">· 全文搜索按 <kbd>/</kbd></span></div><div class="posthead"><div class="ph-meta"><span class="ph-cat">01 入门 · 先读这些</span><span><i>≈ 91</i> 分钟读完</span><span><i>82708</i> 字符原文</span></div><h1>Leno 进阶篇</h1><p class="ph-lead">《Leno 语言入门》共三篇： 入门篇 → 进阶篇 → 参考篇 。</p></div><h1 id="leno-进阶篇">Leno 进阶篇</h1>
+<blockquote>
+<p>《Leno 语言入门》共三篇：<strong>入门篇</strong> → <strong>进阶篇</strong> → <strong>参考篇</strong>。
+本篇：语言特性：struct / face / enum、注解、解构声明、异常与 defer。三篇可单独阅读，本篇不依赖其它篇。</p>
+</blockquote>
+<p>← 上一篇：<a href="Leno入门篇.html">入门篇</a> · 下一篇：<a href="Leno参考篇.html">参考篇</a> →</p>
+<p><strong>本篇目录</strong></p>
+<ul>
+<li><a href="#注解">注解（@）</a></li>
+<li><a href="#结构体-struct">结构体（Struct）</a></li>
+<li><a href="#face-接口">face（接口）</a></li>
+<li><a href="#枚举-enum">枚举（Enum）</a></li>
+<li><a href="#解构声明">解构声明</a></li>
+<li><a href="#异常处理-try-catch-finally">异常处理（try-catch-finally）</a></li>
+<li><a href="#defer-延迟执行">defer（延迟执行）</a></li>
+</ul>
+<hr>
+<h2 id="注解">注解（@）</h2>
+<p>注解是<strong>编译期元数据</strong>：写在声明前面，告诉编译器“关于这个声明的一些信息”。
+它<strong>不产生任何字节码</strong>，运行时完全看不见。</p>
+<h3 id="语法">语法</h3>
+<pre><code class="language-leno">@名字                              // 无参
+@名字(&quot;字符串&quot;)                     // 一个字符串
+@名字(42)                           // 数字
+@名字(true)                         // 布尔
+@名字([&quot;a&quot;, &quot;b&quot;, &quot;c&quot;])              // 字符串数组（最常用）
+</code></pre>
+<ul>
+<li>只对<strong>紧随其后的那一个声明</strong>生效（写在 <code>export</code> 前面也认，会穿透到里面的 <code>func</code>/<code>struct</code>）</li>
+<li>参数<strong>只能是字面量</strong>：字符串 / 数字 / <code>true</code> / <code>false</code> / 字符串数组。
+  不能写表达式、不能引用变量 —— 注解是“编译期数据”，一旦允许求值就要设计
+  “求值失败怎么办、按什么顺序求”，不值得</li>
+<li>可以叠加（语法上允许写多条注解；<strong>目前只有 <code>@optkeys</code></strong>，所以暂时用不到叠加）：</li>
+</ul>
+<pre><code class="language-text">// 【签名示意】`{ ... }` 表示&quot;实现略&quot;，整块不能直接跑；
+// 这一节要看的是 @optkeys 对**字典键**的校验。
+@optkeys([&quot;w&quot;, &quot;h&quot;])
+export func createHBox(Dict opts): HBox { ... }
+</code></pre>
+<blockquote>
+<p>⚠ <code>@deprecated</code> 这类注解<strong>尚未实现</strong>（parser 会报「不认识的注解」）——
+想标废弃请在函数注释里写明，不要把 <code>@deprecated</code> 写进代码（会编译失败）。</p>
+</blockquote>
+<blockquote>
+<p>相邻的两个函数<strong>互不影响</strong>：<code>@optkeys</code> 只属于它下面那一个声明，
+后面没写注解的函数照旧不检查。</p>
+</blockquote>
+<h3 id="目前唯一的注解-optkeys">目前唯一的注解：<code>@optkeys</code></h3>
+<p><strong>它解决什么问题</strong>：LenoSDL3 的控件都用 <code>Dict</code> 传选项，键名写错（<code>tip</code> 打成 <code>tilp</code>、
+<code>pad_x</code> 打成 <code>pad_xx</code>）以前是<strong>运行时静默丢弃</strong> —— 界面少个提示、看着一切正常，只能靠肉眼比对。</p>
+<p><code>@optkeys</code> 把“这个构造函数认哪些键”告诉编译器 ⇒ <strong>编译期</strong>就报出来：</p>
+<pre><code class="language-text">// 【签名示意】`{ ... }` 表示&quot;实现略&quot;，整块不能直接跑；
+// 这一节要看的是 @optkeys 对**字典键**的校验。
+@optkeys([&quot;x&quot;, &quot;y&quot;, &quot;w&quot;, &quot;h&quot;, &quot;pad_x&quot;, &quot;spacing&quot;, &quot;bg_color&quot;])
+export func createBox(Dict opts): HBox { ... }
+
+main() {
+    var b = createBox({w: 100, pad_xx: 4})
+    //                       ^^^^^^
+    //  编译期：[警告] createBox 的 opts 不认识键 'pad_xx'
+    //          提示: 你是不是想要 'pad_x'？
+}
+</code></pre>
+<p><strong>框架里已经全部写好了</strong>，你直接写代码就能享受到：</p>
+<pre><code class="language-leno">var btn = SDL3.createButton({text: &quot;确定&quot;, tilp: &quot;提示&quot;})
+//   [警告] createButton 的 opts 不认识键 'tilp'
+//          提示: 你是不是想要 'tip'？
+//          提示: 接受的键见 …\LenoSDL3\lib\SDL3.leno 里该函数的 @optkeys
+</code></pre>
+<p>LenoSDL3 的 <strong>48 个</strong> <code>createXxx</code> 都带注解，跨模块调用同样生效。</p>
+<h3 id="三条规则-都是为了不误伤">三条规则（都是为了不误伤）</h3>
+<table>
+<thead>
+<tr>
+<th>规则</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>只查字面量</strong></td>
+<td><code>createBox({w: 1})</code> 会查；<code>createBox(opts)</code>（传变量）<strong>一律放行</strong> —— 静态不可知，宁漏勿误报</td>
+</tr>
+<tr>
+<td><strong><code>@optkeys("*")</code> = 不查</strong></td>
+<td>某个构造函数确实接受任意键时这么写</td>
+</tr>
+<tr>
+<td><strong>只警告，不中断编译</strong></td>
+<td>不会让编译失败，<code>--check</code> 仍算通过</td>
+</tr>
+</tbody>
+</table>
+<h3 id="键值类型检查-optkeys-visible-bool">键值类型检查：<code>@optkeys(["visible:bool"])</code></h3>
+<p>键名写错只是“选项不生效”；<strong>值类型写错是逻辑静默走反</strong>。最典型的坑是多写一对引号：</p>
+<pre><code class="language-leno">createLabel({text: &quot;你好&quot;, visible: &quot;false&quot;})
+</code></pre>
+<p><code>"false"</code> 是非空字符串，在真假判定里是<strong>真</strong> ⇒ 界面行为反了，而编译不报、运行也不报
+（<code>?? false</code> 只做空值兜底，不会把字符串转成 bool）。</p>
+<p>键名后面加 <code>:类型</code> 就能在编译期拦住：</p>
+<pre><code class="language-text">// 【签名示意】`{ ... }` 表示&quot;实现略&quot;，整块不能直接跑；
+// 这一节要看的是 @optkeys 对**字典键**的校验。
+@optkeys([&quot;visible:bool&quot;, &quot;w:num&quot;, &quot;tip:string&quot;, &quot;headers:Array&quot;, &quot;align&quot;])
+func createBox(Dict opts): HBox { ... }
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>类型词</th>
+<th>接受的实参</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>int</code></td>
+<td>整数</td>
+</tr>
+<tr>
+<td><code>float</code></td>
+<td>浮点<strong>和整数</strong>（int→float 是本语言允许的隐式转换）</td>
+</tr>
+<tr>
+<td><code>num</code></td>
+<td><strong>数字</strong>：int / float 都收（<code>x / y / w / h</code> 这类尺寸键用它最贴切）</td>
+</tr>
+<tr>
+<td><code>bool</code></td>
+<td><code>true</code> / <code>false</code></td>
+</tr>
+<tr>
+<td><code>string</code></td>
+<td>字符串</td>
+</tr>
+<tr>
+<td><code>Array</code></td>
+<td>数组（<code>Array[int]</code> / <code>Array[Array[int]]</code> 只认外层，元素类型暂不检查）</td>
+</tr>
+<tr>
+<td>不写</td>
+<td>不查（默认，占绝大多数）</td>
+</tr>
+</tbody>
+</table>
+<p>口径与键名检查一致，都是为了不误伤：</p>
+<ul>
+<li>只查<strong>字面量和已知类型的变量</strong>；函数调用结果、<code>null</code> 一律放行</li>
+<li>只<strong>警告</strong>，不中断编译</li>
+<li>类型词拼错（写成 <code>bolean</code>）⇒ 退化成“不查”，不报错</li>
+<li>报错文案显示你写的<strong>原词</strong>（写 <code>num</code> 就报“期望 num”）</li>
+</ul>
+<blockquote>
+<p>LenoSDL3 的 48 个 <code>createXxx</code> 已标注 637 处（<code>num 238 / bool 157 / float 104 / string 82 / int 38 / Array 18</code>），
+你在应用里写错类型，编译期就会看到警告。</p>
+</blockquote>
+<h3 id="给自己的函数加注解">给自己的函数加注解</h3>
+<pre><code class="language-text">// 【签名示意】`{ ... }` 表示&quot;实现略&quot;，整块不能直接跑；
+// 这一节要看的是 @optkeys 对**字典键**的校验。
+// 你的框架/工具函数也可以声明白名单
+@optkeys([&quot;title&quot;, &quot;width&quot;, &quot;color&quot;])
+export func makeCard(Dict opts): Card { ... }
+</code></pre>
+<blockquote>
+<p>⚠ 键表要<strong>覆盖实现里真正会读的每一个键</strong>。少写一个，调用方传那个键时就会误报；
+多写一个只是“合法但不检查”，无害 —— 所以<strong>宁可多、不可少</strong>。</p>
+</blockquote>
+<h3 id="不认识的注解会报错">不认识的注解会报错</h3>
+<pre><code class="language-leno">@optkey([&quot;w&quot;])        // 拼错了
+// 编译期：[语法错误] 不认识的注解 '@optkey'
+//          提示: 你是不是想要 '@optkeys'？
+</code></pre>
+<p>这条很重要：注解拼错等于没写，而且代码看着完全正常，比任何错误都难发现。</p>
+<hr>
+<h2 id="结构体-struct">结构体（Struct）</h2>
+<p>Leno 的 struct 不仅是数据结构，还支持面向对象编程：字段、方法、类型守卫等。</p>
+<p><strong>快速入门：</strong></p>
+<pre><code class="language-leno">// 定义一个 struct
+struct Point {
+    int x = 0
+    int y = 0
+}
+
+// 创建实例
+main() {
+    var p = new Point()    // 创建 Point 实例
+    p.x = 10            // 访问字段
+    p.y = 20
+    print(p)            // 输出: Point{x=10, y=20}
+}
+</code></pre>
+<h3 id="定义结构体">定义结构体</h3>
+<pre><code class="language-leno">struct Point {
+    int x
+    int y
+}
+
+// 带默认值
+struct Rectangle {
+    int x = 0
+    int y = 0
+    int width
+    int height
+}
+</code></pre>
+<blockquote>
+<p><strong>⚠️ 同一行写多个字段时必须用 <code>;</code> 分隔（2026-11-15 起编译期报错）</strong></p>
+<p>换行就是分隔；<strong>同一行只写空格不算分隔</strong>。方法、<code>const</code> 关联常量与字段之间同理。</p>
+</blockquote>
+<pre><code class="language-leno">struct P { int x; int y }      // ✓
+struct P { int x int y }       // ✗ 同一行的 struct 成员之间必须用 ';'（或者换行）
+</code></pre>
+<p><strong>💡 方法里自引用写 <code>self</code>（不是 <code>this</code>）</strong></p>
+<pre><code class="language-leno">struct Box {
+int v = 0
+func bump(): void { self.v = self.v + 1 }   // ✓ self
+func me(): Box { return self }              // ✓ 返回的就是该对象本身（引用语义）
+}
+</code></pre>
+<p><code>this</code> 是 C++ / Java / C# 的习惯 ✗ —— Leno 里<strong>没有这个关键字</strong>，写它会报
+「未定义的变量: this」（现在会<strong>顺带提示</strong>改 <code>self</code> ✓）。</p>
+<p><strong>💡 建议：使用有意义的默认值</strong></p>
+<pre><code class="language-text">// 【反例】本块里的 ❌ 行是**故意写错**的，用来演示编译器怎么报错；
+// 整块编译不过正是本节要讲的内容。
+// ✅ 好的设计：合理的默认值
+struct ServerConfig {
+string host = &quot;localhost&quot;
+int port = 8080
+int timeout = 30
+bool enableLog = true
+}
+
+// ❌ 不推荐：所有字段都是 0/空值
+struct ServerConfig {
+string host = &quot;&quot;
+int port = 0
+int timeout = 0
+bool enableLog = false
+}
+</code></pre>
+<h3 id="创建结构体实例">创建结构体实例</h3>
+<pre><code class="language-leno">// 命名参数创建（推荐）
+var p1 = new Point(x = 10, y = 20)
+var rect = new Rectangle(x = 0, y = 0, width = 100, height = 50)
+
+// 空参数创建（字段使用默认值）
+var p2 = new Point()        // x = null, y = null
+var rect2 = new Rectangle() // x = 0, y = 0, width = null, height = null
+</code></pre>
+<blockquote>
+<p><strong>⚠️ 注意：struct 创建必须使用</strong> <strong><code>new</code></strong> <strong>关键字和命名参数形式</strong></p>
+</blockquote>
+<pre><code class="language-text">// 【反例】本块里的 ❌ 行是**故意写错**的，用来演示编译器怎么报错；
+// 整块编译不过正是本节要讲的内容。
+var p = new Point(10, 20)      // ❌ 错误：必须使用 new Point(x = 10, y = 20)
+var p = new Point(x = 10, y = 20)  // ✅ 正确
+</code></pre>
+<h3 id="访问和修改字段">访问和修改字段</h3>
+<pre><code class="language-leno">var p = new Point(x = 10, y = 20)
+
+// 使用点号访问（推荐，O(1) 直接索引）
+print(p.x)      // 10
+print(p.y)      // 20
+
+// 修改字段
+p.x = 100
+p.y = 200
+print(p.x)      // 100
+
+// 使用索引访问（等价于点号，但较慢，O(n) 字符串查找）
+var x2 = p[&quot;x&quot;]
+var y2 = p[&quot;y&quot;]
+</code></pre>
+<blockquote>
+<p><strong>💡 性能提示</strong>：优先使用 <code>obj.field</code> 而不是 <code>obj["field"]</code>。点号访问在编译期确定字段索引，运行时直接定位；索引访问需要运行时字符串查找。</p>
+</blockquote>
+<h3 id="null-默认值与编译时警告">null 默认值与编译时警告</h3>
+<p><strong>⚠️ 重要：默认值为 null 的字段，访问其成员会有编译时警告</strong></p>
+<pre><code class="language-text">// 【演示错误】对不支持索引的对象取下标会报错，这里正是演示它。
+struct Container {
+    Dict? data = null      // 默认 null
+    Array? items = null    // 默认 null
+}
+
+struct Outer {
+    Container? inner = null
+}
+
+main() {
+    var c = new Container()
+
+    // ✅ 获取 null 本身 - 不警告
+    var d = c.data
+
+    // ⚠️ 访问 null 字段的成员 - 编译时警告（不阻断编译）
+    var v = c.data[&quot;key&quot;]     // [空值链式访问] 字段 'c.data' 默认值为 null...
+    var item = c.items[0]     // [空值链式访问] 字段 'c.items' 默认值为 null...
+
+    // ⚠️ 链式访问 null 字段
+    var o = new Outer()
+    var x = o.inner.data      // [空值链式访问] 字段 'o.inner' 默认值为 null...
+}
+</code></pre>
+<blockquote>
+<p><strong>注意</strong>：从 2026-07-12 起，null 字段链式访问从<strong>编译错误</strong>改为<strong>编译警告</strong>。编译会通过，但运行时如果字段确实为 null 则会报错。建议先检查非 null 再访问。</p>
+</blockquote>
+<p><strong>在方法中访问 null 字段</strong>：</p>
+<pre><code class="language-text">// 【反例】本块里的 ❌ 行是**故意写错**的，用来演示编译器怎么报错；
+// 整块编译不过正是本节要讲的内容。
+struct LinkedList {
+    Node head = null
+
+    func getFirst():int {
+        // ❌ 编译时警告：访问可能为 null 的字段
+        return head.value
+    }
+
+    func safeGetFirst():int {
+        // ✅ 先检查再访问
+        if (head != null) {
+            return head.value
+        }
+        return 0
+    }
+}
+</code></pre>
+<hr>
+<h3 id="可空类型-type-推荐方案">可空类型 <code>Type?</code>（推荐方案）</h3>
+<p><strong><code>Type?</code></strong> 是可空类型语法——在类型名后加 <code>?</code>，表示该字段/变量<strong>可以为 null</strong>。这是解决上面 null 默认值问题的<strong>推荐方案</strong>。</p>
+<h4 id="基本用法">基本用法</h4>
+<pre><code class="language-leno">struct Font {
+    int size = 15
+    string path = &quot;&quot;
+}
+
+struct Widget {
+    Font? _font           // 可空 Font，默认为 null（不递归分配）
+    string name = &quot;&quot;      // 非 nullable，有默认值
+    int x = 0             // 非 nullable int
+}
+
+main() {
+    var w = new Widget()
+    print(w._font == null)    // true —— 可空字段默认 null
+    print(w.name)             // &quot;&quot; —— 非 nullable 字段正常
+
+    w._font = new Font(size=20)  // 赋值后不为 null
+    print(w._font != null)       // true
+}
+</code></pre>
+<h4 id="type-vs-非-nullable-struct-的区别"><code>Type?</code> vs 非 nullable struct 的区别</h4>
+<table>
+<thead>
+<tr>
+<th>声明方式</th>
+<th>默认值</th>
+<th><code>== null</code></th>
+<th>编译警告</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Font _font</code></td>
+<td>递归分配 Font 实例</td>
+<td>永远为 false ⚠️</td>
+<td>struct == null 会警告</td>
+</tr>
+<tr>
+<td><code>Font? _font</code></td>
+<td>null</td>
+<td>null 时为 true ✅</td>
+<td>无警告</td>
+</tr>
+<tr>
+<td><code>Font _font = null</code></td>
+<td>null</td>
+<td>null 时为 true</td>
+<td>无警告</td>
+</tr>
+</tbody>
+</table>
+<h4 id="用-is-进行类型窄化">用 <code>is</code> 进行类型窄化</h4>
+<p>可空类型访问成员前，用 <code>is</code> 检查并窄化类型：</p>
+<pre><code class="language-leno">struct Widget {
+    Font? _font
+
+    func get_font_size(): int {
+        if _font is Font {
+            return _font.size    // is 窄化后，_font 视为 Font 访问
+        }
+        return 0
+    }
+}
+</code></pre>
+<p><code>switch case is</code> 同样支持窄化：</p>
+<pre><code class="language-leno">switch _font {
+    case is Font {
+        print(_font.size)    // 窄化后安全访问
+    }
+}
+</code></pre>
+<h4 id="用-安全访问-推荐简化写法">用 <code>?.</code> 安全访问（推荐简化写法）</h4>
+<p>对于「null 就跳过」的场景，<code>?.</code> 比 <code>if is</code> 更简洁：</p>
+<pre><code class="language-leno">struct Widget {
+    Font? _font
+
+    // 旧写法：手动 null 检查
+    func old_set_size(int s) {
+        if _font != null { _font.set_size(s) }
+    }
+
+    // 新写法：?. 一行搞定
+    func new_set_size(int s) {
+        _font?.set_size(s)
+    }
+
+    // 安全字段访问返回可空类型
+    func get_size(): int {
+        int? s = _font?.size      // _font 为 null 时 s = null
+        if s != null { return s as int }
+        return 0
+    }
+
+    // 链式安全访问
+    func get_name_len(): int {
+        string? n = _font?.name       // _font 为 null 时 n = null
+        if n != null { return n.len() }
+        return 0
+    }
+}
+</code></pre>
+<blockquote>
+<p><strong>详见</strong>：<a href="#用-安全访问-推荐简化写法">安全访问运算符 <code>?.</code></a></p>
+</blockquote>
+<h4 id="各种类型的-type">各种类型的 <code>Type?</code></h4>
+<p><code>?</code> 可用于任何类型：</p>
+<pre><code class="language-leno">struct Example {
+    int? count           // 可空 int，默认 null
+    float? ratio         // 可空 float，默认 null
+    string? label        // 可空 string，默认 null
+    bool? flag           // 可空 bool，默认 null
+    Array[int]? items    // 可空数组，默认 null（不是空数组！）
+    Dict[string, int]? data  // 可空字典，默认 null（不是空字典！）
+    Point? origin        // 可空 struct，默认 null
+}
+</code></pre>
+<blockquote>
+<p><strong>注意</strong>：<code>Array[int]?</code> 默认为 <strong>null</strong>，而 <code>Array[int]</code> 默认为<strong>空数组</strong> <code>[]</code>。同样 <code>Dict[K,V]?</code> 默认为 <strong>null</strong>，<code>Dict[K,V]</code> 默认为<strong>空字典</strong> <code>{}</code>。</p>
+</blockquote>
+<h4 id="可空类型函数参数和返回值">可空类型函数参数和返回值</h4>
+<pre><code class="language-leno">// 可空参数
+func greet(string? name): string {
+    if name is string {
+        return name         // is 窄化后作为 string 返回
+    }
+    return &quot;world&quot;
+}
+
+// 可空返回类型
+func find_user(int id): User? {
+    if id &gt; 0 {
+        return new User(id=id)
+    }
+    return null            // 返回 null 合法
+}
+</code></pre>
+<h4 id="可空类型局部变量">可空类型局部变量</h4>
+<pre><code class="language-leno">func process() {
+    Point? p = null        // 声明可空局部变量
+    p = new Point(x=10)
+    if p is Point {
+        print(p.x)        // 窄化后安全访问
+    }
+    p = null              // 可重新赋 null
+}
+</code></pre>
+<h4 id="可空值类型与算术运算">可空值类型与算术运算</h4>
+<p>当可空值类型（<code>int?</code>、<code>float?</code>、<code>bool?</code>、<code>bigint?</code>）参与算术运算时，编译器按<strong>能否在编译期断定它一定是 null</strong> 分两档（2026-09-30 实测）：</p>
+<table>
+<thead>
+<tr>
+<th>情形</th>
+<th>表现</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>能断定</strong>（声明为 <code>null</code>、此后未赋值，<strong>且不在 <code>if a != null</code> 窄化分支内</strong>）</td>
+<td><strong>编译错误</strong> ✗（下例）</td>
+</tr>
+<tr>
+<td><strong>不能断定</strong>（如结构体字段还没赋过值）</td>
+<td>编译<strong>通过</strong>、<strong>运行时</strong>才报 <code>null 不能参与运算</code>（<strong>不再有</strong>"编译警告"这一档 ✓）</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-text">// 【反例】本块里的 ❌ 行是**故意写错**的，用来演示编译器怎么报错；
+// 整块编译不过正是本节要讲的内容。
+main() {
+    int? a = null
+    int b = a + 1         // ❌ 编译错误：'a' 声明为 null 且此后未赋值 ⇒「null 不能参与算术运算」
+    print(b)
+}
+</code></pre>
+<p><strong>正确的写法</strong>——先做 null 检查，在 <code>if</code> 分支内编译器会自动窄化类型：</p>
+<pre><code class="language-leno">main() {
+    int? a = null
+    if a != null {
+        int b = a + 1     // ✅ 窄化后 a 视为 int，安全运算
+        print(b)
+    }
+}
+</code></pre>
+<blockquote>
+<p>注：<code>if a != null</code> 分支内编译器会把 <code>a</code> 的<strong>空窄化</strong>考虑进去，不再判为"值确定为 null"
+⇒ 上面这段写法从 2026-09-30 起可正常编译（此前版本有一处误报，见 <code>docs/待办与路线图.md</code> 的
+<strong>T27</strong>，已修复）。</p>
+</blockquote>
+<blockquote>
+<p><strong>规则总结</strong>：
+- <code>null + 1</code>、<code>null - 1</code> 等 → <strong>编译错误</strong>（null 字面量直接参与运算）
+- <code>int? a = null; a + 1</code> → <strong>编译错误</strong>（编译期能断定 a 一定是 null ⇒ 2026-09-30 起不再是"警告"）
+- <code>if a != null { a + 1 }</code> → ✅ 安全（空窄化后 <code>a</code> 视为非空，可正常编译运算）
+- <code>string? s = null; s + "x"</code> → ✅ 安全（string 拼接天然处理 null）</p>
+</blockquote>
+<h4 id="类型兼容规则">类型兼容规则</h4>
+<pre><code class="language-text">// 【反例】本块里的 ❌ 行是**故意写错**的，用来演示编译器怎么报错；
+// 整块编译不过正是本节要讲的内容。
+Point normal = new Point(x=1)
+Point? opt = normal      // ✅ Type → Type? 兼容（非空赋给可空）
+
+Point? opt2 = null
+Point p2 = opt2          // ❌ Type? → Type 不兼容（可能为 null，不安全）
+</code></pre>
+<h4 id="非常量默认值限制">非常量默认值限制</h4>
+<pre><code class="language-text">// 【反例】本块里的 ❌ 行是**故意写错**的，用来演示编译器怎么报错；
+// 整块编译不过正是本节要讲的内容。
+struct Bad {
+    Point? pt = new Point(x=99)   // ❌ 编译错误：new 不是常量表达式
+}
+
+struct Good {
+    Point? pt                      // ✅ 默认 null，在构造器或方法中赋值
+}
+</code></pre>
+<blockquote>
+<p><code>Type?</code> 字段默认值仅支持<strong>常量表达式</strong>（数字、字符串、bool、null、数组字面量、字典字面量）。<code>new</code> 表达式需要在构造器或方法中初始化。</p>
+</blockquote>
+<hr>
+<p><strong>⚠️ 重要：值类型字段必须指定默认值</strong></p>
+<p>在 Leno 中，<code>float</code>、<code>int</code>、<code>bool</code> 等<strong>值类型</strong>字段如果不指定默认值，初始值是 <strong>null</strong> 而不是 0 或 false。这会导致算术运算产生<strong>编译警告</strong>或运行时错误：</p>
+<pre><code class="language-text">// 【反例】本块里的 ❌ 行是**故意写错**的，用来演示编译器怎么报错；
+// 整块编译不过正是本节要讲的内容。
+struct Counter {
+    float value           // ❌ 初始值是 null，不是 0.0
+    int count             // ❌ 初始值是 null，不是 0
+    bool active           // ❌ 初始值是 null，不是 false
+    // string name       // string 是引用类型，默认 null 合法
+}
+
+struct Counter {
+    float value = 0.0     // ✅ 显式指定默认值
+    int count = 0         // ✅ 显式指定默认值
+    bool active = false   // ✅ 显式指定默认值
+    string name = &quot;&quot;      // ✅ 显式指定默认值
+}
+</code></pre>
+<p><strong>常见陷阱</strong>：如果方法在 <code>set()</code> 初始化之前被调用，null 字段参与运算会产生警告或运行时错误：</p>
+<pre><code class="language-leno">struct Widget {
+    float x; float y      // 没有默认值 → null
+
+    func set(Dict opts) {
+        x = opts.get(&quot;x&quot;, 0.0)   // 默认值 0.0 → 推断返回 float
+        y = opts.get(&quot;y&quot;, 0.0)   // 无需 _float() 转换
+    }
+
+    func move(float dx, float dy) {
+        // ⚠️ 如果 move() 在 set() 之前调用，x 和 y 是 null
+        //（编译期**无法断定** ⇒ 编译通过，运行时才报错 —— 2026-09-30 实测，不再有编译警告这一档）
+        // 运行时报错：&quot;null 不能参与运算&quot;
+        x = x + dx
+        y = y + dy
+    }
+}
+</code></pre>
+<blockquote>
+<p><strong>建议</strong>：所有可能参与运算的<strong>值类型</strong>字段（<code>int</code>、<code>float</code>、<code>bool</code>、<code>bigint</code>），都应显式指定默认值，避免 null 导致的<strong>运行时错误</strong>（<code>null 不能参与运算</code>）。引用类型（<code>struct</code>、<code>string</code>、<code>Array</code>、<code>Dict</code> 等）默认就是 null，不需要写 <code>= null</code>。</p>
+</blockquote>
+<h3 id="结构体方法">结构体方法</h3>
+<p>在 struct 内部定义 func，实现面向对象编程：</p>
+<pre><code class="language-leno">struct Point {
+    int x
+    int y
+
+    // 打印坐标
+    func print_coord() {
+        print(&quot;Point(&quot; + x + &quot;, &quot; + y + &quot;)&quot;)
+    }
+
+    // 计算到原点的距离
+    func distance_to_origin():float {
+        return maths.sqrt(x * x + y * y)
+    }
+
+    // 计算到另一个点的距离
+    func distance_to(Point other):float {
+        int dx = other.x - x
+        int dy = other.y - y
+        return maths.sqrt(dx * dx + dy * dy)
+    }
+
+    // 移动点（修改字段）
+    func move(int dx, int dy) {
+        x = x + dx
+        y = y + dy
+    }
+}
+
+// 使用方法
+var p1 = new Point(x = 0, y = 0)
+var p2 = new Point(x = 3, y = 4)
+
+p1.print_coord()                    // Point(0, 0)
+print(p1.distance_to_origin())      // 0.0
+print(p1.distance_to(p2))           // 5.0
+
+p1.move(10, 20)
+p1.print_coord()                    // Point(10, 20)
+</code></pre>
+<p><strong>方法调用其他方法</strong>：</p>
+<pre><code class="language-leno">struct Calculator {
+    int value = 0
+
+    func add(int n) {
+        value = value + n
+    }
+
+    func double() {
+        add(value)    // 调用同 struct 的其他方法
+    }
+}
+</code></pre>
+<blockquote>
+<p><strong>⚠️ 注意：struct 字段仅在方法内部可直接访问</strong></p>
+<p>Leno 有<strong>前向声明</strong>——函数可以调用后面定义的函数，struct 可以引用后面定义的 struct。但 <strong>struct 字段访问有作用域限制</strong>：</p>
+<ul>
+<li><strong>✅ 方法内部</strong>：可以直接用 <code>field_name</code> 或 <code>self.field_name</code> 访问字段</li>
+<li><strong>✅ 外部通过实例</strong>：<code>obj.field_name</code> 可以访问</li>
+<li><strong>❌ 外部函数的局部变量</strong>：即使该变量的类型是某个 struct，也不能用 <code>new StructName()</code> 后直接 <code>.field</code> 赋值</li>
+</ul>
+</blockquote>
+<pre><code class="language-text">// 【反例】本块里的 ❌ 行是**故意写错**的，用来演示编译器怎么报错；
+// 整块编译不过正是本节要讲的内容。
+struct Point {
+int x
+int y
+
+// ✅ 方法内直接访问字段
+func move(int dx) {
+x = x + dx       // 等价于 self.x = self.x + dx
+}
+}
+
+// ✅ 外部通过实例访问
+var p = new Point(x = 1, y = 2)
+print(p.x)               // 1
+
+// ❌ 外部函数中 new 出来的 struct 不能直接 .field 赋值
+func makePoint(): Point {
+var pt = new Point()
+// pt.x = 100         // ❌ 编译错误：&quot;无法确定字段索引&quot;
+return new Point(x = 100, y = 200)  // ✅ 用构造参数
+}
+</code></pre>
+<p><strong>解决方案</strong>：把需要操作字段的逻辑放到 struct 的<strong>方法</strong>里。</p>
+<pre><code class="language-leno">struct Point {
+int x; int y
+func createFrom(int v): Point {     // ✅ 方法内可以操作字段
+x = v; y = v; return self
+}
+}
+</code></pre>
+<p><strong>使用插值字符串输出 struct</strong>：</p>
+<p>推荐使用 <code>$"..."</code> 来格式化输出，比字符串拼接更简洁：</p>
+<pre><code class="language-text">// 【反例】本块里的 ❌ 行是**故意写错**的，用来演示编译器怎么报错；
+// 整块编译不过正是本节要讲的内容。
+struct Point {
+    int x = 0
+    int y = 0
+}
+
+main() {
+    var p = new Point()
+    p.x = 10
+    p.y = 20
+
+    // ❌ 字符串拼接，需要显式转换
+    print(&quot;(&quot; + _str(p.x) + &quot;, &quot; + _str(p.y) + &quot;)&quot;)
+
+    // ✅ 插值字符串，自动转换
+    print($&quot;({p.x}, {p.y})&quot;)   // 输出: (10, 20)
+
+    // 也可以使用 format（原生模块的 import 可以就近写；源码模块的 import 必须在文件顶层）
+    import strings
+    print(strings.format(&quot;坐标: (%d, %d)&quot;, p.x, p.y))   // 坐标: (10, 20)
+}
+</code></pre>
+<h3 id="self-关键字">self 关键字</h3>
+<p>方法内可以使用 <code>self</code> 显式引用当前实例：</p>
+<pre><code class="language-leno">struct Counter {
+    int count = 0
+
+    func increment() {
+        self.count = self.count + 1    // 使用 self
+    }
+
+    func get_count():int {
+        return self.count
+    }
+
+    func reset() {
+        self.count = 0
+    }
+}
+
+var c = new Counter()
+c.increment()
+c.increment()
+print(c.get_count())    // 2
+</code></pre>
+<blockquote>
+<p><strong>注意</strong>：也可以不写 <code>self</code>，直接访问字段：<code>count = count + 1</code>
+使用 <code>self</code> 的情况：</p>
+<ul>
+<li>参数名和字段名冲突时：<code>func set_x(int x) { self.x = x }</code></li>
+<li>调用其他方法时：<code>self.print_coord()</code></li>
+<li>想要更清晰的代码时</li>
+</ul>
+</blockquote>
+<h3 id="extend-把方法写到别的文件"><code>extend</code>：把方法写到别的文件</h3>
+<p>一个类型的方法多了以后（几千行的 GUI 主类很常见），全挤在 <code>struct { }</code> 里就没法维护。
+<code>extend</code> 让方法可以写在<strong>另一处</strong>，语义与写在 <code>struct</code> 内部<strong>完全等价</strong> ——
+字段直接可用、不需要 <code>self.</code>、<code>pri</code> 方法照常互调。</p>
+<pre><code class="language-leno">// lib/player.leno —— 只放字段和少量核心方法
+export struct Player {
+    int hp = 100
+    func base(): int { return hp }
+}
+</code></pre>
+<pre><code class="language-leno">// lib/page_download.leno —— 页面相关的方法写在别的文件
+import &quot;./player.leno&quot; as pl
+
+extend pl.Player {
+    func damage(int n): int {
+        hp = hp - n                  // 字段直接改，不用 pl.hp / self.hp
+        return hp
+    }
+
+    pri func helper(): int { return hp * 2 }   // pri 照常
+}
+</code></pre>
+<p>调用方（主程序）<strong>两个模块都要 import</strong>：</p>
+<pre><code class="language-leno">import &quot;./lib/player.leno&quot; as pl
+import &quot;./lib/page_download.leno&quot; as pdl   // ← 少了这行，p.damage(10) 报&quot;没有方法&quot;
+
+main() {
+    var p = new pl.Player()
+    p.damage(30)
+    print(_str(p.base()))       // 70
+}
+</code></pre>
+<h4 id="三条规则">三条规则</h4>
+<table>
+<thead>
+<tr>
+<th>规则</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>只能加<strong>方法</strong></td>
+<td>字段仍必须写回 <code>struct</code> 定义里；<code>extend</code> 里写字段会报错</td>
+</tr>
+<tr>
+<td>方法名不能重复</td>
+<td>与 struct 内已有方法、或别的 <code>extend</code> 撞名都会报错（两个行号都给出）</td>
+</tr>
+<tr>
+<td>顺序无关</td>
+<td><code>extend</code> 写在 <code>struct</code> 定义<strong>之前</strong>也可以</td>
+</tr>
+</tbody>
+</table>
+<h4 id="跨模块的四个要点">跨模块的四个要点</h4>
+<ol>
+<li><strong>调用方要 import 扩展模块</strong>：方法的存在性来自扩展模块的符号表，只 import 定义模块是看不到的。</li>
+<li><strong>多个扩展文件要互相 import</strong>：A 文件的方法调 B 文件的方法时（<code>queue_clear()</code>），靠互相 import
+   让编译器看到彼此的登记。<strong>不 import 就报“未定义函数”。</strong></li>
+<li><strong>被扩展模块的顶层符号要 <code>export</code></strong>，扩展侧按 <code>pl.名字</code> 引用：</li>
+</ol>
+<pre><code class="language-leno">   // player.leno
+   export const int PAD = 18
+   export var g_theme = 0
+   // page_download.leno
+   float w = pl.PAD          // ✓；裸写 PAD 读不到
+</code></pre>
+<ol>
+<li><strong><code>struct</code> 内部的关联常量在 <code>extend</code> 里用不了</strong>：<code>const int X = 1</code> 写在 struct 里只有 struct 内部
+   的方法能直接用；扩展方法要用，就把它提到模块级并 <code>export</code>。</li>
+<li><strong><code>pri</code> 方法只在扩展模块内可见</strong>：在扩展模块里写 <code>pri func helper()</code>，它自己的其它扩展方法可以调，
+   但主程序 <code>p.helper()</code> 会报「私有方法」；要对外开放就去掉 <code>pri</code>（默认全公有）。</li>
+</ol>
+<h4 id="什么时候用它">什么时候用它</h4>
+<ul>
+<li>一个类型的代码超过 ~1000 行，想按页面 / 职责分文件</li>
+<li>想让“类型的定义（字段）”和“行为（方法）”分开演进</li>
+</ul>
+<blockquote>
+<p><code>extend</code> <strong>不是</strong>继承，不产生子类型、不改内存布局，只是把方法体搬到别处。
+完整设计与踩坑记录见 <code>docs/struct_extend_设计草案.md</code>。</p>
+</blockquote>
+<h3 id="结构体数组与类型守卫">结构体数组与类型守卫</h3>
+<p>struct 实例添加到数组后，保留完整类型信息：</p>
+<pre><code class="language-leno">// 创建 Point 数组
+var points = []
+points.add(new Point(x = 0, y = 0))
+points.add(new Point(x = 3, y = 4))
+points.add(new Point(x = 6, y = 8))
+
+// 使用 Array[Point] 类型守卫
+func process_points(any points) {
+    if points is Array[Point] {
+        // 在类型守卫内部，points[0] 被识别为 Point 类型
+        var p = points[0]
+        int x_val = p.x        // ✅ 直接访问，无需转换
+        int y_val = p.y        // ✅ 直接访问，无需转换
+
+        // 调用方法
+        p.print_coord()
+
+        // 遍历
+        for points to p, i {
+            print(&quot;Point &quot; + i + &quot;: (&quot; + p.x + &quot;, &quot; + p.y + &quot;)&quot;)
+        }
+    }
+}
+
+process_points(points)
+</code></pre>
+<p><strong>struct 与类型守卫结合使用</strong>：</p>
+<p>当使用 <code>var</code> 接收 struct 实例时，类型守卫可以收窄类型，安全访问字段：</p>
+<pre><code class="language-text">// 【反例】本块里的 ❌ 行是**故意写错**的，用来演示编译器怎么报错；
+// 整块编译不过正是本节要讲的内容。
+struct Student {
+    string name = &quot;&quot;
+    int age = 0
+}
+
+func process(any obj) {
+    // ❌ 直接访问会报错：any 无法识别字段
+    // print(obj.name)
+
+    // ✅ 使用类型守卫收窄类型
+    if obj is Student {
+        // 守卫块内 obj 被视为 Student 类型
+        print(obj.name)   // 可以访问字段
+        print(obj.age)
+    }
+}
+
+main() {
+    var s = new Student()
+    s.name = &quot;张三&quot;
+    s.age = 18
+    process(s)   // 输出: 张三  18
+}
+</code></pre>
+<h3 id="结构体作为类">结构体作为类</h3>
+<p>Leno 的 struct 具备类的所有特性：</p>
+<pre><code class="language-leno">struct LinkedList {
+    Node head = null
+    int count = 0
+
+    // 添加元素到尾部
+    func add(int value) {
+        var new_node = new Node()
+        new_node.value = value
+
+        if head == null {
+            head = new_node
+        } else {
+            var current = head
+            while current.next != null {
+                current = current.next
+            }
+            current.next = new_node
+        }
+        count = count + 1
+    }
+
+    // 打印链表
+    func print_list() {
+        print(&quot;链表 (共 &quot; + count + &quot; 个): &quot;)
+        var current = head
+        while current != null {
+            print(current.value)
+            if current.next != null {
+                print(&quot; -&gt; &quot;)
+            }
+            current = current.next
+        }
+    }
+}
+
+struct Node {
+    int value
+    Node next = null
+}
+
+// 使用
+var list = new LinkedList()
+list.add(10)
+list.add(20)
+list.add(30)
+list.print_list()   // 链表 (共 3 个): 10 -&gt; 20 -&gt; 30
+</code></pre>
+<h3 id="关联常量-const">关联常量（const）</h3>
+<p>struct 内部可以定义 <code>const</code> 关联常量，用于存储与该类型相关的固定值。关联常量<strong>不属于实例</strong>，而是属于类型本身，通过 <code>StructName.CONST</code> 访问。</p>
+<pre><code class="language-leno">struct Separator {
+    const HORIZONTAL = 0      // 水平方向
+    const VERTICAL   = 1      // 垂直方向
+    const DEFAULT_THICKNESS = 1
+
+    int _dir = HORIZONTAL              // 字段初始化器可直接用裸名
+    int _thickness = DEFAULT_THICKNESS
+
+    func set_horizontal() {
+        _dir = HORIZONTAL              // 方法体内可直接用裸名
+    }
+
+    func is_horizontal(): bool {
+        return _dir == Separator.HORIZONTAL   // 也可用 StructName.CONST
+    }
+}
+
+// 外部访问：必须用 StructName.CONST
+print(Separator.HORIZONTAL)         // 0
+print(Separator.VERTICAL)           // 1
+print(Separator.DEFAULT_THICKNESS)  // 1
+</code></pre>
+<p><strong>支持的常量类型</strong>：</p>
+<pre><code class="language-leno">struct Config {
+    const MAX_SIZE = 1024            // 整数
+    const PI = 3.14159               // 浮点数
+    const VERSION = &quot;1.0.0&quot;          // 字符串
+    const ENABLED = true             // 布尔
+    const DEFAULT_TAGS = [&quot;a&quot;, &quot;b&quot;]  // 数组
+    const SETTINGS = {key: &quot;value&quot;}  // 字典
+}
+</code></pre>
+<p><strong>跨模块访问</strong>：</p>
+<p>关联常量可以通过模块导入在其他模块中使用：</p>
+<pre><code class="language-leno">// module_a.leno
+export struct Color {
+    const RED = 0xFF0000
+    const GREEN = 0x00FF00
+    const BLUE = 0x0000FF
+}
+
+// main.leno
+import &quot;module_a.leno&quot; as mod; use mod.Color
+
+print(Color.RED)    // 16711680
+print(Color.GREEN)  // 65280
+</code></pre>
+<p><strong>为什么使用关联常量？</strong></p>
+<ul>
+<li><strong>消除魔术数字</strong>：<code>Separator.HORIZONTAL</code> 比 <code>0</code> 一目了然</li>
+<li><strong>集中管理</strong>：修改常量值只需改一处，所有引用自动生效</li>
+<li><strong>防拼写错误</strong>：写错常量名编译器会报错，而写错数字 <code>0</code> 为 <code>1</code> 不会</li>
+<li><strong>IDE 补全</strong>：输入 <code>Separator.</code> 即可看到所有可用常量</li>
+</ul>
+<blockquote>
+<p><strong>注意</strong>：关联常量在编译期求值，不支持运行时表达式。仅支持字面量（数字、字符串、bool、null）和字面量构成的数组/字典。</p>
+</blockquote>
+<h3 id="性能对比-struct-还是字典模拟">性能对比：struct 还是字典模拟？</h3>
+<p>当需要用"一组字段"表示一个实体时，你可以选择定义 <code>struct</code>，也可以用字典对象字面量 <code>{age:.., score:..}</code> 来模拟。两者功能相似，但<strong>性能差异显著</strong>——在热路径（大量遍历 + 字段访问）下，struct 明显更快。</p>
+<p>用 <code>times.ns()</code>（纳秒级）对同一份逻辑做基准测试（创建 10000 个实体，并对"求平均值"做 1000 次重复计算）：</p>
+<table>
+<thead>
+<tr>
+<th>操作</th>
+<th>字典模拟</th>
+<th>struct</th>
+<th>倍数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>创建 10000 个</td>
+<td>~3.7 ms</td>
+<td>~1.9 ms</td>
+<td>struct 快约 1.9×</td>
+</tr>
+<tr>
+<td>计算平均 ×1000</td>
+<td>~1353 ms</td>
+<td>~973 ms</td>
+<td>struct 快约 1.4×</td>
+</tr>
+</tbody>
+</table>
+<p><strong>为什么 struct 更快：</strong></p>
+<ul>
+<li><strong>struct 字段是编译期固定偏移</strong>：<code>s.age</code> 在编译期就确定了字段在对象内存中的偏移，运行时是<strong>直接内存寻址</strong>，O(1) 且无查找开销。</li>
+<li><strong>字典对象字面量每次访问都是哈希查找</strong>：<code>s.age</code> 需要先对键 <code>"age"</code> 做哈希、再与桶中 key 比对才能取到值。在 <code>1000 次 × 10000 元素</code> 的遍历里，这个开销被放大了约 1.4 倍。</li>
+</ul>
+<blockquote>
+<p><strong>建议</strong>：性能敏感或数据量大的场景（集合元素多、循环频繁访问字段），优先使用 <code>struct</code>；字典更适合 key 动态、结构不固定的场景（如配置、JSON 风格数据）。</p>
+</blockquote>
+<p>可运行的对比示例见 <code>examples/验证/04_学生管理系统_benchmark_dict.leno</code> 与 <code>examples/验证/04_学生管理系统_benchmark_struct.leno</code>。</p>
+<h3 id="嵌套结构体">嵌套结构体</h3>
+<p>struct 字段可以是另一个 struct 类型：</p>
+<pre><code class="language-leno">struct Point {
+    int x = 0
+    int y = 0
+}
+
+struct Size {
+    int width = 100
+    int height = 100
+}
+
+struct Rect {
+    Point position      // 嵌套 Point
+    Size size           // 嵌套 Size
+}
+
+main() {
+    var r = new Rect()
+    // 嵌套对象自动初始化
+    print(r)  // Rect{position=Point{x=0, y=0}, size=Size{width=100, height=100}}
+
+    // 访问嵌套字段
+    r.position.x = 10
+    r.position.y = 20
+    r.size.width = 200
+    r.size.height = 150
+
+    print(r.position.x)  // 10
+    print(r.size.width)  // 200
+}
+</code></pre>
+<p><strong>自引用 struct 使用可空类型 <code>Type?</code></strong>：</p>
+<pre><code class="language-text">// 【反例】本块里的 ❌ 行是**故意写错**的，用来演示编译器怎么报错；
+// 整块编译不过正是本节要讲的内容。
+// ❌ 错误：会导致栈溢出（无限递归）
+struct Node {
+    int value
+    Node next    // 没有默认值，会无限创建 Node
+}
+
+// ✅ 正确：使用可空类型
+struct Node {
+    int value
+    Node? next        // 可空类型，默认为 null，避免递归
+}
+
+// ✅ 也可以用 = null（效果相同，但 Type? 更规范）
+struct Node {
+    int value
+    Node next = null  // 默认为 null，避免递归
+}
+</code></pre>
+<p><strong>自递归 struct（含 <code>Array[Self]</code> 字段）</strong>：</p>
+<p>Leno 支持在 struct 中用 <code>Array[Self]</code> 定义树形结构：</p>
+<pre><code class="language-leno">struct TreeNode {
+    int id
+    string name = &quot;&quot;
+    Array[TreeNode] children = []    // 自递归数组字段
+}
+
+func findNode(TreeNode n, int id): TreeNode {
+    if n.id == id { return n }
+    for n.children.len() to i {
+        TreeNode found = findNode(n.children[i], id)
+        if found.id != null { return found }   // ⚠️ 用 != null 判断，不要用 &gt;= 0
+    }
+    TreeNode e = new TreeNode(); return e       // 未找到返回空节点
+}
+</code></pre>
+<blockquote>
+<p><strong>⚠️ 重要陷阱</strong>：未赋值的 <code>int</code> 字段默认为 <code>null</code>，不是 <code>0</code>。判断"是否找到"时：
+- ✅ <code>found.id != null</code> — 正确，null 不等于任何值
+- ❌ <code>found.id &gt;= 0</code> — <strong>错误</strong>！修复前的编译器中 <code>null &gt;= 0</code> 会返回 <code>true</code>（2026-07-12 已修复），但最好用 <code>!= null</code> 语义更清晰</p>
+</blockquote>
+<p>也可以用 <strong>face 类型</strong> 实现更灵活的树结构：</p>
+<pre><code class="language-leno">face INode {
+    func get_id(): int
+}
+
+struct FileNode impl INode {
+    int _id
+    func get_id(): int { return _id }
+}
+
+struct DirNode impl INode {
+    int _id
+    Array[INode] _items = []     // face 类型数组，可混合 FileNode 和 DirNode
+    func get_id(): int { return _id }
+}
+</code></pre>
+<p>也可以用另一种嵌套方式：</p>
+<pre><code class="language-leno">struct Address {
+    string city
+    string street
+}
+
+struct Person {
+    string name
+    int age
+    Address addr    // 嵌套结构体
+}
+
+var p = new Person(
+    name = &quot;张三&quot;,
+    age = 25,
+    addr = new Address(city = &quot;北京&quot;, street = &quot;朝阳路&quot;)
+)
+
+print(p.name)           // 张三
+print(p.addr.city)      // 北京
+print(p.addr.street)    // 朝阳路
+</code></pre>
+<h3 id="struct-vs-字典">struct vs 字典</h3>
+<p>虽然 struct 和字典都能表达结构化数据，但 struct 性能远超字典：</p>
+<table>
+<thead>
+<tr>
+<th>版本</th>
+<th>创建时间</th>
+<th>计算时间</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>struct</td>
+<td>16 ms</td>
+<td><strong>2390 ms</strong></td>
+</tr>
+<tr>
+<td>字典</td>
+<td>15 ms</td>
+<td>6031 ms</td>
+</tr>
+</tbody>
+</table>
+<p><strong>struct 快 2.5 倍</strong>，因为直接字段访问（编译期偏移量）无需运行时查找。</p>
+<h3 id="struct-字段使用空数组-字典默认值">struct 字段使用空数组/字典默认值</h3>
+<p>struct 字段可以使用 <code>[]</code> 和 <code>{}</code> 作为默认值，避免 null 检查：</p>
+<pre><code class="language-leno">struct Student {
+    string name = &quot;&quot;
+    int age = 0
+    Array[int] scores = []    // ✅ 空数组作为默认值
+}
+
+struct Class {
+    string name = &quot;&quot;
+    Array[Student] students = []    // ✅ 空数组作为默认值
+    Dict[string, string] metadata = {}   // ✅ 空字典作为默认值
+
+    func addStudent(Student s) {
+        students.add(s)     // ✅ 可以直接使用，不需要检查 null
+    }
+
+    func getAverageAge():float {
+        if (students.len() == 0) { return 0.0 }
+        int total = 0
+        for students to s { total = total + s.age }
+        float result = total
+        return result / students.len()
+    }
+}
+</code></pre>
+<p><strong>重要区别：</strong></p>
+<table>
+<thead>
+<tr>
+<th>写法</th>
+<th>结果</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Array[int] arr = []</code></td>
+<td>✅ 空数组</td>
+<td>可直接使用 <code>add()</code> 等方法</td>
+</tr>
+<tr>
+<td><code>Array[int] arr = null</code></td>
+<td>⚠️ null</td>
+<td>使用前必须检查 <code>is null</code></td>
+</tr>
+<tr>
+<td><code>Dict[string, int] d = {}</code></td>
+<td>✅ 空字典</td>
+<td>可直接使用 <code>set()</code> 等方法</td>
+</tr>
+<tr>
+<td><code>Dict[string, int] d = null</code></td>
+<td>⚠️ null</td>
+<td>使用前必须检查 <code>is null</code></td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>建议</strong>：如果字段是需要经常操作的集合类型，使用 <code>[]</code> 或 <code>{}</code> 作为默认值，避免 null 检查。</p>
+</blockquote>
+<h3 id="为什么-struct-参数不能用-any">为什么 struct 参数不能用 any？</h3>
+<p><code>any</code> 参数没有 struct 定义信息，无法访问字段：</p>
+<table>
+<thead>
+<tr>
+<th>参数类型</th>
+<th style="text-align: center;">能否访问字段</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>LinkedList list</code></td>
+<td style="text-align: center;">✅</td>
+<td>编译器知道结构，生成字段访问指令</td>
+</tr>
+<tr>
+<td><code>any list</code></td>
+<td style="text-align: center;">❌</td>
+<td><code>any</code> 类型，没有 struct 定义，无法识别 <code>.head</code></td>
+</tr>
+</tbody>
+</table>
+<p>需要访问 struct 字段 → 用<strong>具体类型</strong>参数。只需要打印、比较、索引 → 可以用 <code>any</code>。</p>
+<h4 id="链表示例">链表示例</h4>
+<p>利用 struct 自引用实现完整数据结构：</p>
+<pre><code class="language-text">// 【反例】本块里的 ❌ 行是**故意写错**的，用来演示编译器怎么报错；
+// 整块编译不过正是本节要讲的内容。
+struct Node {
+    int value
+    Node next = null       // 必须 null，否则无限递归
+}
+
+struct LinkedList {
+    Node head = null
+    int count = 0
+}
+
+func list_add(LinkedList list, int value) {
+    var new_node = new Node()
+    new_node.value = value
+    if list.head == null {
+        list.head = new_node
+    } else {
+        var current = list.head
+        while current.next != null { current = current.next }
+        current.next = new_node
+    }
+    list.count = list.count + 1
+}
+
+// ❌ func list_add(any list, int value) — 不行！list.head 无法识别
+</code></pre>
+<h3 id="泛型结构体">泛型结构体</h3>
+<p>Leno 支持泛型 struct，可以用类型参数定义通用的数据结构：</p>
+<h4 id="定义泛型-struct">定义泛型 struct</h4>
+<p>在 struct 名称后用 <code>[T]</code> 声明类型参数，可以用 <code>= 类型</code> 为类型参数设置默认值：</p>
+<pre><code class="language-leno">// 单个类型参数
+struct Box[T] {
+    T value
+}
+
+// 多个类型参数
+struct Pair[K, V] {
+    K key
+    V val
+}
+
+// 带默认值的类型参数
+struct Box[T = int] {
+    T value
+}
+
+struct DictWrapper[K = string, V = int] {
+    K key
+    V val
+}
+</code></pre>
+<blockquote>
+<p><strong>💡 默认类型参数</strong></p>
+<p>当<strong>所有类型参数都有默认值</strong>时，实例化可以省略类型参数：</p>
+</blockquote>
+<pre><code class="language-text">// 【续上例】本块接在上一个代码块后面写，用到了上文定义的类型，
+// 单独编译会报&quot;未定义的类型/变量&quot;，这是预期结果。
+var b1 = new Box[int](value=42)   // 显式指定
+var b2 = new Box(value=100)       // 省略，T 默认 int
+</code></pre>
+<p>如果<strong>部分参数无默认值</strong>，仍然必须显式指定：</p>
+<pre><code class="language-leno">struct Cache[K, V = int] { K key; V val }
+new Cache[string](key=&quot;name&quot;, val=1)   // K 必须指定
+</code></pre>
+<h4 id="实例化泛型-struct">实例化泛型 struct</h4>
+<p>使用 <code>new StructName[具体类型](...)</code> 创建实例，<strong>除非所有类型参数都有默认值，否则不可省略</strong>：</p>
+<pre><code class="language-text">// 【反例】本块里的 ❌ 行是**故意写错**的，用来演示编译器怎么报错；
+// 整块编译不过正是本节要讲的内容。
+// 用 int 实例化
+var intBox = new Box[int](value = 42)
+print(intBox.value)     // 42
+
+// 用 string 实例化
+var strBox = new Box[string](value = &quot;hello&quot;)
+print(strBox.value)     // hello
+
+// 多个类型参数
+var p = new Pair[string, int](key = &quot;age&quot;, val = 25)
+print(p.key)            // age
+print(p.val)            // 25
+
+// ❌ 省略类型参数会报错
+// var bad = new Box(value = 42)    // 编译错误：泛型 struct 'Box' 需要类型参数（如 Box[类型]）
+</code></pre>
+<blockquote>
+<p><strong>⚠️ 注意：泛型 struct 必须指定类型参数</strong></p>
+<p>泛型 struct 实例化时必须提供所有类型参数，编译器不会自动推断。这是因为不同类型参数产生不同的类型，省略会导致歧义。</p>
+</blockquote>
+<h4 id="泛型-struct-带默认值和方法">泛型 struct 带默认值和方法</h4>
+<pre><code class="language-leno">struct Container[T] {
+    T item = null
+    string name = &quot;&quot;
+}
+
+var c = new Container[int](item = 100, name = &quot;numbers&quot;)
+print(c.item)           // 100
+print(c.name)           // numbers
+
+// 泛型 struct 带方法
+struct Counter[T] {
+    T start
+    int count = 0
+
+    func increment():int {
+        self.count = self.count + 1
+        return self.count
+    }
+
+    func reset() {
+        self.count = 0
+    }
+}
+
+var counter = new Counter[int](start = 0)
+counter.increment()
+counter.increment()
+print(counter.count)    // 2
+counter.reset()
+print(counter.count)    // 0
+</code></pre>
+<h4 id="泛型-struct-方法的类型推断">泛型 struct 方法的类型推断</h4>
+<p>泛型 struct 的方法会自动从 <code>self</code> 的类型参数推断字段类型，无需额外声明：</p>
+<pre><code class="language-leno">struct Box[T] {
+    T value
+
+    // 方法内可以直接使用 self.value，类型自动推断为 T 的具体类型
+    func get(): T {
+        return self.value
+    }
+
+    func set(T v) {
+        self.value = v
+    }
+
+    // 方法间调用也能正确推断类型
+    func unwrapOrDefault(T defaultVal): T {
+        if self.value != null {
+            return self.value
+        }
+        return defaultVal
+    }
+
+    // 方法互相调用：self.add() 的返回类型也会正确推断
+    func add(T v): T {
+        return self.value + v
+    }
+
+    func double(): T {
+        return self.add(self.value)   // ✅ self.add 返回 T，正确推断
+    }
+}
+
+var intBox = new Box[int](value=42)
+intBox.set(100)                         // ✅ 参数类型推断为 int
+assert_eq(intBox.get(), 100)
+assert_eq(intBox.add(8), 108)           // ✅ 方法调用
+assert_eq(intBox.double(), 200)         // ✅ 方法互相调用
+assert_eq(intBox.unwrapOrDefault(0), 100)
+
+var strBox = new Box[string](value=&quot;hi&quot;)
+strBox.set(&quot;world&quot;)                     // ✅ 参数类型推断为 string
+assert_eq(strBox.get(), &quot;world&quot;)
+assert_eq(strBox.unwrapOrDefault(&quot;empty&quot;), &quot;world&quot;)
+</code></pre>
+<blockquote>
+<p><strong>💡 方法类型推断规则</strong></p>
+<ul>
+<li><code>self</code> 的类型自动携带泛型参数（如 <code>Box[int]</code> 的 <code>self.value</code> 类型为 <code>int</code>）</li>
+<li>方法参数中引用泛型参数 <code>T</code> 会自动替换为实例化时的具体类型</li>
+<li>方法返回类型中的 <code>T</code> 也会正确替换</li>
+<li>方法间互相调用（如 <code>self.method()</code>）也能正确传播类型</li>
+<li>链式方法调用（如 <code>outer.get().get()</code>）也能正确推断每一步的返回类型</li>
+</ul>
+</blockquote>
+<h4 id="泛型-struct-的泛型方法">泛型 struct 的泛型方法</h4>
+<p>泛型 struct 的方法也可以有自己的泛型参数，与 struct 级别的泛型参数独立：</p>
+<pre><code class="language-leno">struct Box[T] {
+    T value
+
+    // U 是方法级别的泛型参数，与 struct 的 T 独立
+    func map[U](func(T):U fn): Box[U] {
+        return new Box[U](value=fn(self.value))
+    }
+
+    func set(T v) {
+        self.value = v
+    }
+}
+
+func doubleInt(int n): int { return n * 2 }
+func intToStr(int n): string { return n == 0 ? &quot;zero&quot; : &quot;nonzero&quot; }
+
+var intBox = new Box[int](value=42)
+
+// int -&gt; int 映射
+var doubled = intBox.map[int](doubleInt)
+print(doubled.value)    // 84
+
+// int -&gt; string 映射
+var strBox = intBox.map[string](intToStr)
+print(strBox.value)     // &quot;nonzero&quot;
+
+// 链式调用
+var chained = intBox.map[int](doubleInt).map[int](doubleInt)
+print(chained.value)    // 168
+</code></pre>
+<blockquote>
+<p><strong>💡 泛型方法的类型参数规则</strong></p>
+<ul>
+<li>struct 级泛型参数（<code>T</code>）由实例化类型决定（如 <code>Box[int]</code> 的 <code>T = int</code>）</li>
+<li>方法级泛型参数（<code>U</code>）由调用时的显式指定或推断决定（如 <code>.map[string](...)</code> 的 <code>U = string</code>）</li>
+<li>方法内可以同时使用 <code>T</code> 和 <code>U</code>，编译器会正确替换两者</li>
+<li>链式泛型方法调用也支持：<code>obj.map[A](f1).map[B](f2)</code></li>
+</ul>
+</blockquote>
+<h4 id="泛型注意事项">泛型注意事项</h4>
+<blockquote>
+<p><strong>⚠️ 注意 1：方法参数类型不匹配会被编译器报错</strong></p>
+<p>泛型 struct 的方法参数类型会根据实例化类型进行检查。如果传入类型不匹配，编译器会报错：</p>
+</blockquote>
+<pre><code class="language-text">// 【反例】本块里的 ❌ 行是**故意写错**的，用来演示编译器怎么报错；
+// 整块编译不过正是本节要讲的内容。
+struct Box[T] {
+T value
+func set(T v) { self.value = v }
+}
+
+var intBox = new Box[int](value=42)
+intBox.set(&quot;wrong&quot;)    // ❌ 编译错误：set 第 1 个参数类型不匹配: 期望 int, 实际 string
+
+var strBox = new Box[string](value=&quot;hi&quot;)
+strBox.set(123)        // ❌ 编译错误：set 第 1 个参数类型不匹配: 期望 string, 实际 int
+</code></pre>
+<p>多泛型参数时，每个参数都会独立检查：</p>
+<pre><code class="language-text">// 【反例】本块里的 ❌ 行是**故意写错**的，用来演示编译器怎么报错；
+// 整块编译不过正是本节要讲的内容。
+struct Pair[K, V] {
+K key
+V val
+func setBoth(K k, V v) { self.key = k; self.val = v }
+}
+
+var p = new Pair[string, int](key=&quot;x&quot;, val=1)
+p.setBoth(1, &quot;x&quot;)      // ❌ 两个参数都报错：第1个期望 string 实际 int，第2个期望 int 实际 string
+</code></pre>
+<p><strong>⚠️ 注意 2：Array/Dict 默认值已深拷贝（已修复）</strong></p>
+<p><del>泛型参数在编译期检查后会被擦除，<code>Box[int]</code> 和 <code>Box[string]</code> 运行时共享同一个 struct 定义。如果 struct 内部使用了可变的引用类型字段（如数组），不同实例化类型之间可能意外共享数据。</del></p>
+<p><strong>已修复</strong>：<code>struct_instance_new</code> 在初始化时对 Array/Dict/Struct 类型的默认值自动深拷贝，每个实例拥有独立副本。</p>
+<pre><code class="language-leno">struct Container[T] {
+Array? items = []     // ✅ 每个实例独立的 []
+}
+var c1 = new Container[int]()
+var c2 = new Container[string]()
+c1.items.add(42)
+print(c2.items.len())   // 0（不再共享）
+</code></pre>
+<p><strong>⚠️ 注意 3：泛型函数调用时 <code>[</code> 可能被误解析为数组索引</strong></p>
+<p>当函数名同时也是变量名时，<code>funcName[Type](args)</code> 可能被解析为数组索引。Leno 编译器会自动区分这两种情况，但在复杂表达式中可能出现歧义。建议：</p>
+<ul>
+<li>优先使用类型推断，省略显式类型参数：<code>identity(42)</code> 而非 <code>identity[int](42)</code></li>
+<li>只在推断失败时才显式指定：<code>empty[int]()</code></li>
+</ul>
+<p><strong>⚠️ 注意 4：泛型函数参数类型不一致时不会自动转换</strong></p>
+<p>显式指定类型参数后，编译器会严格检查参数类型，不会做隐式转换：</p>
+<pre><code class="language-text">// 【反例】本块里的 ❌ 行是**故意写错**的，用来演示编译器怎么报错；
+// 整块编译不过正是本节要讲的内容。
+func strict[T](T a, T b): T { return a }
+
+strict[int](1, 2)          // ✅ OK
+strict[int](1, &quot;x&quot;)        // ❌ 编译错误：第 2 个参数类型不匹配
+strict[string](&quot;a&quot;, &quot;b&quot;)   // ✅ OK
+</code></pre>
+<p>如果需要灵活类型，使用 <code>any</code> 参数（但建议加类型守卫）：</p>
+<pre><code class="language-leno">func flexible(any a, any b) {
+if a is int and b is int { return a + b }
+return 0
+}
+</code></pre>
+<p><strong>⚠️ 注意 5：方法参数数量不匹配也会报错</strong></p>
+<p>非 泛型 struct 的方法同样会检查参数数量和类型：</p>
+<pre><code class="language-text">// 【反例】本块里的 ❌ 行是**故意写错**的，用来演示编译器怎么报错；
+// 整块编译不过正是本节要讲的内容。
+struct Point {
+int x
+int y
+func setXY(int a, int b) { self.x = a; self.y = b }
+}
+
+var pt = new Point(x=1, y=2)
+pt.setXY(1)              // ❌ 方法 'setXY' 参数数量不匹配: 期望 2, 实际 1
+pt.setXY(1, 2, 3)        // ❌ 方法 'setXY' 参数数量不匹配: 期望 2, 实际 3
+pt.setXY(&quot;x&quot;, 10)        // ❌ setXY 第 1 个参数类型不匹配: 期望 int, 实际 string
+</code></pre>
+<p><strong>⚠️ 注意 6：泛型函数中 <code>func(T):void</code> 返回类型的匹配</strong></p>
+<p>当泛型函数的参数类型是函数类型且返回 <code>void</code> 时，传入的具体函数也必须返回 <code>void</code>（或不声明返回类型）：</p>
+<pre><code class="language-leno">func make_printer[T](T prefix): func(T):void {
+func inner(T val):void {    // ✅ 正确：显式声明 :void
+print(prefix)
+print(val)
+}
+return inner
+}
+</code></pre>
+<p>注意：<code>func(T):void</code> 中的 <code>void</code> 是特殊关键字，表示无返回值。不要写成 <code>func(T):null</code> 或省略。</p>
+<p><strong>⚠️ 注意 7：泛型参数参与算术运算时保持泛型类型</strong></p>
+<p>泛型参数参与算术运算（如 <code>n - 1</code>、<code>n * 2</code>）时，结果类型仍保持泛型参数类型，不会退化为 <code>float</code>：</p>
+<pre><code class="language-leno">func factorial[T](T n): T {
+if n &lt;= 1 { return 1 }
+return n * factorial(n - 1)   // n-1 的类型仍为 T，不会变成 float
+}
+
+print(factorial[int](5))   // 120
+</code></pre>
+<p><strong>⚠️ 注意 8：泛型 struct 省略类型参数会报错</strong></p>
+<p>泛型 struct 实例化时必须提供类型参数，省略会导致编译错误：</p>
+<pre><code class="language-text">// 【反例】本块里的 ❌ 行是**故意写错**的，用来演示编译器怎么报错；
+// 整块编译不过正是本节要讲的内容。
+struct Box[T] {
+T value
+}
+
+var b = new Box(value=42)       // ❌ 编译错误：泛型 struct 'Box' 需要类型参数（如 Box[类型]）
+var b = new Box[int](value=42)  // ✅ 正确
+</code></pre>
+<p>这与内置泛型类型（<code>Array</code>、<code>Dict</code>）不同——内置类型可以省略类型参数，编译器会从初始值推断。但自定义泛型 struct 必须显式指定。</p>
+<p><strong>⚠️ 注意 9：泛型函数体内创建泛型 struct — 类型参数如何传递</strong></p>
+<p>在泛型函数（如 <code>func Ok[T](T val)</code>）内部创建泛型 struct（如 <code>new Result[T]()</code>）时，类型参数 <code>T</code> 会通过调用链自动传递：</p>
+<pre><code class="language-leno">func Ok[T](T val): Result[T] {
+return new Result[T](data=val, ok=true)    // ✅ T 由调用方 Ok[float] 传入，closure 携带
+}
+
+func Err[T](string msg): Result[T] {
+return new Result[T](ok=false, error=msg)  // ✅ T 同样通过调用链传递，无需 dummy 参数
+}
+
+func reverse[T](Array[T] arr): Array[T] {
+var s = new Stack[T]()                       // ✅ T 由调用方 reverse[int] 传入
+...
+}
+</code></pre>
+<p><strong>原理</strong>：调用泛型函数时（如 <code>Ok[float](...)</code>），编译器生成 <code>OP_PUSH_TYPE_ARGS</code> 指令将类型参数编码为常量。<code>OP_CALL</code> 创建 closure 时将这些类型参数存入 <code>closure.type_param_args</code>。函数体内创建泛型 struct 时，<code>OP_STRUCT_INIT</code> 直接从 closure 读取解析，<strong>不再依赖运行时值推断</strong>。</p>
+<p>这个机制保证了无论函数参数是否携带泛型类型（如 <code>Err[T](string msg)</code> 只有 string 参数），都能正确获取 T 的具体类型。</p>
+<p><strong>⚠️ 注意 10：<code>int / int = int</code> 整数除法在泛型上下文中的陷阱</strong></p>
+<p>Leno 中 <code>int / int</code> 执行整数除法（向零取整），结果也是 <code>int</code>：</p>
+<pre><code class="language-leno">var a = 10 / 3      // a = 3（int），而不是 3.333
+var b = 10.0 / 3    // b = 3.333...（float）
+</code></pre>
+<p>这在与泛型组合时尤为危险。例如 <code>Result[float]</code> 的构造：</p>
+<pre><code class="language-text">// 【反例】本块里的 ❌ 行是**故意写错**的，用来演示编译器怎么报错；
+// 整块编译不过正是本节要讲的内容。
+func safeDivide(int a, int b): Result[float] {
+return Ok[float](a / b)     // ❌ a/b = 3（int），泛型推断为 int，与 float 不匹配
+}
+</code></pre>
+<p><strong>正确做法</strong>：</p>
+<pre><code class="language-leno">func safeDivide(int a, int b): Result[float] {
+return Ok[float]((a as float) / (b as float))  // ✅ 显式转为浮点除法
+}
+</code></pre>
+<p><strong>⚠️ 注意 11：face 变量不能直接访问底层 struct 的字段和非 face 方法</strong></p>
+<p>face 类型的变量<strong>只能调用 face 中声明的方法</strong>，不能访问底层 struct 的字段或未声明的方法：</p>
+<pre><code class="language-text">// 【反例】本块里的 ❌ 行是**故意写错**的，用来演示编译器怎么报错；
+// 整块编译不过正是本节要讲的内容。
+face Sortable {
+func sortKey(): float
+}
+
+struct Student impl Sortable {
+string name
+float score
+func sortKey(): float { return self.score }
+}
+
+var s = new Student(name=&quot;Alice&quot;, score=85.0)
+Sortable face_s = s
+
+face_s.sortKey()       // ✅ face 声明的方法
+face_s.name            // ❌ 语义错误：face 'Sortable' 没有字段 'name'
+</code></pre>
+<p><strong>解决办法</strong>：使用 <code>as</code> 转型访问底层 struct：</p>
+<pre><code class="language-leno">var student = face_s as Student
+print(student.name)    // ✅
+</code></pre>
+<p>这是 Leno 的类型安全设计——保证通过 face 变量只能看到接口约定的行为，而非具体实现的内部细节。</p>
+<p><strong>⚠️ 注意 12：泛型约束语法 <code>[T: FaceName]</code></strong></p>
+<p>可以用 <code>: FaceName</code> 为泛型类型参数添加约束，限制 T 必须实现了某个 face：</p>
+<pre><code class="language-leno">face Comparable {
+func compare(Comparable other): int
+}
+
+// T: Comparable — T 必须实现了 Comparable
+func maxBy[T: Comparable](T a, T b): T {
+if a.compare(b) &gt;= 0 { return a }
+return b
+}
+
+struct OrdInt impl Comparable {
+int value
+func compare(Comparable other): int {
+var o = other as OrdInt
+if self.value &lt; o.value { return -1 }
+if self.value &gt; o.value { return 1 }
+return 0
+}
+}
+</code></pre>
+<p>约束也支持跨模块使用：</p>
+<pre><code class="language-text">// 【签名示意】`{ ... }` 表示&quot;实现略&quot;，整块不能直接跑；
+// 这一节要看的是 @optkeys 对**字典键**的校验。
+// constraint_module.leno
+export face Comparable { ... }
+export func maxBy[T: Comparable](T a, T b): T { ... }
+
+// main.leno
+import &quot;constraint_module.leno&quot; as cm
+use cm.Comparable
+
+struct OrdInt impl Comparable { ... }
+var r = cm.maxBy(a, b)  // ✅ 跨模块约束泛型调用
+</code></pre>
+<p><strong>完整可运行示例</strong>：</p>
+<pre><code class="language-leno">face Comparable {
+func compare(Comparable other): int
+}
+struct OrdInt impl Comparable {
+int value
+func compare(Comparable other): int {
+var o = other as OrdInt
+if self.value &lt; o.value { return -1 }
+if self.value &gt; o.value { return 1 }
+return 0
+}
+}
+func id[T: Comparable](T a): T { return a }
+
+main() {
+var o1 = new OrdInt(value=10)
+var r1 = id(o1)
+print(r1.value)     // 10
+}
+</code></pre>
+<p><strong>⚠️ 注意 13：泛型 struct 的方法调用 —— <code>c.set(99)</code> 直接生效</strong></p>
+<p>泛型 struct 的方法参数中 <code>T</code> 在编译期被解析为 struct 类型（<code>TYPE_STRUCT "T"</code>），但语义检查器会识别出它是 struct 的泛型参数名，跳过编译期类型比对，交给运行时处理：</p>
+<pre><code class="language-leno">struct Cell[T] {
+T value
+func set(T v) { self.value = v }
+}
+
+var c1 = new Cell[int](value=42)
+c1.set(99)              // ✅ runtime: T=int, 99 是 int，正确
+print(c1.value)          // 99
+</code></pre>
+<p>这种设计使得泛型方法在保持编译期解析简单的前提下，在运行时获得正确的类型检查，兼顾了性能和灵活性。</p>
+<h4 id="嵌套泛型类型">嵌套泛型类型</h4>
+<p>泛型参数可以是复合类型，如 <code>Array[int]</code>、<code>Dict[string, int]</code> 等：</p>
+<pre><code class="language-text">// 【续上例】本块接在上一个代码块后面写，用到了上文定义的类型，
+// 单独编译会报&quot;未定义的类型/变量&quot;，这是预期结果。
+// Box 中存放数组
+var arrBox = new Box[Array[int]](value = [1, 2, 3])
+print(arrBox.value[0])  // 1
+
+// Pair 中存放字典
+var dictPair = new Pair[string, Dict[string, int]](key = &quot;scores&quot;, val = {&quot;math&quot;: 90})
+print(dictPair.val[&quot;math&quot;])  // 90
+</code></pre>
+<h4 id="泛型-struct-完整示例-range">泛型 struct 完整示例：Range</h4>
+<pre><code class="language-leno">struct Range[T] {
+    T lo
+    T hi
+
+    func contains(T val): bool {
+        return val &gt;= self.lo and val &lt;= self.hi
+    }
+
+    func clamp(T val): T {
+        if val &lt; self.lo { return self.lo }
+        if val &gt; self.hi { return self.hi }
+        return val
+    }
+}
+
+var intRange = new Range[int](lo=1, hi=10)
+assert_eq(intRange.contains(5), true)
+assert_eq(intRange.contains(0), false)
+assert_eq(intRange.clamp(15), 10)
+assert_eq(intRange.clamp(-5), 1)
+</code></pre>
+<blockquote>
+<p><strong>⚠️ 注意：泛型参数与 type()</strong></p>
+<p>泛型参数在编译期完成类型检查，运行时 <code>type()</code> 会返回带类型参数的名称：</p>
+<ul>
+<li><code>type(intBox)</code> 返回 <code>"Box[int]"</code>，包含类型参数信息</li>
+<li><code>type(strBox)</code> 返回 <code>"Box[string]"</code></li>
+<li>嵌套泛型也正确显示：<code>type(outer)</code> 返回 <code>"Box[Box[int]]"</code></li>
+<li>泛型不会产生代码膨胀（无需为每种实例化生成独立代码）</li>
+</ul>
+</blockquote>
+<blockquote>
+<p><strong>⚠️ 注意：泛型 struct 与普通 struct 的区别</strong></p>
+<table>
+<thead>
+<tr>
+<th>特性</th>
+<th>普通 struct</th>
+<th>泛型 struct</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>定义</td>
+<td><code>struct Point { ... }</code></td>
+<td><code>struct Box[T] { ... }</code></td>
+</tr>
+<tr>
+<td>实例化</td>
+<td><code>new Point(...)</code></td>
+<td><code>new Box[int](...)</code>（类型参数不可省略）</td>
+</tr>
+<tr>
+<td>类型注解</td>
+<td><code>Point p</code></td>
+<td><code>Box[int] p</code></td>
+</tr>
+<tr>
+<td>方法类型</td>
+<td>固定</td>
+<td>随类型参数变化</td>
+</tr>
+<tr>
+<td>字段类型</td>
+<td>固定</td>
+<td>由类型参数决定</td>
+</tr>
+<tr>
+<td><code>type()</code> 返回</td>
+<td><code>"Point"</code></td>
+<td><code>"Box[int]"</code>（含类型参数）</td>
+</tr>
+</tbody>
+</table>
+</blockquote>
+<h3 id="struct-完整示例">struct 完整示例</h3>
+<h4 id="学生管理系统">学生管理系统</h4>
+<pre><code class="language-leno">struct Student {
+    string name = &quot;&quot;
+    int age = 0
+    Array[int] scores = []
+
+    func averageScore():float {
+        if (scores.len() == 0) {
+            return 0.0
+        }
+        int total = 0
+        for scores to score {
+            total = total + score
+        }
+        return total / scores.len()
+    }
+}
+
+struct Class {
+    string name = &quot;&quot;
+    Array[Student] students = []
+
+    func addStudent(Student s) {
+        students.add(s)
+    }
+
+    func getAverageAge():float {
+        if (students.len() == 0) {
+            return 0.0
+        }
+        int total = 0
+        for students to s {
+            total = total + s.age
+        }
+        return total / students.len()
+    }
+}
+
+main() {
+    var mathClass = new Class()
+    mathClass.name = &quot;数学一班&quot;
+
+    var s1 = new Student()
+    s1.name = &quot;张三&quot;
+    s1.age = 18
+    s1.scores = [85, 90, 78]
+
+    var s2 = new Student()
+    s2.name = &quot;李四&quot;
+    s2.age = 19
+    s2.scores = [92, 88, 95]
+
+    mathClass.addStudent(s1)
+    mathClass.addStudent(s2)
+
+    print(&quot;班级: &quot; + mathClass.name)
+    print(&quot;平均年龄: &quot; + mathClass.getAverageAge())
+    print(&quot;张三平均分: &quot; + s1.averageScore())
+}
+</code></pre>
+<h4 id="二叉搜索树">二叉搜索树</h4>
+<pre><code class="language-leno">struct TreeNode {
+    int value
+    TreeNode? left = null
+    TreeNode? right = null
+}
+
+struct BST {
+    TreeNode? root = null
+
+    func insert(int val) {
+        root = insertNode(root, val)
+    }
+
+    func insertNode(TreeNode node, int val):TreeNode {
+        if (node == null) {
+            var newNode = new TreeNode()
+            newNode.value = val
+            return newNode
+        }
+        if (val &lt; node.value) {
+            node.left = insertNode(node.left, val)
+        } else if (val &gt; node.value) {
+            node.right = insertNode(node.right, val)
+        }
+        return node
+    }
+
+    func inorder() {
+        inorderTraversal(root)
+    }
+
+    func inorderTraversal(TreeNode node) {
+        if (node == null) {
+            return
+        }
+        inorderTraversal(node.left)
+        print(node.value)
+        print(&quot; &quot;)
+        inorderTraversal(node.right)
+    }
+}
+
+main() {
+    var tree = new BST()
+    tree.insert(50)
+    tree.insert(30)
+    tree.insert(70)
+    tree.insert(20)
+    tree.insert(40)
+
+    print(&quot;中序遍历: &quot;)
+    tree.inorder()    // 输出: 20 30 40 50 70
+}
+</code></pre>
+<h3 id="struct-性能优化">struct 性能优化</h3>
+<p>Leno 对 struct 字段访问进行了优化，编译期确定字段索引，运行时直接访问，避免线性搜索。</p>
+<p><strong>性能数据（100万次访问）</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>访问方式</th>
+<th>耗时</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>p.y</code></td>
+<td>~47ms</td>
+<td>O(1) 直接索引访问</td>
+</tr>
+<tr>
+<td><code>p["y"]</code></td>
+<td>~62ms</td>
+<td>O(n) 字符串查找</td>
+</tr>
+</tbody>
+</table>
+<p><strong>优化建议</strong>：</p>
+<ol>
+<li><strong>优先使用字段访问</strong> <code>obj.field</code> 而不是 <code>obj["field"]</code></li>
+<li><strong>在方法内直接访问字段</strong>，编译器会自动优化为直接索引</li>
+<li><strong>字段数量无性能担忧</strong>，即使 struct 有几十个字段，访问速度仍然是 O(1)</li>
+</ol>
+<p><strong>字段较多时的性能对比</strong>：</p>
+<pre><code class="language-leno">struct BigStruct {
+    int field0
+    int field1
+    // ... 更多字段
+    int field19
+}
+
+main() {
+    var obj = new BigStruct(field19 = 100)
+
+    // 访问第 20 个字段：
+    // - 字段访问：O(1)，直接定位
+    // - 索引访问：O(n)，需要遍历比较字段名
+    var val = obj.field19
+}
+</code></pre>
+<h3 id="构造函数与析构函数">构造函数与析构函数</h3>
+<p>Leno 支持 struct 的构造函数和析构函数，用于在创建实例时自动初始化、离开作用域时自动清理资源。</p>
+<h4 id="构造函数">构造函数</h4>
+<p><code>func StructName()</code> — 与 struct 同名的方法即为构造函数，在 <code>new</code> 创建实例并完成字段赋值后自动调用，<strong>不能有参数</strong>。</p>
+<pre><code class="language-leno">struct Counter {
+    int count = 0
+
+    func Counter() {
+        count = 10   // 构造时将 count 初始化为 10
+    }
+}
+
+main() {
+    var c = new Counter()
+    print(c.count)   // 10
+}
+</code></pre>
+<p>构造函数的典型用途：初始化计算字段、分配资源、设置默认状态。</p>
+<h4 id="析构函数">析构函数</h4>
+<p><code>func ~StructName()</code> — 以 <code>~</code> 开头且与 struct 同名的方法即为析构函数，在变量离开作用域时自动调用，<strong>不能有参数和返回值</strong>。</p>
+<pre><code class="language-leno">import ffi
+
+int alive = 0
+
+struct Resource {
+    Ptr handle = null
+
+    func Resource() {
+        handle = ffi.malloc(1024)
+        alive = alive + 1
+    }
+
+    func ~Resource() {
+        if handle != null {
+            ffi.free(handle)
+            handle = null
+        }
+        alive = alive - 1
+    }
+}
+
+main() {
+    print(alive)    // 0
+    func test() {
+        var r = new Resource()
+        print(alive)    // 1（构造函数已调用）
+    }
+    test()
+    print(alive)    // 0（析构函数已调用，资源已释放）
+}
+</code></pre>
+<h4 id="pri-字段怎么填-工厂不必写一套-setter"><code>pri</code> 字段怎么填：工厂<strong>不必</strong>写一套 setter</h4>
+<p><code>pri</code> 是<strong>字段级</strong>私有 —— <strong>只有该 struct 自己的方法</strong>能读写它（跨模块会拦 ✓，<strong>同一模块</strong>里的普通函数、
+<strong>兄弟 struct 的方法</strong>也一律拦 ✓）。所以"工厂拿不到私有字段"是<strong>有意</strong>的边界，不是缺陷：要填初值就用
+<strong>本 struct 自己的方法</strong>（构造函数 / 自己的方法 / 析构函数都在这个允许范围内 ✓）。</p>
+<table>
+<thead>
+<tr>
+<th>场景</th>
+<th>写法</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>固定初值</td>
+<td><code>func T() { x = 7 }</code></td>
+<td>构造函数：<code>new T()</code> 并完成字段赋值后自动跑；<strong>不能有参数</strong> ✓</td>
+</tr>
+<tr>
+<td>参数化初值</td>
+<td>加一个自己的方法，如 <code>func init(Dict o) { … }</code></td>
+<td>一次填完<strong>所有</strong> <code>pri</code> 字段 ⇒ 工厂只剩两行 ✓</td>
+</tr>
+<tr>
+<td>释放资源</td>
+<td><code>func ~T() { … }</code></td>
+<td>析构函数：与上两者成对，全部留在类型自己的代码里 ✓</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-leno">int alive = 0
+
+struct T {
+    pri int x = 0
+    pri string name = &quot;&quot;
+
+    func T() {               // 固定初值（构造函数不能有参数 ✓）
+        x = 1
+        alive = alive + 1
+    }
+    func init(Dict o) {      // 参数化初值：一次填完所有 pri 字段 ✓
+        x = o.get(&quot;x&quot;, x)
+        name = o.get(&quot;name&quot;, &quot;&quot;)
+    }
+    func ~T() {              // 析构（不能有参数/返回值 ✓）
+        alive = alive - 1
+    }
+    func show(): string { return _str(x) + &quot;/&quot; + name }
+}
+
+func make(Dict o): T {       // 工厂只要两行，不再&quot;每个字段一个 setter&quot; ✓
+    var t = new T()
+    t.init(o)
+    return t
+}
+
+main() {
+    print(alive)             // 0
+    func scope() {
+        var t = make({x: 7, name: &quot;abc&quot;})
+        print(t.show())      // 7/abc
+        print(alive)         // 1（构造函数已跑）
+    }
+    scope()
+    print(alive)             // 0（离开作用域析构已跑）
+}
+</code></pre>
+<blockquote>
+<p>⚠ 两条<strong>不存在</strong>的写法（别去找）：① <code>new T() { field: v, … }</code> 这种<strong>字面初始化</strong> —— Leno 不做这条
+语法（它会绕过字段校验/不变量，例如给 <code>value</code> 塞越界值 ✗）；② 把 <code>pri</code> 放宽成"同模块可见" ——
+那条边界正是"字段只能被本 struct 的代码改"，是<strong>有意</strong>的。完整理由（含实测与替代方案评估）见
+<code>语言摩擦与隐式契约清单.md</code> 的 <strong>M5c</strong> ✓</p>
+</blockquote>
+<h4 id="引用语义-只有-new-变量负责析构">引用语义：只有 new 变量负责析构</h4>
+<p>Leno 的 struct 赋值是<strong>引用</strong>（不是拷贝），因此只有 <code>var x = new Struct()</code> 的变量承担析构义务，赋值产生的引用不会重复析构：</p>
+<pre><code class="language-leno">int destroyed = 0
+
+struct S {
+    func S() {}
+    func ~S() { destroyed = destroyed + 1 }
+}
+
+main() {
+    var d = new S()
+    var d2 = d       // d2 是引用，不触发析构
+    print(destroyed) // 0
+}                    // 只有 d 触发析构 → destroyed = 1
+</code></pre>
+<h4 id="析构触发时机">析构触发时机</h4>
+<p>析构函数在以下情况自动调用：</p>
+<table>
+<thead>
+<tr>
+<th>场景</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>作用域结束</td>
+<td>块 <code>{}</code> 结束时，逆序析构块内变量</td>
+</tr>
+<tr>
+<td>return 语句</td>
+<td>函数 return 时，先析构局部变量再返回值</td>
+</tr>
+<tr>
+<td>多个对象</td>
+<td>后构造的先析构（C++ 风格逆序）</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-leno">string order = &quot;&quot;
+
+struct S {
+    string name = &quot;&quot;
+    func S() {}
+    func ~S() { order = order + name }
+}
+
+func test() {
+    var a = new S(name=&quot;A&quot;)
+    var b = new S(name=&quot;B&quot;)
+    var c = new S(name=&quot;C&quot;)
+    // 逆序析构：C → B → A
+}
+
+main() {
+    test()
+    print(order)    // &quot;CBA&quot;
+}
+</code></pre>
+<h4 id="内部块作用域的析构">内部块作用域的析构</h4>
+<pre><code class="language-leno">string order = &quot;&quot;
+
+struct S {
+    string name = &quot;&quot;
+    func S() {}
+    func ~S() { order = order + name }
+}
+
+func test() {
+    var a = new S(name=&quot;A&quot;)
+    if true {
+        var b = new S(name=&quot;B&quot;)
+        if true {
+            var c = new S(name=&quot;C&quot;)
+        }   // C 析构 → order = &quot;C&quot;
+    }       // B 析构 → order = &quot;CB&quot;
+}           // A 析构 → order = &quot;CBA&quot;
+</code></pre>
+<h4 id="注意事项">注意事项</h4>
+<ol>
+<li><strong>不能显式调用</strong>构造函数和析构函数——它们由编译器自动插入调用</li>
+<li><strong>每个 struct 最多一个</strong>构造函数和一个析构函数</li>
+<li><strong>构造函数返回 self</strong>——即使写了 <code>return expr</code>，实际返回的仍是实例本身</li>
+<li><strong>悬空引用风险</strong>——如果将 new 创建的变量赋给外层变量，内层析构后外层引用将失效：</li>
+</ol>
+<pre><code class="language-leno">Dialog g   // 外层变量
+
+func foo() {
+    Dialog d = new Dialog(style={})
+    g = d         // g 是引用，无析构义务
+}                  // d 析构 → 窗口销毁，但 g 还指向它
+
+g.run(...)        // ⚠️ 悬空引用，会崩溃！
+</code></pre>
+<blockquote>
+<p><strong>最佳实践</strong>：析构函数管理资源的 struct 尽量作为局部变量使用，不要将引用存到更外层的作用域。</p>
+</blockquote>
+<h4 id="return-返回值优化-nrvo">return 返回值优化（NRVO）</h4>
+<p>当你<strong>直接返回</strong>一个局部 struct 变量时（如 <code>return r</code>），Leno 会自动执行<strong>返回值优化</strong>，跳过该变量的析构函数。因为值的所有权已经转移给调用者，局部变量不应在 return 时被销毁。</p>
+<pre><code class="language-leno">int alive = 0
+
+struct Box {
+    int value = 0
+
+    func Box() {
+        alive = alive + 1
+    }
+
+    func ~Box() {
+        alive = alive - 1
+    }
+}
+
+// 直接返回局部变量 —— 触发 NRVO，return 时跳过析构
+func makeBox(int v): Box {
+    var b = new Box(value=v)
+    return b          // NRVO：b 的析构在 return 时不触发
+}
+
+main() {
+    assert_eq(alive, 0)
+
+    var box = makeBox(42)
+    assert_eq(alive, 1, &quot;makeBox 中 new Box() 调用构造，return 时析构被跳过&quot;)
+
+    // box 出作用域时才触发析构
+    print(alive)      // 0
+}
+</code></pre>
+<p><strong>NRVO 触发条件</strong>：</p>
+<ul>
+<li><code>return &lt;局部变量&gt;</code> —— 变量名直接作为 return 表达式</li>
+<li><code>return &lt;表达式&gt;</code> —— 如 <code>return new Box()</code>，不会触发 NRVO，因为是临时对象</li>
+<li><code>return a, b</code> —— 多返回值中每个返回的局部变量都会独立判断</li>
+</ul>
+<p><strong>注意事项</strong>：</p>
+<blockquote>
+<p><strong>⚠️ NRVO 只跳过 return 时的析构，作用域结束时仍要析构</strong></p>
+<p>NRVO 跳过的是 <strong>return 语句处的析构</strong>，不是 <strong>作用域结束处的析构</strong>。</p>
+</blockquote>
+<pre><code class="language-text">// 【续上例】本块接在上一个代码块后面写，用到了上文定义的类型，
+// 单独编译会报&quot;未定义的类型/变量&quot;，这是预期结果。
+func makeBox(int v): Box {
+var b = new Box(value=v)
+return b          // NRVO 跳过
+}
+// 调用者得到 box 后，box 出作用域时析构
+</code></pre>
+<p>只有在直接返回局部变量时编译器才会应用 NRVO。如果返回的是表达式或临时值，不会触发：</p>
+<pre><code class="language-text">// 【续上例】本块接在上一个代码块后面写，用到了上文定义的类型，
+// 单独编译会报&quot;未定义的类型/变量&quot;，这是预期结果。
+func makeBoxExpr(int v): Box {
+return new Box(value=v)   // 不会触发 NRVO，临时对象在 return 时析构
+}
+
+main() {
+var box = makeBoxExpr(42)
+// makeBoxExpr 中 new Box() 没有局部变量承载，返回时无析构可跳过
+// 析构在 box 出作用域时触发
+}
+</code></pre>
+<h3 id="struct-常见问题">struct 常见问题</h3>
+<p><strong>Q: 为什么自引用 struct 必须设 null 默认值？</strong></p>
+<p>A: 否则会无限递归创建实例，导致栈溢出：</p>
+<pre><code class="language-text">// 【反例】本块里的 ❌ 行是**故意写错**的，用来演示编译器怎么报错；
+// 整块编译不过正是本节要讲的内容。
+// ❌ 错误
+struct Node {
+    Node next    // 创建 Node 时要创建 next，创建 next 时要创建 next.next...
+}
+
+// ✅ 正确
+struct Node {
+    Node next = null    // 默认为 null，停止递归
+}
+</code></pre>
+<p><strong>Q: 为什么 any 参数不能访问 struct 字段？</strong></p>
+<p>A: <code>any</code> 参数类型为 <code>any</code>，编译器不知道具体类型，无法生成字段访问指令：</p>
+<pre><code class="language-text">// 【反例】本块里的 ❌ 行是**故意写错**的，用来演示编译器怎么报错；
+// 整块编译不过正是本节要讲的内容。
+func test(any list) {
+    list.head = null    // ❌ 编译器不知道 list 是什么类型
+}
+
+// 应该使用具体类型
+func test(LinkedList list) {
+    list.head = null    // ✅ 编译器知道是 LinkedList
+}
+</code></pre>
+<p><strong>Q: 为什么 <code>any</code> 类型不能调用方法？</strong></p>
+<p>A: <code>any</code> 类型在编译期没有类型信息，编译器无法验证方法是否存在、参数是否匹配。旧版会全局搜
+索同名方法碰运气，导致不确定性行为。新版强制要求显式收窄：</p>
+<pre><code class="language-text">// 【反例】本块里的 ❌ 行是**故意写错**的，用来演示编译器怎么报错；
+// 整块编译不过正是本节要讲的内容。
+func test(any obj) {
+    obj.add(1)          // ❌ 编译错误：不能在 any 上调用方法
+
+    // 修复1：is 类型收窄
+    if obj is Array[int] {
+        obj.add(1)      // ✅ 守卫内 obj 是 Array[int]
+    }
+
+    // 修复2：参数显式声明类型
+}
+func test(Array[int] obj) {
+    obj.add(1)          // ✅
+}
+</code></pre>
+<p><strong>Q: 如何检查 null 字段？</strong></p>
+<p>A: 使用 <code>!= null</code> 或 <code>== null</code> 检查：</p>
+<pre><code class="language-leno">struct Container {
+    Dict? data = null
+}
+
+func safeAccess(Container c) {
+    if (c.data != null) {
+        // 安全访问
+        var v = c.data[&quot;key&quot;]
+    }
+}
+</code></pre>
+<p><strong>Q: 未定义的 struct 类型会报什么错？</strong></p>
+<p>A: 编译器会提示未定义的 struct 类型名：</p>
+<pre><code class="language-leno">UndefinedType x    // [未定义变量] 未定义的 struct 类型: UndefinedType
+</code></pre>
+<p><strong>Q: 类型名拼写错误会怎样？</strong></p>
+<p>A: 编译器会提示未定义的 struct 类型：</p>
+<pre><code class="language-leno">dic13412t a    // [未定义变量] 未定义的 struct 类型: dic13412t
+arry b         // [未定义变量] 未定义的 struct 类型: arry
+
+// ✅ 正确的类型名
+Dict d
+Array arr
+</code></pre>
+<p><strong>struct 特性总结：</strong></p>
+<table>
+<thead>
+<tr>
+<th>特性</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>定义</td>
+<td><code>struct 名称 { 类型 字段 = 默认值 }</code></td>
+</tr>
+<tr>
+<td>创建</td>
+<td><code>var obj = new StructName()</code></td>
+</tr>
+<tr>
+<td>访问</td>
+<td><code>obj.field</code>（推荐）或 <code>obj["field"]</code></td>
+</tr>
+<tr>
+<td>方法</td>
+<td>在 struct 内定义，直接访问字段</td>
+</tr>
+<tr>
+<td>构造函数</td>
+<td><code>func StructName()</code> 无参，new 后自动调用</td>
+</tr>
+<tr>
+<td>析构函数</td>
+<td><code>func ~StructName()</code> 无参无返回值，离开作用域自动调用</td>
+</tr>
+<tr>
+<td>引用语义</td>
+<td>赋值是引用，只有 new 变量负责析构</td>
+</tr>
+<tr>
+<td>嵌套</td>
+<td>支持，自引用必须设 null 默认值</td>
+</tr>
+<tr>
+<td>null 检查</td>
+<td>编译时警告访问可能为 null 的字段</td>
+</tr>
+<tr>
+<td>face</td>
+<td><code>face 名称 { func 签名 }</code> 定义接口</td>
+</tr>
+<tr>
+<td>impl</td>
+<td><code>struct 名称 impl Face1, Face2</code> 显式声明（必须，名义类型）</td>
+</tr>
+<tr>
+<td>impl 检查</td>
+<td>编译期检查方法缺失、返回类型、参数数量</td>
+</tr>
+<tr>
+<td>多态</td>
+<td>face 参数/变量只接受显式 impl 的 struct</td>
+</tr>
+<tr>
+<td>类型守卫</td>
+<td><code>if obj is FaceName</code> 运行时检查是否 impl 了 face</td>
+</tr>
+<tr>
+<td>安全转型</td>
+<td><code>var c = obj as StructName</code> 匹配返回原值，不匹配返回 null</td>
+</tr>
+<tr>
+<td>数组推断</td>
+<td>不同 struct 有公共 face 时推断为 Array[FaceName]</td>
+</tr>
+<tr>
+<td>跨模块 face</td>
+<td>import 模块中的 face 可用于 impl、参数、变量</td>
+</tr>
+<tr>
+<td>性能</td>
+<td>字段索引编译期确定，O(1) 访问</td>
+</tr>
+<tr>
+<td>use 导入</td>
+<td>支持 <code>use module.Struct</code>/<code>Face</code>/<code>Enum</code>/<code>Alias</code>/<code>Clib</code>/<code>CStruct</code>/<code>func</code> 导入，批量用 <code>use module.(A, B, C)</code></td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>核心原则</strong>：自引用设 null，访问先检查，参数用具体类型或 face，优先用字段访问！</p>
+</blockquote>
+<h3 id="结构体引用语义与深拷贝">结构体引用语义与深拷贝</h3>
+<blockquote>
+<p><strong>⚠️ 重要：struct 是引用类型——赋值、传参、返回、数组下标读取全部为引用传递，不会拷贝。</strong></p>
+</blockquote>
+<p>与数组一样，struct 实例在赋值给变量、传递给函数参数、作为函数返回值、或从数组中按下标读取时，<strong>传递的是引用（指针），而非值拷贝</strong>。修改新变量会影响原对象。</p>
+<pre><code class="language-leno">struct Node {
+    int id = 0
+    string name = &quot;&quot;
+    Array[int] data = []
+}
+
+main() {
+    // === 1. 赋值 = 引用传递 ===
+    Node a = new Node()
+    a.id = 10; a.data.add(1)
+
+    Node b = a           // b 和 a 指向同一个对象
+    b.id = 999; b.data.add(2)
+    print(a.id)          // 999（a 也被修改了）
+    print(a.data.len())  // 2
+
+    // === 2. 传参 = 引用传递 ===
+    mutate(a)
+    print(a.id)          // 888（函数内修改影响了 a）
+
+    // === 3. 数组下标读取 = 引用传递 ===
+    Array[Node] arr = []
+    arr.add(new Node(id = 100))
+    var n = arr[0]       // n 和 arr[0] 指向同一个对象
+    n.id = 200
+    print(arr[0].id)     // 200（arr[0] 也被修改了）
+
+    // === 4. .copy() 深拷贝 ===
+    Node c = a.copy()    // c 是独立的深拷贝
+    c.id = 0; c.data.add(99)
+    print(a.id)          // 888（a 不受影响）
+    print(a.data.len())  // 2（a 不受影响）
+    print(c.data.len())  // 3
+}
+
+func mutate(Node n) {
+    n.id = 888
+    n.name = &quot;mutated&quot;
+}
+</code></pre>
+<p><strong>需要独立副本时使用 <code>.copy()</code></strong>：<code>.copy()</code> 方法递归深拷贝结构体所有字段（含嵌套数组、字典、结构体），返回完全独立的副本。</p>
+<blockquote>
+<p><strong>💡 与其他语言的对比</strong></p>
+<table>
+<thead>
+<tr>
+<th>操作</th>
+<th>Leno</th>
+<th>Python</th>
+<th>Go</th>
+<th>C#</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>赋值 <code>b = a</code></td>
+<td>引用</td>
+<td>引用</td>
+<td>值拷贝(struct)</td>
+<td>引用(class)</td>
+</tr>
+<tr>
+<td>传参 <code>f(a)</code></td>
+<td>引用</td>
+<td>引用</td>
+<td>值拷贝(struct)</td>
+<td>引用(class)</td>
+</tr>
+<tr>
+<td>显式深拷贝</td>
+<td><code>.copy()</code></td>
+<td><code>copy.deepcopy()</code></td>
+<td>需手写</td>
+<td><code>.Clone()</code></td>
+</tr>
+</tbody>
+</table>
+<p>Leno 的语义类似 Python——对象变量都是引用，赋值不拷贝。与 Go 的值类型 struct 不同，Leno 的 struct 实例始终在堆上，变量持有的是指针。</p>
+</blockquote>
+<blockquote>
+<p><strong>⚠️ 常见陷阱：函数返回后修改</strong></p>
+<p>从函数返回的 struct 实例也是引用，修改它会直接影响原始对象：</p>
+</blockquote>
+<pre><code class="language-leno">func find_node(Array[Node] list, int id): Node {
+for list.len() to i {
+if list[i].id == id { return list[i] }
+}
+Node empty = new Node(); return empty
+}
+
+// 调用方
+Node found = find_node(arr, 2)
+found.name = &quot;modified&quot;    // 直接修改了 arr 中的原始节点！
+</code></pre>
+<p>如果需要只读快照，请用 <code>.copy()</code> 或逐字段手动构造新实例。</p>
+<hr>
+<h2 id="face-接口">face（接口）</h2>
+<p>face 用于定义方法签名契约，让不同 struct 实现相同的行为，实现多态。Leno 采用<strong>名义类型（nominal typing）</strong>——struct 必须<strong>显式声明 <code>impl</code></strong> 才算实现 face。</p>
+<h3 id="定义-face">定义 face</h3>
+<pre><code class="language-leno">face 名称 {
+    func 方法名(参数列表):返回类型
+    ...
+}
+</code></pre>
+<p>face 体只含方法签名，不含字段、不含方法体：</p>
+<pre><code class="language-leno">face Speaker {
+    func speak():string
+}
+
+face Writer {
+    func write(string content)
+    func flush()
+}
+</code></pre>
+<h3 id="泛型-face">泛型 face</h3>
+<p>face 也支持泛型类型参数，在名称后添加 <code>[T, U, ...]</code>：</p>
+<pre><code class="language-leno">face Comparable[T] {
+    func compareTo(T other): int
+}
+
+face Convertible[T, U] {
+    func convert(T input): U
+}
+</code></pre>
+<p>struct 实现泛型 face 时，方法签名中的泛型参数会被替换为具体类型：</p>
+<pre><code class="language-leno">face Comparable[T] {
+    func compareTo(T other): int
+}
+
+struct IntBox impl Comparable[int] {
+    int value
+
+    func compareTo(int other): int {
+        if self.value &lt; other { return -1 }
+        if self.value &gt; other { return 1 }
+        return 0
+    }
+}
+
+var box = new IntBox(value=42)
+print(box.compareTo(10))    // 1
+print(box.compareTo(42))    // 0
+print(box.compareTo(100))   // -1
+</code></pre>
+<blockquote>
+<p><strong>💡 泛型 face 的类型参数</strong></p>
+<ul>
+<li>泛型 face 的类型参数在 struct <code>impl</code> 时确定具体类型，<strong>参数和返回类型都会被替换</strong></li>
+<li>同一个 face 可以被不同 struct 以不同类型参数实现</li>
+<li><strong>泛型 face impl 完全支持</strong>，含 T 在参数和返回类型位置</li>
+<li><strong>约束检查完全支持</strong>：<code>func f[T: Comparable](T a, T b)</code> 可以约束 T</li>
+</ul>
+</blockquote>
+<pre><code class="language-text">// 【续上例】本块接在上一个代码块后面写，用到了上文定义的类型，
+// 单独编译会报&quot;未定义的类型/变量&quot;，这是预期结果。
+// 泛型 face：T 在返回类型
+face Box[T] {
+func unwrap(): T
+func wrap(T v)
+}
+
+struct IntBox impl Box[int] {
+int value = 0
+func unwrap(): int { return self.value }
+func wrap(int v) { self.value = v }
+}
+
+struct StrBox impl Box[string] {
+string value = &quot;&quot;
+func unwrap(): string { return self.value }
+func wrap(string v) { self.value = v }
+}
+
+var ib = new IntBox(value=42)
+assert_eq(ib.unwrap(), 42)  // ✅ T 被替换为 int
+
+// 泛型 face：T 在参数位置
+face Comparable[T] {
+func compareTo(T other): int
+}
+
+struct OrdInt impl Comparable[int] {
+int value
+func compareTo(int other): int { ... }
+}
+
+// 泛型约束
+func maxBy[T: Comparable](T a, T b): T {
+if a.compareTo(b) &gt;= 0 { return a }
+return b
+}
+</code></pre>
+<h3 id="struct-实现-face">struct 实现 face</h3>
+<p>struct 必须<strong>显式声明 <code>impl</code></strong> 才算实现 face，仅方法签名匹配不算实现：</p>
+<pre><code class="language-text">// 【反例】本块里的 ❌ 行是**故意写错**的，用来演示编译器怎么报错；
+// 整块编译不过正是本节要讲的内容。
+face Speaker {
+    func speak():string
+}
+
+// ✅ 正确：显式声明 impl
+struct Dog impl Speaker {
+    string name = &quot;&quot;
+    func speak():string { return &quot;woof&quot; }
+}
+
+// ❌ 错误：没有 impl 声明，即使方法签名匹配也不能作为 Speaker 使用
+struct Cat {
+    func speak():string { return &quot;meow&quot; }
+}
+// Cat 有 speak():string 方法，但未声明 impl Speaker，不能传给 Speaker 参数
+</code></pre>
+<p><strong>为什么必须显式 impl？</strong> 防止意外满足接口：</p>
+<pre><code class="language-text">// 【反例】本块里的 ❌ 行是**故意写错**的，用来演示编译器怎么报错；
+// 整块编译不过正是本节要讲的内容。
+face Serializable { func serialize():string }
+
+struct Password {
+    string value = &quot;&quot;
+    func serialize():string { return value }    // 只是碰巧签名相同
+}
+
+func save(Serializable s) { }    // ⚠ 占位体要写 `{ }`；`{ ... }` 里的 `...` 不是合法 Leno
+
+main() {
+    var p = new Password()
+    save(p)    // ❌ 编译错误：Password 未 impl Serializable
+}
+</code></pre>
+<p><strong>多个 face 用逗号分隔：</strong></p>
+<pre><code class="language-text">// 【续上例】本块接在上一个代码块后面写，用到了上文定义的类型，
+// 单独编译会报&quot;未定义的类型/变量&quot;，这是预期结果。
+struct FileLogger impl Writer, Speaker {
+    func write(string content) { }
+    func flush() { }
+    func speak():string { return &quot;FileLogger&quot; }
+}
+</code></pre>
+<p><strong>impl 编译期检查：</strong></p>
+<pre><code class="language-text">// 【反例】本块里的 ❌ 行是**故意写错**的，用来演示编译器怎么报错；
+// 整块编译不过正是本节要讲的内容。
+// ❌ 编译错误：声明了但缺少方法
+struct Fish impl Speaker {
+    func swim() { }    // 缺少 speak() 方法
+}
+
+// ❌ 编译错误：返回类型不匹配
+struct BadSpeaker impl Speaker {
+    func speak():int { return 42 }    // face 声明返回 string
+}
+
+// ❌ 编译错误：参数数量不匹配
+face Adder {
+    func add(int a, int b):int
+}
+
+struct BadAdder impl Adder {
+    func add(int a):int { return a }    // face 声明 2 个参数，实际只有 1 个
+}
+</code></pre>
+<p><strong>编译期 impl 检查规则：</strong></p>
+<table>
+<thead>
+<tr>
+<th>检查项</th>
+<th>说明</th>
+<th>示例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>方法缺失</td>
+<td>struct 必须实现 face 声明的所有方法</td>
+<td><code>impl Speaker</code> 但没有 <code>speak()</code> → 报错</td>
+</tr>
+<tr>
+<td>返回类型匹配</td>
+<td>方法返回类型必须与 face 声明一致</td>
+<td>face 声明 <code>:int</code>，struct 返回 <code>:string</code> → 报错</td>
+</tr>
+<tr>
+<td>参数数量匹配</td>
+<td>方法参数数量（不含 self）必须与 face 一致</td>
+<td>face 声明 2 个参数，struct 只有 1 个 → 报错</td>
+</tr>
+<tr>
+<td>跨模块 face</td>
+<td>导入模块的 face 同样适用以上检查</td>
+<td><code>use pm.ProcessManager</code> 后 <code>impl ProcessManager</code> → 检查</td>
+</tr>
+</tbody>
+</table>
+<p><strong>未 impl 但传给 face 参数时的错误提示：</strong></p>
+<pre><code class="language-text">// 【反例】本块里的 ❌ 行是**故意写错**的，用来演示编译器怎么报错；
+// 整块编译不过正是本节要讲的内容。
+struct Dog {
+    func speak():string { return &quot;woof&quot; }
+}
+
+func make_sound(Speaker s) { }    // ⚠ 占位体要写 `{ }`；`{ ... }` 里的 `...` 不是合法 Leno
+
+main() {
+    var d = new Dog()
+    make_sound(d)    // ❌ 编译错误：
+    // make_sound 第 1 个参数类型不匹配: 期望 face Speaker, 实际 struct Dog
+    // (struct 'Dog' 未实现 face 'Speaker'，请添加 impl: struct Dog impl Speaker { ... })
+}
+</code></pre>
+<p><strong>空 face（标记接口）：</strong></p>
+<p>face 可以不声明任何方法，作为标记接口使用：</p>
+<pre><code class="language-leno">face Empty {
+}
+
+struct Thing impl Empty {
+    string name = &quot;&quot;
+}
+
+func check(Empty e) {
+    print(&quot;got empty face&quot;)
+}
+
+main() {
+    var t = new Thing()
+    check(t)    // 输出: got empty face
+}
+</code></pre>
+<h3 id="face-作为参数类型">face 作为参数类型</h3>
+<pre><code class="language-text">// 【续上例】本块接在上一个代码块后面写，用到了上文定义的类型，
+// 单独编译会报&quot;未定义的类型/变量&quot;，这是预期结果。
+func make_sound(Speaker s) {
+    print(s.speak())
+}
+
+var d = new Dog()
+make_sound(d)    // 输出: woof
+</code></pre>
+<h3 id="face-作为变量类型">face 作为变量类型</h3>
+<pre><code class="language-text">// 【反例】本块里的 ❌ 行是**故意写错**的，用来演示编译器怎么报错；
+// 整块编译不过正是本节要讲的内容。
+Speaker s = new Dog()
+print(s.speak())     // ✅ 可以调用 face 定义的方法
+
+s = new Cat()        // ❌ 编译错误：Cat 未 impl Speaker
+</code></pre>
+<p><strong>face 变量的访问限制</strong>：face 变量只能访问 face 中定义的方法，不能访问底层 struct 的字段或非 face 方法：</p>
+<pre><code class="language-text">// 【反例】本块里的 ❌ 行是**故意写错**的，用来演示编译器怎么报错；
+// 整块编译不过正是本节要讲的内容。
+face Speaker {
+    func speak():string
+}
+
+struct Dog impl Speaker {
+    string name
+    int age
+
+    func speak():string { return &quot;woof from &quot; + self.name }
+    func getAge():int { return self.age }
+}
+
+var d = new Dog(name=&quot;Rex&quot;, age=3)
+Speaker s = d
+
+print(s.speak())     // ✅ face 定义的方法
+print(s.name)        // ❌ 编译错误：face 'Speaker' 没有字段或方法 'name'
+print(s.getAge())    // ❌ 编译错误：face 'Speaker' 没有字段或方法 'getAge'
+
+// 需要通过 as 转型访问底层 struct
+var dog = s as Dog
+print(dog.name)      // ✅ 转型后可以访问
+print(dog.getAge())  // ✅ 转型后可以调用
+</code></pre>
+<blockquote>
+<p><strong>💡 设计理念</strong>：face 是编译期契约，不是运行时包装。类型擦除后底层就是 struct，但编译器会确保 face 变量只使用 face 契约中声明的成员。需要访问底层实现时，用 <code>as</code> 转型明确意图。</p>
+</blockquote>
+<h3 id="face-类型守卫">face 类型守卫</h3>
+<p>使用 <code>is</code> 运算符在运行时检查 struct 是否实现了某个 face（仅检查显式 <code>impl</code> 声明）：</p>
+<pre><code class="language-text">// 【续上例】本块接在上一个代码块后面写，用到了上文定义的类型，
+// 单独编译会报&quot;未定义的类型/变量&quot;，这是预期结果。
+var obj = new Dog()
+if obj is Speaker {
+    print(obj.speak())     // 守卫内 obj 视为 Speaker 类型
+}
+
+// not is 否定检查
+if obj not is Speaker {
+    print(&quot;不是 Speaker&quot;)
+}
+</code></pre>
+<p><strong>显式 impl vs 无 impl 的区别</strong>：</p>
+<pre><code class="language-text">// 【反例】本块里的 ❌ 行是**故意写错**的，用来演示编译器怎么报错；
+// 整块编译不过正是本节要讲的内容。
+face Speaker {
+    func speak():string
+}
+
+// 显式声明 impl
+struct Dog impl Speaker {
+    func speak():string { return &quot;woof&quot; }
+}
+
+// 没有 impl 声明，即使方法签名匹配也不算实现
+struct Duck {
+    func speak():string { return &quot;quack&quot; }
+}
+
+main() {
+    var d = new Dog()
+    var duck = new Duck()
+
+    if d is Speaker {
+        print(&quot;Dog is Speaker&quot;)        // ✅ 输出
+    }
+    if duck is Speaker {
+        print(&quot;Duck is Speaker&quot;)       // ❌ 不会输出（Duck 未 impl Speaker）
+    }
+}
+</code></pre>
+<p><strong>face 类型守卫速查表</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>表达式</th>
+<th>条件</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>obj is Face</code></td>
+<td>struct 显式 <code>impl Face</code></td>
+<td><code>true</code></td>
+</tr>
+<tr>
+<td><code>obj is Face</code></td>
+<td>struct 未 <code>impl Face</code>（即使方法签名匹配）</td>
+<td><code>false</code></td>
+</tr>
+<tr>
+<td><code>obj not is Face</code></td>
+<td>上述条件的否定</td>
+<td>相反结果</td>
+</tr>
+<tr>
+<td><code>obj as StructName</code></td>
+<td>obj 是指定 struct</td>
+<td>原值（struct 实例）</td>
+</tr>
+<tr>
+<td><code>obj as StructName</code></td>
+<td>obj 不是指定 struct</td>
+<td><code>null</code></td>
+</tr>
+<tr>
+<td><code>obj as Face</code></td>
+<td>obj 实现了指定 face（显式 impl）</td>
+<td>原值（struct 实例）</td>
+</tr>
+<tr>
+<td><code>obj as Face</code></td>
+<td>obj 未实现指定 face</td>
+<td><code>null</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="as-安全类型转换">as 安全类型转换</h3>
+<p><code>as</code> 运算符用于安全向下转型，匹配返回原值，不匹配返回 <code>null</code>：</p>
+<pre><code class="language-leno">face Shape {
+    func area():float
+}
+
+struct Circle impl Shape {
+    float radius = 1.0
+    func area():float { return 3.14159 * radius * radius }
+}
+
+func describe(Shape s) {
+    var c = s as Circle
+    if c != null {
+        print(&quot;Circle radius=&quot; + _str(c.radius))    // ✅ 安全访问 Circle 字段
+    }
+}
+</code></pre>
+<p><strong><code>as</code> 与 <code>is</code> 的区别：</strong></p>
+<table>
+<thead>
+<tr>
+<th>特性</th>
+<th><code>is</code></th>
+<th><code>as</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>返回值</td>
+<td><code>bool</code>（true/false）</td>
+<td>原值或 <code>null</code></td>
+</tr>
+<tr>
+<td>用途</td>
+<td>条件判断</td>
+<td>安全转型 + null 检查</td>
+</tr>
+<tr>
+<td>典型场景</td>
+<td><code>if x is Dog { ... }</code></td>
+<td><code>var d = s as Dog; if d != null { ... }</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong><code>as</code> 与类型转换函数的区别：</strong></p>
+<table>
+<thead>
+<tr>
+<th>写法</th>
+<th>语义</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>42 as float</code></td>
+<td>值转换</td>
+<td><code>42.0</code>（int→float 转换）</td>
+</tr>
+<tr>
+<td><code>_float(42)</code></td>
+<td>强制类型转换</td>
+<td><code>42.0</code>（int→float 转换）</td>
+</tr>
+<tr>
+<td><code>256 as u8</code></td>
+<td>截断</td>
+<td><code>0</code>（丢弃高位）</td>
+</tr>
+<tr>
+<td><code>"abc" as int</code></td>
+<td>类型检查</td>
+<td><code>null</code>（不可转换）</td>
+</tr>
+<tr>
+<td><code>_int("abc")</code></td>
+<td>强制类型转换</td>
+<td>运行时错误（解析失败）</td>
+</tr>
+<tr>
+<td><code>100 as string</code></td>
+<td>自动转换</td>
+<td><code>"100"</code>（int→string）</td>
+</tr>
+<tr>
+<td><code>3.14 as string</code></td>
+<td>自动转换</td>
+<td><code>"3.14"</code>（float→string）</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>核心区别</strong>：<code>as</code> 对原生类型做值转换/截断（包括 int/float→string 自动转字符串），对结构类型做安全检查（不匹配返回 <code>null</code>）；<code>_int()</code>/<code>_float()</code> 等是强制类型转换，失败抛运行时错误。</p>
+</blockquote>
+<h3 id="face-数组类型推断">face 数组类型推断</h3>
+<p>当数组中包含多个实现了同一 face 的 struct 时，编译器自动推断为该 face 类型：</p>
+<pre><code class="language-text">// 【续上例】本块接在上一个代码块后面写，face 在上文定义，
+// 单独编译会报&quot;未定义的 face&quot;，这是预期结果。
+struct Dog impl Speaker {
+    func speak():string { return &quot;woof&quot; }
+}
+
+struct Cat impl Speaker {
+    func speak():string { return &quot;meow&quot; }
+}
+
+main() {
+    // 同类型 struct → Array[Dog]
+    var dogs = [new Dog(), new Dog()]
+    print(type(dogs))    // Array[Dog]
+
+    // 不同 struct，有公共 face → Array[Speaker]
+    var animals = [new Dog(), new Cat()]
+    print(type(animals))    // Array[Speaker]
+
+    // 遍历时元素类型为 Speaker，可调用 face 方法
+    for animals to s {
+        print(s.speak())    // woof, meow
+    }
+}
+</code></pre>
+<p><strong>混合 struct 和 face 变量</strong>：</p>
+<pre><code class="language-text">// 【续上例】本块接在上一个代码块后面写，用到了上文定义的类型，
+// 单独编译会报&quot;未定义的类型/变量&quot;，这是预期结果。
+main() {
+    Speaker a = new Dog()    // face 类型变量
+    var d = new Dog()        // struct 类型变量
+
+    // face + struct → Array[Speaker]
+    var mixed = [a, d]
+    print(type(mixed))    // Array[Speaker]
+}
+</code></pre>
+<p><strong>推断规则：</strong></p>
+<table>
+<thead>
+<tr>
+<th>数组元素</th>
+<th>推断结果</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>[Dog, Dog]</code></td>
+<td><code>Array[Dog]</code></td>
+<td>同类型，保持原类型</td>
+</tr>
+<tr>
+<td><code>[Dog, Cat]</code>（都 impl Speaker）</td>
+<td><code>Array[Speaker]</code></td>
+<td>不同 struct，找公共 face</td>
+</tr>
+<tr>
+<td><code>[Dog, Fish]</code>（Fish 无 impl）</td>
+<td><code>Array[any]</code></td>
+<td>无公共 face，退化为 any</td>
+</tr>
+<tr>
+<td><code>[Speaker, Cat]</code></td>
+<td><code>Array[Speaker]</code></td>
+<td>face + impl struct → face</td>
+</tr>
+<tr>
+<td><code>[Dog, Speaker]</code></td>
+<td><code>Array[Speaker]</code></td>
+<td>struct + face → face</td>
+</tr>
+<tr>
+<td><code>[Speaker, Speaker]</code></td>
+<td><code>Array[Speaker]</code></td>
+<td>face + face → face</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>⚠️ 注意：</strong> 数组类型推断基于<strong>显式 impl 声明</strong>。如果 struct 没有 <code>impl</code> 声明，即使方法签名匹配，也不会被推断为该 face 类型。</p>
+</blockquote>
+<h4 id="实战踩坑记录-face-数组-跨模块类型">⚠️ 实战踩坑记录（face 数组 / 跨模块类型）</h4>
+<p>以下是从实际 GUI 控件库（把 <code>Button</code>/<code>Label</code>/<code>Edit</code> 统一放进 <code>Array[Widget]</code> 由窗口调度）开发中踩出的真实问题。其中提到的历史限制<strong>已在当前版本解除</strong>，保留记录是为了让旧代码/旧教程对得上：</p>
+<ol>
+<li><strong>泛型实参可以写模块限定名</strong>
+   <code>Array[a.Speaker]</code>、<code>Box[a.Dog]</code> 现在都直接可用（旧版本会报"不支持模块限定名"）。<code>use</code> 后的短名同样可用：</li>
+</ol>
+<pre><code class="language-text">// 【续上例】本块接在上一个代码块后面写，用到了上文定义的类型，
+// 单独编译会报&quot;未定义的类型/变量&quot;，这是预期结果。
+   import &quot;animal.leno&quot; as a
+
+   Array[a.Speaker] arr = []    // ✅ 直接写模块限定名
+   use a.Speaker
+   Array[Speaker] arr2 = []     // ✅ 也可以先用 use，再写短名
+</code></pre>
+<ol>
+<li><strong>struct 存入 <code>Array[face]</code> 可直接 add</strong>
+   <code>impl</code> 了该 face 的 struct 可直接 <code>arr.add(d)</code>，编译器会自动检查兼容性（2026-07-12 已修复）：</li>
+</ol>
+<pre><code class="language-text">// 【反例】本块里的 ❌ 行是**故意写错**的，用来演示编译器怎么报错；
+// 整块编译不过正是本节要讲的内容。
+   Array[Speaker] arr = []
+   Dog d = new Dog()
+   arr.add(d)                   // ✅ 编译器自动检查 Dog impl Speaker
+   // arr.add(someNonImplObj)   // ❌ 类型不匹配：期望 Speaker，实际 struct Xxx
+</code></pre>
+<blockquote>
+<p>旧版本需要 <code>arr.add(d as Speaker)</code> 显式上转，当前版本已支持隐式兼容检查。</p>
+</blockquote>
+<ol>
+<li>
+<p><strong>跨模块 <code>new</code> 两种写法都可以</strong>
+   <code>b.Dog d = new b.Dog()</code> 与 <code>use b.Dog</code> 后的 <code>Dog d = new Dog()</code> 都支持
+   （旧版本只支持后者；详见下方“使用 use 导入类型”）。</p>
+</li>
+<li>
+<p><strong>遍历 vs 下标访问（历史坑，2026-07-09 编译器已修复）</strong></p>
+<ul>
+<li><code>for arr to s { s.speak() }</code>：遍历变量 <code>s</code> 始终正确收窄为 <code>Speaker</code>，可直接调用方法（这是官方推荐写法）。</li>
+<li><code>arr[i].speak()</code>：旧版本下标取出退化为 <code>any</code> 导致报错，当前版本已修复，可直接调用。</li>
+<li><code>(x as Speaker).speak()</code>：旧版本 <code>as</code> 裸表达式不收窄（绑定到变量 <code>var sp = x as Speaker; sp.speak()</code> 则一直正常），当前版本已修复。</li>
+<li>若遇到旧版二进制仍报错，可用 <code>is</code> 类型守卫兜底：<code>for arr to s { if s is Speaker { s.speak() } }</code>。</li>
+</ul>
+</li>
+</ol>
+<h3 id="face-不能实例化">face 不能实例化</h3>
+<pre><code class="language-text">// 【反例】本块里的 ❌ 行是**故意写错**的，用来演示编译器怎么报错；
+// 整块编译不过正是本节要讲的内容。
+Speaker s = new Speaker()    // ❌ 错误：face 不能实例化
+</code></pre>
+<h3 id="完整示例">完整示例</h3>
+<pre><code class="language-leno">face Shape {
+    func area():float
+    func perimeter():float
+}
+
+struct Rectangle impl Shape {
+    int width = 0
+    int height = 0
+
+    func area():float { return width * height }
+    func perimeter():float { return 2 * (width + height) }
+}
+
+struct Circle impl Shape {
+    int radius = 0
+
+    func area():float { return 3.14159 * radius * radius }
+    func perimeter():float { return 2 * 3.14159 * radius }
+}
+
+func print_shape_info(Shape s) {
+    print($&quot;面积: {s.area()}&quot;)
+    print($&quot;周长: {s.perimeter()}&quot;)
+}
+
+main() {
+    var r = new Rectangle()
+    r.width = 10
+    r.height = 5
+
+    var c = new Circle()
+    c.radius = 3
+
+    print_shape_info(r)
+    print_shape_info(c)
+
+    // 数组推断
+    var shapes = [r, c]
+    print(type(shapes))    // Array[Shape]
+}
+</code></pre>
+<hr>
+<h2 id="枚举-enum">枚举（Enum）</h2>
+<p>Leno 的枚举（Enum）用于定义一组命名的常量值，底层存储为 <code>int</code> 类型。</p>
+<h3 id="定义枚举">定义枚举</h3>
+<pre><code class="language-leno">// 基本枚举（自动从 0 开始赋值）
+enum Color {
+    red     // 0
+    green   // 1
+    blue    // 2
+}
+
+// 带显式值的枚举
+enum Status {
+    ok = 200
+    not_found = 404
+    error = 500
+}
+
+// 混合枚举（部分显式，部分自动递增）
+enum Priority {
+    low = 1
+    medium  // 自动为 2
+    high    // 自动为 3
+}
+
+// 使用常量表达式的枚举（支持算术和位运算）
+enum Http {
+    base    = 0x200000
+    header  = 0x200000 + 0x0C    // 加法表达式
+    mask    = 0xFF &amp; 0x0F        // 位运算
+    shifted = 1 &lt;&lt; 8             // 移位
+    combo   = (0x10 + 0x20) | 1  // 括号 + 位运算
+}
+</code></pre>
+<blockquote>
+<p><strong>✅ 新特性：enum 成员支持常量表达式</strong></p>
+<p>enum 成员的显式值现在支持编译期常量表达式，包括：
+- 算术运算：<code>+</code> <code>-</code> <code>*</code> <code>/</code> <code>%</code>
+- 位运算：<code>|</code> <code>&amp;</code> <code>^</code> <code>&lt;&lt;</code> <code>&gt;&gt;</code>
+- 一元运算：<code>-</code> <code>~</code> <code>!</code>
+- 括号分组：<code>(1 + 2) * 3</code></p>
+<p>表达式在编译期求值，结果必须为整数。</p>
+</blockquote>
+<blockquote>
+<p><strong>⚠️ 同一行写多个成员时必须用 <code>;</code> 分隔（2026-11-15 起编译期报错）</strong></p>
+</blockquote>
+<pre><code class="language-leno">enum E { A; B }     // ✓
+enum E { A, B }     // ✗ 逗号不是 enum 成员的分隔符（它只用于 `int a, b, c` 这类声明列表）
+enum E { A B }      // ✗ 同一行的 enum 成员之间必须用 ';'（或者换行）
+</code></pre>
+<p>换行写成员则不需要分隔符。struct / cstruct / face 的成员同样遵守这条。</p>
+<h3 id="使用枚举">使用枚举</h3>
+<pre><code class="language-text">// 【续上例】本块接在上一个代码块后面写，用到了上文定义的类型，
+// 单独编译会报&quot;未定义的类型/变量&quot;，这是预期结果。
+main() {
+    // 访问枚举值
+    print(Color.red)        // 0
+    print(Color.green)      // 1
+    print(Status.ok)        // 200
+    print(Priority.medium)  // 2
+
+    // 枚举值比较
+    var color = Color.green
+    if color == Color.green {
+        print(&quot;颜色是 green！&quot;)
+    }
+
+    // 枚举值在 switch 中使用
+    var status = Status.ok
+    switch status {
+        case Status.ok {
+            print(&quot;成功&quot;)
+        }
+        case Status.not_found {
+            print(&quot;未找到&quot;)
+        }
+        default {
+            print(&quot;其他错误&quot;)
+        }
+    }
+}
+</code></pre>
+<blockquote>
+<p><strong>⚠️ 注意：枚举值本质上是 int</strong></p>
+</blockquote>
+<pre><code class="language-leno">var c = Color.red
+print(type(c))      // &quot;int&quot;
+
+// 可以将枚举值赋给 int 变量
+int color_code = Color.blue
+
+// 也可以直接与 int 比较
+if Color.red == 0 {
+print(&quot;red 等于 0&quot;)
+}
+</code></pre>
+<h3 id="带载荷的枚举-成员带数据">带载荷的枚举（成员带数据）</h3>
+<p>成员可以带参数 —— 一个成员就变成"带数据的分支"，比 <code>struct + tag</code> 更安全
+（<code>tag</code> 与载荷的有效性由编译器保证，<code>switch</code> 还能查穷尽性）：</p>
+<pre><code class="language-leno">enum Msg {
+    progress(int done, int total)
+    finished(string path)
+    failed(string why, int code)
+}
+
+func describe(Msg m): string {
+    switch m {
+        case Msg.progress(d, t) { return _str(d) + &quot;/&quot; + _str(t) }
+        case Msg.finished(p)    { return &quot;文件: &quot; + p }
+        case Msg.failed(w, c)   { return w + &quot;(&quot; + _str(c) + &quot;)&quot; }
+    }
+    return &quot;?&quot;
+}
+
+main() {
+    Msg a = Msg.progress(3, 10)      // 构造：`Enum.成员(实参…)`
+    print(describe(a))               // 3/10
+    print(describe(Msg.finished(&quot;/tmp/x&quot;)))
+}
+</code></pre>
+<p>规则（<strong>刻意窄</strong>，都是为了不出现"有时是 int、有时是对象"的分叉）：</p>
+<ol>
+<li><strong>同一个 enum 里成员要么全带参数、要么全不带</strong>。混用 ⇒ 编译错误。
+   纯 int 成员的老写法<strong>行为完全不变</strong>（成员仍是 int 常量，字节码一个字节都没变）。</li>
+<li>带载荷的成员<strong>不是 int</strong>：<code>int x = Msg.progress(1, 2)</code> 编译错误；也不能 <code>new Msg(...)</code>
+   （那是编译器的实现细节），只能写 <code>Msg.成员(实参…)</code>。</li>
+<li><code>case</code> 里的绑定名可以写 <code>_</code> 表示"这个位置不关心"：<code>case Msg.failed(w, _) { … }</code>。</li>
+<li><code>switch</code> 的<strong>主题必须是变量</strong>（<code>var m = …</code> 之后 <code>switch m</code>）：降级实现要读
+   <code>m.tag</code> 和载荷槽，表达式会被求值两次。</li>
+<li><strong>跨模块可用</strong>：<code>export enum Msg { … }</code> 之后，别的文件 <code>import "msg.leno" as a</code> +
+   <code>use a.Msg</code>，就能照常 <code>Msg.progress(3, 10)</code>。</li>
+<li>漏了成员又没写 <code>default</code> ⇒ <code>WARN_SWITCH_NOT_EXHAUSTIVE</code> 警告（与 int 枚举同一条；
+   <code>import as m</code> 的 <code>m.Status</code> 主题形态从 2026-11-28 起也覆盖）。</li>
+<li><code>==</code> <strong>按值</strong>比较（tag + 载荷逐字段），<code>Array.has</code> 也一样；<code>jsons.encode</code> 输出
+   <code>{"progress":{"done":3,"total":10}}</code>（成员名 + 参数名，不会漏出 <code>tag/p0</code> 这些实现字段）。
+   反方向的 <code>jsons.fill</code> 不支持（要先决定是哪个成员）⇒ 用 <code>switch</code> 分派。</li>
+</ol>
+<blockquote>
+<p>实现方式（不影响用法，但读报错时需要知道）：编译器把它降级成<strong>同名的普通 struct</strong>
+<code>struct Msg { int tag; int p0; int p1; string p2; … }</code>，构造改成 <code>new Msg(tag = 0, p0 = 3, …)</code>，
+<code>case</code> 改成"比较 tag + 把槽位绑到局部变量"。载荷槽<strong>按成员分段</strong>，所以每个参数都是
+它自己声明的类型（不是 <code>any</code>）。详见 <code>docs/enum载荷_设计草案.md</code>。</p>
+</blockquote>
+<h3 id="枚举作为函数参数">枚举作为函数参数</h3>
+<pre><code class="language-text">// 【续上例】本块接在上一个代码块后面写，用到了上文定义的类型，
+// 单独编译会报&quot;未定义的类型/变量&quot;，这是预期结果。
+func handle_status(int status) {
+    if status == Status.ok {
+        print(&quot;处理成功&quot;)
+    } else if status == Status.error {
+        print(&quot;处理失败&quot;)
+    }
+}
+
+main() {
+    handle_status(Status.ok)
+}
+</code></pre>
+<h3 id="模块中导出枚举">模块中导出枚举</h3>
+<pre><code class="language-leno">// color_module.leno
+export enum Color {
+    red
+    green
+    blue
+}
+</code></pre>
+<pre><code class="language-leno">// main.leno
+import &quot;color_module.leno&quot; as color_module
+
+main() {
+    print(color_module.Color.red)    // 0
+}
+</code></pre>
+<h3 id="使用-use-导入枚举">使用 <code>use</code> 导入枚举</h3>
+<pre><code class="language-leno">import &quot;color_module.leno&quot; as cm
+use cm.Color    // 引入枚举类型，之后直接用 Color.red
+
+main() {
+    print(Color.red)        // 0
+    print(Color.green)      // 1
+    if Color.red == 0 { print(&quot;red == 0&quot;) }
+}
+</code></pre>
+<h3 id="链式模块中使用枚举">链式模块中使用枚举</h3>
+<pre><code class="language-leno">// A.leno:  export enum Flag { ON = 1; OFF = 0 }
+// B.leno:  import &quot;A.leno&quot; as a; use a.Flag
+// C.leno:
+import &quot;B.leno&quot; as b
+use b.Flag          // 链式 use 导入
+
+main() {
+    print(Flag.ON)  // 1
+}
+</code></pre>
+<h3 id="枚举值做-alias">枚举值做 alias</h3>
+<pre><code class="language-leno">enum Signal { low = 0; mid = 5; high = 10 }
+
+// alias 可以用枚举成员做值
+alias DefaultLevel = Signal.mid    // DefaultLevel == 5
+
+main() {
+    print(DefaultLevel)            // 5
+}
+</code></pre>
+<hr>
+<h2 id="解构声明">解构声明</h2>
+<p>解构声明允许你从数组、字典或多返回值函数调用中，一次性提取多个值到独立变量。</p>
+<h3 id="数组解构">数组解构</h3>
+<p>从数组中按索引提取元素到变量：</p>
+<pre><code class="language-leno">main() {
+    var data = [10, 20, 30]
+
+    // 按索引解构
+    var[int, int, int](a, b, c) = data
+    print(a)    // 10
+    print(b)    // 20
+    print(c)    // 30
+}
+</code></pre>
+<p>槽位类型可以与数组元素类型不同，自动进行安全转换：</p>
+<pre><code class="language-leno">var nums = [1, 2, 3]
+
+// int 元素自动转为 float
+var[float, float, float](x, y, z) = nums
+print(x)    // 1.0
+</code></pre>
+<h3 id="字典解构">字典解构</h3>
+<p>从字典中按键名提取值到变量：</p>
+<pre><code class="language-leno">main() {
+    // 同值类型的字典：值类型明确为 int，槽位可以写 int
+    Dict[string, int] scores = {&quot;math&quot;: 90, &quot;english&quot;: 85}
+    var{&quot;math&quot;: int, &quot;english&quot;: int}(math, english) = scores
+    print(math)       // 90
+    print(english)    // 85
+
+    // 异构值的字典字面量会被推成 Dict[string, any]：
+    // 槽位必须写 any，不能直接写 string / int（源值类型是 any，无法转具体类型）
+    var config = {&quot;host&quot;: &quot;localhost&quot;, &quot;port&quot;: 8080}
+    var{&quot;host&quot;: any, &quot;port&quot;: any}(host, port) = config
+    print(host)       // localhost
+    print(port)       // 8080
+}
+</code></pre>
+<blockquote>
+<p><strong>⚠️ 槽位类型必须与字典的值类型一致</strong>：<code>Dict[string, any]</code> 只能配 <code>any</code> 槽位；
+想要具体类型，先把字典声明成 <code>Dict[string, int]</code> 这类同值类型的字典。
+多返回值函数的 <code>{"键": 类型}</code> 命名写法不受此限（它走的是多返回值类型，见下节）。</p>
+</blockquote>
+<h3 id="多返回值解构">多返回值解构</h3>
+<p>从多返回值函数调用中提取返回值（详见<a href="Leno入门篇.html#多返回值函数">多返回值函数</a>）：</p>
+<pre><code class="language-leno">func get_user(): [int, string] {
+    return 42, &quot;Alice&quot;
+}
+
+var[int, string](id, name) = get_user()
+print(id)      // 42
+print(name)    // Alice
+</code></pre>
+<h3 id="部分解构">部分解构</h3>
+<p>接收的变量数可以少于数据源的数量，多余的值自动丢弃：</p>
+<pre><code class="language-leno">var arr = [1, 2, 3, 4, 5]
+
+// 只取前三个
+var[int, int, int](a, b, c) = arr
+print(a)    // 1
+</code></pre>
+<p>变量数也可以多于数据源数量，多余的变量补 <code>null</code>：</p>
+<pre><code class="language-leno">var pair = [100, 200]
+
+// 第三个变量补 null
+var[int, int, any](a, b, c) = pair
+print(c)    // null
+</code></pre>
+<h3 id="any-槽位"><code>any</code> 槽位</h3>
+<p>使用 <code>any</code> 类型槽位可以接收任何类型的值，跳过类型检查：</p>
+<pre><code class="language-leno">var mixed = [1, &quot;hello&quot;, 3.14]
+
+var[any, any, any](a, b, c) = mixed
+print(a)    // 1
+print(b)    // hello
+print(c)    // 3.14
+</code></pre>
+<h3 id="const-解构"><code>const</code> 解构</h3>
+<p>使用 <code>const</code> 声明解构变量为常量：</p>
+<pre><code class="language-text">// 【反例】本块里的 ❌ 行是**故意写错**的，用来演示编译器怎么报错；
+// 整块编译不过正是本节要讲的内容。
+var data = [10, 20, 30]
+const[int, int, int](a, b, c) = data
+
+a = 100    // ❌ 错误：const 变量不可修改
+</code></pre>
+<h3 id="var-空形状自动推断"><code>var[]</code> 空形状自动推断</h3>
+<p>当数据源有明确的类型信息（如带返回类型注解的函数、具体类型的数组），可以省略槽位类型，由编译器自动推断：</p>
+<pre><code class="language-leno">// 多返回值自动推断 —— 等价于 var[float, float, float, float](x, y, w, h)
+func getRect(): [float, float, float, float] {
+    return 10.0, 20.0, 100.0, 200.0
+}
+var[](x, y, w, h) = getRect()
+print(x)    // 10.0
+
+// 混合类型自动推断
+func getUser(): [int, string, float] {
+    return 42, &quot;Alice&quot;, 95.5
+}
+var[](id, name, score) = getUser()
+print(id)       // 42
+print(name)     // Alice
+print(score)    // 95.5
+
+// 数组解构自动推断 —— 等价于 var[int, int, int](a, b, c)
+var nums = [10, 20, 30]
+var[](a, b, c) = nums
+print(a)    // 10
+
+// const 也支持
+const[](cx, cy) = getRect()
+
+// 部分解构（只取前 N 个）
+var[](first, second) = getUser()    // 只取 int 和 string
+</code></pre>
+<blockquote>
+<p><strong>⚠️ <code>var[]</code> 注意事项：</strong></p>
+<ul>
+<li>仅数组形状 <code>var[]</code> 支持空形状，字典形状 <code>var{}</code> <strong>不支持</strong>（字典解构必须写键名）</li>
+<li>数据源必须有明确类型：<code>TYPE_MULTI_RET</code>（多返回值函数）或具体类型的 <code>Array[T]</code></li>
+<li>如果数据源类型为 <code>any</code>（如无返回类型注解的函数），编译报错 ——
+  原文：「数组解构要求初始化值为具体类型的 Array（如 Array[int]），实际类型为 any，无法保证类型安全」</li>
+<li><code>var[]</code> 与显式类型标注完全等价，可混合使用</li>
+<li><strong>各槽位类型可以互不相同</strong>（空形状不是"要求同型"，而是"每个槽位各自按来源推断"）：
+  多返回值 <code>[int, string, float]</code> ✓、数组字面量 <code>[1, "x"]</code> ✓ 都实测通过；
+  真正卡住的是<strong>数据源</strong>是 <code>any</code>（见上一条），不是"槽位类型不一致"</li>
+</ul>
+</blockquote>
+<h3 id="与-python-对照-声明多个变量-易错点">与 Python 对照：<strong>声明</strong>多个变量（易错点）</h3>
+<p>Python 的 <code>x, y = 1, 2</code> 既是"声明"也是"并行赋值"；<strong>Leno 把这两件事分成了不同语法</strong>，
+所以从 Python 迁过来时得对号入座：</p>
+<table>
+<thead>
+<tr>
+<th>你在 Python 里写的</th>
+<th>Leno 对应写法</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>a, b = b, a</code></td>
+<td><code>a, b = b, a</code></td>
+<td>✅ 一模一样，但<strong>只对已存在的变量</strong>生效（见<a href="Leno参考篇.html#并行赋值">并行赋值</a>）</td>
+</tr>
+<tr>
+<td><code>x, y = 1, 2</code>（x/y 还不存在）</td>
+<td><code>var[](x, y) = [1, 2]</code></td>
+<td>声明场景要用<strong>解构</strong>（空形状 <code>var[]</code> 自动推断）</td>
+</tr>
+<tr>
+<td><code>p, o, n = a[0], a[1], a[2]</code></td>
+<td><code>var[](p, o, n) = a</code></td>
+<td>直接吃数组，连下标都省了</td>
+</tr>
+<tr>
+<td><code>x, y = f(), g()</code>（值来自多个表达式）</td>
+<td><code>var[](x, y) = [f(), g()]</code></td>
+<td>先攒成一个数组字面量再解构</td>
+</tr>
+</tbody>
+</table>
+<p>上面四种写法<strong>均已实测通过</strong>（<code>[1, 2]</code>、<code>[f(), g()]</code>、直接解构数组都行）。</p>
+<p>两条会撞上的限制 —— 第一条<strong>已有定向提示</strong>（2026-10-02 起），第二条按下面的理由<strong>不做</strong>：</p>
+<pre><code class="language-text">// 【反例】本块里的 ❌ 行是**故意写错**的，用来演示编译器怎么报错；
+// 整块编译不过正是本节要讲的内容。
+var (a, b, c) = arr          // ❌ [语法错误] 解构声明必须写形状：var[...](a, b) = 值（const 同理）；
+                             //    数据源类型确定时可省类型写成空的 var[]（源为 any 时不行）。
+                             //    若要给**已存在**的变量并行赋值，请写 `a, b = ...`
+                             //    ⚠ 加这条提示之前，这里报的是「期望变量名」（`(` 被当成表达式开头），
+                             //      而 `const (a, b) = …` 报「期望类型 (int, float, …)」——
+                             //      一个指括号、一个指类型，都指不到真因（两条路现已共用同一份文案）
+
+var[](p, o, n) = (a[0], a[1], a[2])   // ❌ [语法错误] 期望 ')'
+                             //    ⚠ 这条**刻意不做**定向提示：成因在表达式层的&quot;分组括号&quot;，
+                             //      那里 `(` 的合法用法太多（括号表达式、调用实参…），
+                             //      加&quot;你是不是想写元组&quot;的提示容易误伤 ⇒ 宁可不做
+                             //    真因：Leno **没有元组字面量**，`(x, y)` 不是合法表达式
+                             //    ⇒ 要么直接解构数组（var[](p,o,n) = a），
+                             //      要么显式攒数组：var[](p,o,n) = [a[0], a[1], a[2]]
+</code></pre>
+<blockquote>
+<p><strong>记忆点</strong>：<code>[]</code> / <code>{}</code> 是<strong>形状</strong>、不是可选装饰 —— <strong>声明</strong>解构时形状必填
+（<strong>数据源类型确定</strong>时可写空的 <code>var[]</code>，槽位类型按来源各自推断；源是 <code>any</code> 会报错）；
+而 <code>a, b = b, a</code> 这种<strong>裸并列</strong>是<strong>并行赋值</strong>，只能改<strong>已存在</strong>的变量，不能拿来声明新变量。
+另注：<code>var a = 10, b, c = 1</code> 是<strong>多变量声明</strong>，三者<strong>各自独立</strong>赋值（不是 <code>a=b=c=1</code>）✓</p>
+</blockquote>
+<h3 id="export-解构"><code>export</code> 解构</h3>
+<p>在模块中，解构声明的变量可以导出供其他模块使用：</p>
+<pre><code class="language-leno">// module: config.leno
+var data = [10, 20, 30]
+export var[int, int, int](exported_a, exported_b, exported_c) = data
+</code></pre>
+<pre><code class="language-leno">// main.leno
+import config
+
+print(config.exported_a)    // 10
+print(config.exported_b)    // 20
+</code></pre>
+<blockquote>
+<p><strong>⚠️ 解构声明规则：</strong></p>
+<ul>
+<li>数组解构按<strong>索引顺序</strong>提取（第 0 个元素 → 第一个变量）</li>
+<li>字典解构按<strong>键名</strong>提取（<code>"host"</code> → 对应槽位）</li>
+<li>多返回值解构按<strong>返回值顺序</strong>提取</li>
+<li>槽位类型与实际类型不兼容时编译报错（<code>int</code> 槽位收到 <code>string</code> 值）</li>
+<li><code>any</code> 槽位跳过类型检查，可以接收任何值</li>
+</ul>
+</blockquote>
+<hr>
+<h2 id="异常处理-try-catch-finally">异常处理（try-catch-finally）</h2>
+<p>Leno 提供了 <code>try</code>-<code>catch</code>-<code>finally</code> 异常处理机制，与 Java/Python 等语言语义一致。</p>
+<h3 id="基本用法_1">基本用法</h3>
+<pre><code class="language-leno">main() {
+    try {
+        print(&quot;try block&quot;)
+        throw &quot;error message&quot;     // 抛出异常（可以是任何类型的值）
+    } catch e {
+        print($&quot;caught: {e}&quot;)     // e 是捕获到的异常值
+    } finally {
+        print(&quot;finally block&quot;)    // 无论是否出错都执行
+    }
+}
+</code></pre>
+<h3 id="try-catch">try-catch</h3>
+<p>最基本的异常捕获形式：</p>
+<pre><code class="language-leno">main() {
+    try {
+        throw &quot;something went wrong&quot;
+    } catch e {
+        print($&quot;捕获异常: {e}&quot;)    // 捕获异常: something went wrong
+    }
+}
+</code></pre>
+<h3 id="try-finally-无-catch">try-finally（无 catch）</h3>
+<p>没有 <code>catch</code> 时，<code>finally</code> 仍会执行，但异常会继续向外传播：</p>
+<pre><code class="language-text">// 【演示错误】故意不捕获异常，程序会以非 0 退出（本节讲的是 finally 一定执行）。
+main() {
+    try {
+        throw &quot;unhandled&quot;
+    } finally {
+        print(&quot;cleanup&quot;)         // 始终执行
+    }
+    // 程序在此处因未捕获异常而终止
+}
+</code></pre>
+<blockquote>
+<p><strong>⚠️ 注意：try-finally 无 catch 时异常不会被吞掉</strong></p>
+<p><code>finally</code> 块执行完毕后，异常会继续向上传播。如果外层没有 <code>catch</code>，程序将因未捕获异常而终止。</p>
+</blockquote>
+<h3 id="try-catch-finally">try-catch-finally</h3>
+<p><code>catch</code> 和 <code>finally</code> 可以同时使用：</p>
+<pre><code class="language-leno">main() {
+    try {
+        throw &quot;error&quot;
+    } catch e {
+        print($&quot;caught: {e}&quot;)     // caught: error
+    } finally {
+        print(&quot;cleanup&quot;)         // 始终执行
+    }
+}
+</code></pre>
+<p>执行顺序：
+1. <code>try</code> 块中抛出异常
+2. <code>catch</code> 块捕获并处理异常
+3. <code>finally</code> 块始终执行</p>
+<blockquote>
+<p><strong>⚠️ 注意：finally 块只会执行一次</strong></p>
+</blockquote>
+<pre><code class="language-leno">var count = 0
+try {
+throw &quot;error&quot;
+} catch e {
+// 处理异常
+} finally {
+count = count + 1
+}
+print(count)   // 1（不是 2）
+</code></pre>
+<h3 id="throw-语句">throw 语句</h3>
+<p><code>throw</code> 可以抛出任何类型的值：</p>
+<pre><code class="language-text">// 【演示错误】抛出异常后程序终止：抛字符串就得到字符串，抛整数就得到整数。
+main() {
+    // 抛出字符串
+    throw &quot;字符串错误&quot;
+
+    // 抛出整数
+    throw 404
+
+    // 抛出字典
+    throw {code: 500, msg: &quot;server error&quot;}
+}
+</code></pre>
+<h3 id="异常对象属性">异常对象属性</h3>
+<p>当运行时错误（如除零、越界等）被捕获时，<code>e</code> 是一个异常对象，包含以下属性：</p>
+<table>
+<thead>
+<tr>
+<th>属性</th>
+<th>类型</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>e.msg</code></td>
+<td><code>string</code></td>
+<td>错误消息（<strong>引擎</strong>错误自带「[位置] + [调用栈]」块，见下）</td>
+</tr>
+<tr>
+<td><code>e.file</code></td>
+<td><code>string</code></td>
+<td>发生错误的文件路径</td>
+</tr>
+<tr>
+<td><code>e.line</code></td>
+<td><code>int</code></td>
+<td>发生错误的行号</td>
+</tr>
+<tr>
+<td><code>e.stack</code></td>
+<td><code>string</code></td>
+<td>调用栈信息</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-leno">main() {
+    try {
+        var a = 1 / 0           // 除零错误
+    } catch e {
+        print(e.msg)            // 除零错误…（下面还跟着 [位置] / [调用栈]）
+        print(e.file)           // 文件路径
+        print(e.stack)          // 调用栈
+    }
+}
+</code></pre>
+<blockquote>
+<p><strong>✅ 统一异常格式</strong></p>
+<p><code>throw</code> 语句会自动包装为异常对象，<code>catch e</code> 拿到的 <code>e</code> 统一是含 <code>.msg</code>、<code>.file</code>、<code>.line</code>、<code>.stack</code> 属性的异常对象。<code>print(e)</code> 会输出 <code>.msg</code> 的值。</p>
+</blockquote>
+<pre><code class="language-leno">// throw 字符串 → 自动包装为异常对象
+try { throw &quot;error&quot; } catch e { print(e) }        // &quot;error&quot;（输出 msg）
+try { throw &quot;error&quot; } catch e { print(e.msg) }    // &quot;error&quot;
+try { throw &quot;error&quot; } catch e { print(e.stack) }  // 调用栈
+
+// 引擎的运行期错误 → 同样是异常对象，且 msg 自带「[位置] + [调用栈]」
+try { var a = 1/0 } catch e { print(e.msg) }
+// 除零错误：除数为 0
+//   [操作] 除法 (/)
+//   [内部] DIV (/)
+//   [位置] script.leno:3 (func: main)
+//   [调用栈]
+//     #0 main @ script.leno:3
+</code></pre>
+<p>⚠ <strong>引擎错误 vs 你自己 <code>throw</code> 的字符串</strong>（2026-10-02 统一文案）：</p>
+<ul>
+<li><strong>引擎</strong>产生的错误（除零、越界、<code>_int("x")</code> 失败、原生模块报错……）的 <code>e.msg</code> <strong>自带</strong></li>
+</ul>
+<p><code>[位置] file:line (func: 名)</code> 和 <code>[调用栈]</code> ⇒ 任何 <code>print(e)</code> / <code>"…" + e</code> 的日志都能直接
+看到出错位置。此前原生模块只登记一句裸消息（如 <code>无法将字符串转换为整数</code>），日志里
+"凭空"没有行号 —— 位置明明在 <code>e.line</code>/<code>e.file</code> 里，却没人打印它。
+- 你自己 <code>throw "xxx"</code> 的字符串<strong>原样保留</strong>（那是你的数据，不追加任何东西）；要看位置就读
+<code>e.file</code> / <code>e.line</code> / <code>e.stack</code>。
+- 位置块的行号与 <code>e.line</code> <strong>同源</strong>（都按"当前指令"算，不再差一行）。
+- 异常<strong>跨边界</strong>（协程的失败经 <code>asyncs.run()</code> 抛回、<code>await</code>、FFI 回调）时<strong>原样保留</strong>：
+<code>e.msg</code> / <code>e.line</code> / <code>e.stack</code> 都还是"错误发生地"那一份，不会被改写成"接住它的那一行"。
+- <code>try { … } finally { … }</code>（<strong>不写 catch</strong>）里抛的异常会<strong>照常向外抛</strong>：finally 必然先执行，
+异常文案与位置原样传给外层 <code>catch</code>（此前这条路径会把异常<strong>静默吞掉</strong> ✗）。
+- <code>finally</code> 里的 <code>return</code> / <code>throw</code> / <code>break</code> / <code>continue</code> 会<strong>覆盖</strong>正在传播的异常
+（与 JS/Python 一致）：<code>return</code> ⇒ 正常返回那个值、异常丢弃；<code>throw</code> ⇒ 用新的那个异常
+（含它自己的位置）；<code>break</code>/<code>continue</code> ⇒ 跳出去、异常丢弃。
+- <strong>回调里抛的异常会正常上抛</strong>：<code>arr.map/filter/reduce</code> 的回调、FFI 回调里 <code>throw</code>，
+外层的 <code>try { … } catch e</code> 都能接住，<code>e.msg</code>/<code>e.line</code> 就是抛出的那份（既不消失，
+也不会让程序异常退出）。</p>
+<h3 id="函数内异常传播">函数内异常传播</h3>
+<p>函数内部抛出的异常会自动传播到调用者的 <code>try-catch</code>：</p>
+<pre><code class="language-leno">func divide(int a, int b):int {
+    return a / b               // b=0 时抛出除零异常
+}
+
+main() {
+    try {
+        var result = divide(10, 0)
+    } catch e {
+        print(e.msg)            // 除零错误
+    }
+}
+</code></pre>
+<p>多层函数调用时，异常会逐层传播直到被捕获：</p>
+<pre><code class="language-leno">func inner() {
+    var a = 1 / 0               // 除零异常
+}
+
+func middle() {
+    inner()                     // 异常传播到 middle
+}
+
+func outer() {
+    middle()                    // 异常传播到 outer
+}
+
+main() {
+    try {
+        outer()                 // 异常传播到 main 的 catch
+    } catch e {
+        print(e.msg)            // 除零错误
+    }
+}
+</code></pre>
+<h3 id="嵌套-try-catch">嵌套 try-catch</h3>
+<p><code>try-catch</code> 可以嵌套使用，内层 <code>catch</code> 处理不了的异常可以重新 <code>throw</code>：</p>
+<pre><code class="language-leno">main() {
+    try {
+        try {
+            throw &quot;inner error&quot;
+        } catch e {
+            print($&quot;内层捕获: {e}&quot;)    // 内层捕获: inner error
+            throw &quot;rethrown&quot;          // 重新抛出
+        }
+    } catch e {
+        print($&quot;外层捕获: {e}&quot;)        // 外层捕获: rethrown
+    }
+}
+</code></pre>
+<blockquote>
+<p><strong>⚠️ 注意：catch 块中 throw 后 finally 仍会执行</strong></p>
+</blockquote>
+<pre><code class="language-leno">var finally_ran = false
+try {
+try {
+throw &quot;first&quot;
+} catch e {
+throw &quot;second&quot;         // catch 中重新 throw
+} finally {
+finally_ran = true     // ✅ 仍然执行
+}
+} catch e {
+print(e)                    // second
+}
+print(finally_ran)              // true
+</code></pre>
+<p>执行顺序：try → catch（throw）→ finally → 外层 catch</p>
+<h3 id="常见运行时异常">常见运行时异常</h3>
+<p>以下操作会自动抛出异常，可以被 <code>try-catch</code> 捕获：</p>
+<table>
+<thead>
+<tr>
+<th>异常场景</th>
+<th>错误消息示例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>整数除零</td>
+<td><code>除零错误</code></td>
+</tr>
+<tr>
+<td>浮点除零</td>
+<td><code>除零错误</code></td>
+</tr>
+<tr>
+<td>取模零</td>
+<td><code>除零错误</code></td>
+</tr>
+<tr>
+<td>数组越界</td>
+<td><code>数组索引越界</code></td>
+</tr>
+<tr>
+<td>字符串越界</td>
+<td><code>字符串索引越界</code></td>
+</tr>
+<tr>
+<td>字典键不存在</td>
+<td><strong>不抛异常</strong>：返回 <code>null</code>（要区分"不存在/值为 null"用 <code>has()</code>）</td>
+</tr>
+<tr>
+<td>null 值操作</td>
+<td><code>null 不能参与算术运算</code></td>
+</tr>
+<tr>
+<td>类型错误</td>
+<td><code>类型错误</code></td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-leno">main() {
+    // 数组越界
+    try {
+        var arr = [1, 2, 3]
+        var v = arr[100]
+    } catch e {
+        print(e.msg)            // 数组索引越界 + [位置] + [调用栈]（引擎错误统一带位置）
+    }
+
+    // 字符串越界
+    try {
+        var s = &quot;hello&quot;
+        var c = s[100]
+    } catch e {
+        print(e.msg)            // 字符串索引越界 + [位置] + [调用栈]
+    }
+}
+</code></pre>
+<h3 id="异常处理最佳实践">异常处理最佳实践</h3>
+<ol>
+<li><strong>只捕获你能处理的异常</strong>：不要用空的 <code>catch e {}</code> 吞掉所有异常</li>
+<li><strong>finally 用于资源清理</strong>：关闭文件、通道等资源放在 <code>finally</code> 中</li>
+<li><strong>避免在 finally 中 throw</strong>：<code>finally</code> 块中抛出异常会覆盖原始异常</li>
+<li><strong>利用异常对象属性调试</strong>：<code>e.msg</code>、<code>e.file</code>、<code>e.stack</code> 提供完整的错误上下文</li>
+</ol>
+<pre><code class="language-leno">// ✅ 推荐：finally 用于清理
+import threads
+
+main() {
+    var ch = threads.channel(10)
+    try {
+        ch.send(&quot;data&quot;)
+        // ... 业务逻辑
+    } catch e {
+        print($&quot;错误: {e.msg}&quot;)
+    } finally {
+        ch.close()              // 确保通道关闭
+    }
+}
+</code></pre>
+<hr>
+<h2 id="defer-延迟执行">defer（延迟执行）</h2>
+<p><code>defer</code> 把一句清理代码推迟到<strong>所在代码块退出时</strong>执行 —— 常用于释放 FFI 内存、关文件、解锁。</p>
+<h3 id="基本用法_2">基本用法</h3>
+<pre><code class="language-leno">export func readValue(Ptr hKey, string name): int {
+    Ptr wName = ffi.utf8_to_utf16(name)
+    defer ffi.free(wName)              // ← 块退出时释放
+
+    Ptr buf = ffi.malloc(4)
+    defer ffi.free(buf)
+
+    // 从这里开始全是业务逻辑，零缩进、零嵌套
+    return _advLib().RegQueryValueExW(hKey, wName, null, null, buf, null)
+}
+</code></pre>
+<h3 id="语义-5-条-都有测试钉住">语义（5 条，都有测试钉住）</h3>
+<table>
+<thead>
+<tr>
+<th>项</th>
+<th>规则</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>作用域</strong></td>
+<td><strong>块级</strong> —— 所在的 <code>{}</code> 退出就执行（不是函数级）</td>
+</tr>
+<tr>
+<td><strong>顺序</strong></td>
+<td>多个 <code>defer</code> <strong>逆序</strong>执行（后注册先执行）</td>
+</tr>
+<tr>
+<td><strong>触发点</strong></td>
+<td>正常结束 / <code>return</code> / <code>break</code> / <code>continue</code> / <code>throw</code> <strong>全都会执行</strong></td>
+</tr>
+<tr>
+<td><strong>求值时机</strong></td>
+<td>表达式在<strong>块退出时</strong>求值（不是写 <code>defer</code> 那一行）</td>
+</tr>
+<tr>
+<td><strong>执行位置</strong></td>
+<td>在 <code>return</code> 的值<strong>已经算好</strong>之后、真正返回之前</td>
+</tr>
+</tbody>
+</table>
+<h3 id="与-try-finally-对比">与 try/finally 对比</h3>
+<pre><code class="language-leno">// 用 try/finally：为了 finally 要把整段逻辑缩进一层
+func a() {
+    Ptr p = alloc()
+    try {
+        ... 20 行业务 ...
+        return x
+    } finally {
+        ffi.free(p)
+    }
+}
+
+// 用 defer：业务代码不动，清理只在开头声明一次
+func a() {
+    Ptr p = alloc()
+    defer ffi.free(p)
+    ... 20 行业务 ...
+    return x
+}
+</code></pre>
+<p>两者<strong>语义完全等价</strong>（<code>defer</code> 在 parser 阶段就降级成 <code>try/finally</code>）。</p>
+<h3 id="三个要注意的地方">三个要注意的地方</h3>
+<p><strong>① 参数在块退出时求值，不是注册时</strong></p>
+<pre><code class="language-leno">func f() {
+    var name = &quot;first&quot;
+    defer print(name)        // 打印 &quot;second&quot;，不是 &quot;first&quot;
+    name = &quot;second&quot;
+}
+</code></pre>
+<p>要"锁定当时的值"，先存一个局部副本：<code>var snapshot = name</code>。</p>
+<p><strong>② 需要条件 / 多步清理时用块形式</strong></p>
+<p><code>defer</code> 接受<strong>表达式</strong>或<strong>代码块</strong>：</p>
+<pre><code class="language-leno">// 表达式（最常见）
+defer ffi.free(wName)
+
+// 块：条件释放、多步清理
+defer {
+    if wName != null {
+        ffi.free(wName)
+    }
+}
+
+defer {
+    unlock()
+    closeHandle(h)
+}
+</code></pre>
+<p>块内的语句<strong>按书写顺序</strong>执行；多个 <code>defer</code> 之间仍然<strong>逆序</strong>。
+（这也是 FFI 里 <code>if wName != null { ffi.free(wName) }</code> 这种条件释放的正解——
+比包一个辅助函数更直接。）</p>
+<p><strong>③ <code>defer</code> 只能看到它之前声明的变量</strong>
+和普通语句一样：引用还没声明的变量就是「未定义」。所以<strong>先声明、后 defer</strong>（可以紧挨着写）：</p>
+<pre><code class="language-leno">Ptr a = ffi.malloc(4)
+defer ffi.free(a)
+
+Ptr b = ffi.malloc(4)
+defer ffi.free(b)
+
+Ptr c = ffi.malloc(4)
+defer ffi.free(c)
+</code></pre>
+<p>三个 <code>defer</code> 会在块退出时<strong>逆序</strong>执行（c → b → a）。</p>
+<p>块形式的用法也一样：</p>
+<pre><code class="language-leno">Ptr wName = if name == &quot;&quot; then ffi.nullptr() else ffi.utf8_to_utf16(name)
+defer {
+    if wName != ffi.nullptr() {
+        ffi.free(wName)
+    }
+}
+</code></pre>
+<p><strong>④ 别在 <code>defer</code> 里写 <code>return</code> / <code>break</code> / <code>continue</code></strong></p>
+<p><code>defer</code> 最终变成 <code>finally</code>，所以这些控制流会「跳出去」：</p>
+<pre><code class="language-leno">func f(): int {
+    defer { return 99 }    // ← 覆盖了下面的 return 1（实际返回 99）
+    return 1
+}
+</code></pre>
+<p>和 Python / Java 的 finally 一样。<strong><code>defer</code> 里只写清理，不要写控制流。</strong></p>
+<p>（<code>break</code> / <code>continue</code> 在循环里虽然不报错，但语义混乱，同样别写。）</p>
+<p><strong>⑤ 块级，所以循环里每轮都执行</strong>（不会累积到函数结束）</p>
+<pre><code class="language-leno">for 0:2 to i {
+    defer print(&quot;cleanup&quot;)     // 每轮结束打印一次，共 2 次
+    ...
+}
+</code></pre>
+<p><strong>⑥ 别在 <code>defer</code> 里 <code>throw</code>：它会替换正在传播的异常</strong></p>
+<p><code>defer</code> 里抛错时，如果主流程已经有一个异常在往外传，<strong>原异常会被丢掉</strong>（与 Go 的 panic
+替换同语义）—— <code>catch</code> 只拿得到 defer 里那个。实测：</p>
+<pre><code class="language-leno">func f() {
+    defer { throw &quot;from-defer&quot; }
+    throw &quot;from-body&quot;          // ← 这个会消失
+}
+</code></pre>
+<p>2026-11-15 起，这种情况会额外打一条运行期警告，把被覆盖的原异常报出来：</p>
+<pre><code class="language-text">[警告] finally/defer 里抛出的异常覆盖了正在传播的原异常（原异常：from-body）；两者只会报后面这个 —— 别在清理代码里抛错。
+</code></pre>
+<p>控制流仍按原语义（替换），所以<strong>清理代码里只做释放/关闭，不要抛错</strong>。</p>
+<h3 id="什么时候别用">什么时候别用</h3>
+<ul>
+<li><strong>需要条件判断才清理</strong>：包成函数（见上），或直接用 <code>try/finally</code></li>
+<li><strong>想按"函数级"累积</strong>（Go 那种）：Leno 的 <code>defer</code> 是块级，循环里会每轮执行；要累积就把 <code>defer</code> 写在循环<strong>外面</strong></li>
+</ul>
+<hr>
+</main>
+  <aside class="side"><div class="side-title">本页目录</div><ul><li><a href="#注解">注解（@）</a></li><ul class="lv3"><li><a href="#语法">语法</a></li><li><a href="#目前唯一的注解-optkeys">目前唯一的注解：@optkeys</a></li><li><a href="#三条规则-都是为了不误伤">三条规则（都是为了不误伤）</a></li><li><a href="#键值类型检查-optkeys-visible-bool">键值类型检查：@optkeys(["visible:bool")</a></li><li><a href="#给自己的函数加注解">给自己的函数加注解</a></li><li><a href="#不认识的注解会报错">不认识的注解会报错</a></li></ul><li><a href="#结构体-struct">结构体（Struct）</a></li><ul class="lv3"><li><a href="#定义结构体">定义结构体</a></li><li><a href="#创建结构体实例">创建结构体实例</a></li><li><a href="#访问和修改字段">访问和修改字段</a></li><li><a href="#null-默认值与编译时警告">null 默认值与编译时警告</a></li><li><a href="#可空类型-type-推荐方案">可空类型 Type?（推荐方案）</a></li><li><a href="#结构体方法">结构体方法</a></li><li><a href="#self-关键字">self 关键字</a></li><li><a href="#extend-把方法写到别的文件">extend：把方法写到别的文件</a></li><li><a href="#结构体数组与类型守卫">结构体数组与类型守卫</a></li><li><a href="#结构体作为类">结构体作为类</a></li><li><a href="#关联常量-const">关联常量（const）</a></li><li><a href="#性能对比-struct-还是字典模拟">性能对比：struct 还是字典模拟？</a></li><li><a href="#嵌套结构体">嵌套结构体</a></li><li><a href="#struct-vs-字典">struct vs 字典</a></li><li><a href="#struct-字段使用空数组-字典默认值">struct 字段使用空数组/字典默认值</a></li><li><a href="#为什么-struct-参数不能用-any">为什么 struct 参数不能用 any？</a></li><li><a href="#泛型结构体">泛型结构体</a></li><li><a href="#struct-完整示例">struct 完整示例</a></li><li><a href="#struct-性能优化">struct 性能优化</a></li><li><a href="#构造函数与析构函数">构造函数与析构函数</a></li><li><a href="#struct-常见问题">struct 常见问题</a></li><li><a href="#结构体引用语义与深拷贝">结构体引用语义与深拷贝</a></li></ul><li><a href="#face-接口">face（接口）</a></li><ul class="lv3"><li><a href="#定义-face">定义 face</a></li><li><a href="#泛型-face">泛型 face</a></li><li><a href="#struct-实现-face">struct 实现 face</a></li><li><a href="#face-作为参数类型">face 作为参数类型</a></li><li><a href="#face-作为变量类型">face 作为变量类型</a></li><li><a href="#face-类型守卫">face 类型守卫</a></li><li><a href="#as-安全类型转换">as 安全类型转换</a></li><li><a href="#face-数组类型推断">face 数组类型推断</a></li><li><a href="#face-不能实例化">face 不能实例化</a></li><li><a href="#完整示例">完整示例</a></li></ul><li><a href="#枚举-enum">枚举（Enum）</a></li><ul class="lv3"><li><a href="#定义枚举">定义枚举</a></li><li><a href="#使用枚举">使用枚举</a></li><li><a href="#带载荷的枚举-成员带数据">带载荷的枚举（成员带数据）</a></li><li><a href="#枚举作为函数参数">枚举作为函数参数</a></li><li><a href="#模块中导出枚举">模块中导出枚举</a></li><li><a href="#使用-use-导入枚举">使用 use 导入枚举</a></li><li><a href="#链式模块中使用枚举">链式模块中使用枚举</a></li><li><a href="#枚举值做-alias">枚举值做 alias</a></li></ul><li><a href="#解构声明">解构声明</a></li><ul class="lv3"><li><a href="#数组解构">数组解构</a></li><li><a href="#字典解构">字典解构</a></li><li><a href="#多返回值解构">多返回值解构</a></li><li><a href="#部分解构">部分解构</a></li><li><a href="#any-槽位">any 槽位</a></li><li><a href="#const-解构">const 解构</a></li><li><a href="#var-空形状自动推断">var[ 空形状自动推断</a></li><li><a href="#与-python-对照-声明多个变量-易错点">与 Python 对照：声明多个变量（易错点）</a></li><li><a href="#export-解构">export 解构</a></li></ul><li><a href="#异常处理-try-catch-finally">异常处理（try-catch-finally）</a></li><ul class="lv3"><li><a href="#基本用法_1">基本用法</a></li><li><a href="#try-catch">try-catch</a></li><li><a href="#try-finally-无-catch">try-finally（无 catch）</a></li><li><a href="#try-catch-finally">try-catch-finally</a></li><li><a href="#throw-语句">throw 语句</a></li><li><a href="#异常对象属性">异常对象属性</a></li><li><a href="#函数内异常传播">函数内异常传播</a></li><li><a href="#嵌套-try-catch">嵌套 try-catch</a></li><li><a href="#常见运行时异常">常见运行时异常</a></li><li><a href="#异常处理最佳实践">异常处理最佳实践</a></li></ul><li><a href="#defer-延迟执行">defer（延迟执行）</a></li><ul class="lv3"><li><a href="#基本用法_2">基本用法</a></li><li><a href="#语义-5-条-都有测试钉住">语义（5 条，都有测试钉住）</a></li><li><a href="#与-try-finally-对比">与 try/finally 对比</a></li><li><a href="#三个要注意的地方">三个要注意的地方</a></li><li><a href="#什么时候别用">什么时候别用</a></li></ul></ul></aside>
+</div>
+<nav class="pager"><a href="Leno入门篇.html">← 上一篇</a><a href="Leno参考篇.html">下一篇 →</a></nav>
+<a class="totop" href="#top" title="返回顶部">↑</a>
+<div id="toast" class="toast"></div>
+</body></html>

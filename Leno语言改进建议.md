@@ -317,7 +317,7 @@ string ln = raw[i]                              // 编译报错：期望 string�
 ```
 
 报错原文（提示本身很好，但这一行"看着明显能编译"✗）：
-```
+```text
 错误: [类型不匹配] 变量 'ln' 声明类型与初始化值类型不匹配
   期望类型: string
   实际类型: any
@@ -349,7 +349,7 @@ export struct Badge impl Widget {
 ```
 
 报错原文：
-```
+```text
 error: [语义错误] struct 字段 '_lbl' 的默认值不是常量表达式，请使用构造器初始化
 ```
 

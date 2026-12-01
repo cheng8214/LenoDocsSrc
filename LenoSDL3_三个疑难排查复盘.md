@@ -80,7 +80,7 @@ switch c {
 `src/dce.c` 只在"名字被通配引用 **且** 所属类型也被引用"时才保活，于是入口 `.lenb`（唯一开 DCE 的产物）
 把这些方法判成死代码，写成 `<dce-cut>` **空桩**：
 
-```
+```text
 CONST_TAG_DEAD_FUNCTION = 空常量池 + 一条 OP_RETURN      // 语义 = 调用方拿到 null、静默 no-op
 ```
 
@@ -122,7 +122,7 @@ CONST_TAG_DEAD_FUNCTION = 空常量池 + 一条 OP_RETURN      // 语义 = 调�
 
 改了 `sdl_table.leno`（新增排序功能）后，`file_manager.leno` 报：
 
-```
+```text
 error: [语义错误] 类型 'struct Table' 没有方法 'on_dbl_click'
 error: [语义错误] 类型 'struct Table' 没有方法 'contains'
 ```

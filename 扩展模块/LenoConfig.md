@@ -54,7 +54,7 @@ var token = c.requireStr("auth.token")      // 缺 ⇒ 抛错
 
 ## 取值顺序
 
-```
+```text
 默认值（调用点给的）  <  JSON 文件  <  环境变量
 ```
 
@@ -92,6 +92,6 @@ use res.Result
 
 ## 跑测试
 
-```
+```bash
 build\leno.exe build\leno_module\LenoConfig\test\test_config.leno
 ```

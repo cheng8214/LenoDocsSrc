@@ -16,7 +16,7 @@
 
 ## 用到的模块
 
-```
+```text
 strings×2  files×2  dirs×2  jsons×2  times×2  threads×2
 sockets×1  WebNet×1  HTTP×1  Sys×1
 ```

@@ -21,7 +21,7 @@
 
 ## 用到的模块
 
-```
+```text
 dirs×8  files×7  Sys×6  jsons×5  strings×5  SDL3×4  times×2  rands×2
 ```
 

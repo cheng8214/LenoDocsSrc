@@ -27,7 +27,7 @@
 
 ## 用到的模块
 
-```
+```text
 SDL3×21  dirs×12  Music×11  rands×8  maths×7
 files×5  （另有各自项目的 *_types / *_util 模块）
 ```

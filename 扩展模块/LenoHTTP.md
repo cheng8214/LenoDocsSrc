@@ -159,7 +159,7 @@ func hello(Dict req): string {
 
 视图文件约定：
 
-```
+```text
 views/
   layout.html   ← 用 {{{body}}} 插入页面；title 等变量也能直接用
   hello.html    ← <h1>你好 {{name}}</h1>

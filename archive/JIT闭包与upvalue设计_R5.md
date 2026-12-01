@@ -205,7 +205,7 @@ JIT 只做两件事：
    - **推荐形态**：prologue 把该参数**存进本帧的一个固定 scratch 合成槽**（而不是常驻某个通用寄存器）——理由：通用寄存器已被 locals/globals/scratch/pinned 占满，且存进本帧栈**天然嵌套安全**（满足 I7），不引入全局槽的保存-恢复问题；
    - **两条入口都要传**：`jit_try_hot_func_call` 手里就有 `closure`（`jit.h:143`）；`jit_try_hot_loop` 手里有 `frame` ⇒ `frame->closure`（`jit.h:116`）。
 2. **U1/U2 codegen（纯指针链，无需 callout）**：
-   ```
+   ```text
    closure → [ObjClosure.upvalues + slot*8] → Upvalue* → [Upvalue.location] → Value
    ```
    读走 `GET_UPVALUE`，写走 `SET_UPVALUE`（**注意语义：`OP_SET_UPVALUE` 是 `peek` 不弹栈**，`op_variables.inc:170-179`）。

@@ -13,7 +13,7 @@
 
 ## 库按平台分目录（2026-11-18 起）
 
-```
+```text
 win/sqlite3.dll                  Windows 64 位
 linux/sqlite3.so                 Linux 桌面（x86_64）
 android/arm64-v8a/libsqlite3.so  Android arm64

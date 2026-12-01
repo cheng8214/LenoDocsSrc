@@ -254,6 +254,9 @@ details.cat[open] summary h2:before{content:'▾ '}
 .portal-hero p{color:var(--muted);margin:0 0 8px;line-height:1.75;font-size:15px}
 .portal-hero p strong{color:var(--ink)}
 .ph-meta{font-size:12.5px!important;margin-top:14px!important}
+/* 门面里的"适合 / 不适合 / 与 Python·Rust 的区别"两段（2026-12-01 新增） */
+.ph-fit{font-size:13.5px!important;margin:0 0 8px!important;padding-left:10px;border-left:2px solid var(--accent-soft)}
+.ph-fit b{color:var(--accent)}
 .portal-sec{margin-bottom:38px;scroll-margin-top:64px}
 .portal-sec h2{font-size:21px;margin:0 0 6px;display:flex;align-items:baseline;gap:10px}
 .portal-sec h2 .n{font-size:13px;font-weight:400;color:var(--muted)}

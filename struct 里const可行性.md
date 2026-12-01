@@ -63,7 +63,7 @@ typedef struct {
 
 `src/parser/parser_func.c:1277-1643` —— `parse_struct_stmt()` 的 while 循环体：
 
-```
+```text
 while (current != TOK_RBRACE && current != TOK_EOF) {
     if (TOK_ERROR) → 跳过注释
     if (TOK_ASYNC) → 消费 async，期望 func（方法）
@@ -397,7 +397,7 @@ if (is_struct_type) {
 
 **改动**：在 `OP_STRUCT_DEF` 指令的编码中追加 const 信息：
 
-```
+```text
 OP_STRUCT_DEF + name(2) + field_count(1) + method_count(1)
   + impl_count(1) + impl_names(...)
   + type_param_count(1) + type_params(...)

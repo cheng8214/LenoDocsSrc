@@ -26,19 +26,19 @@
 
 ## 目录
 
-- [一、入口与子模块](#一入口与子模块)
-- [二、快速上手](#二快速上手)
-- [三、API](#三api)
-  - [web_net：HTTP 客户端 / 会话 / 代理池 / 批抓](#web_nethttp-客户端--会话--代理池--批抓)
-  - [web_gzip：gzip / DEFLATE / zlib 解压（纯 Leno）](#web_gzipgzip--deflate--zlib-解压纯-leno)
-  - [web_charset：字符集探测与转码](#web_charset字符集探测与转码)
-  - [web_html：HTML 解析与 CSS 选择器](#web_htmlhtml-解析与-css-选择器)
-  - [web_crawler：URL / robots / sitemap / 爬虫框架 / CSV](#web_crawlerurl--robots--sitemap--爬虫框架--csv)
-  - [web_ws：WebSocket 客户端](#web_wswebsocket-客户端)
-  - [web_cdp：无头浏览器（Chrome / Edge）](#web_cdp无头浏览器chrome--edge)
-  - [web_generic：Result / Stack / LinkedList](#web_genericresult--stack--linkedlist)
-- [四、注意事项：平台差异 · 外部依赖 · 坑](#四注意事项平台差异--外部依赖--坑)
-- [五、已知缺口 / 待办](#五已知缺口--待办)
+- [一、入口与子模块](#一-入口与子模块)
+- [二、快速上手](#二-快速上手)
+- [三、API](#三-api)
+  - [web_net：HTTP 客户端 / 会话 / 代理池 / 批抓](#web_net-http-客户端-会话-代理池-批抓)
+  - [web_gzip：gzip / DEFLATE / zlib 解压（纯 Leno）](#web_gzip-gzip-deflate-zlib-解压-纯-leno)
+  - [web_charset：字符集探测与转码](#web_charset-字符集探测与转码)
+  - [web_html：HTML 解析与 CSS 选择器](#web_html-html-解析与-css-选择器)
+  - [web_crawler：URL / robots / sitemap / 爬虫框架 / CSV](#web_crawler-url-robots-sitemap-爬虫框架-csv)
+  - [web_ws：WebSocket 客户端](#web_ws-websocket-客户端)
+  - [web_cdp：无头浏览器（Chrome / Edge）](#web_cdp-无头浏览器-chrome-edge)
+  - [web_generic：Result / Stack / LinkedList](#web_generic-result-stack-linkedlist)
+- [四、注意事项：平台差异 · 外部依赖 · 坑](#四-注意事项-平台差异-外部依赖-坑)
+- [五、已知缺口 / 待办](#五-已知缺口-待办)
 
 ---
 

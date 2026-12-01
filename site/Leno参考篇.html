@@ -1,0 +1,2865 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Leno 参考篇 · Leno</title>
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<script charset="utf-8" src="assets/doc-titles.js" defer></script>
+<script charset="utf-8" src="assets/app.js" defer></script>
+</head><body data-doc="Leno参考篇.html">
+<header class="topbar">
+  <button id="btn-menu" class="menu-btn" title="打开全站目录" aria-label="打开全站目录">☰</button>
+  <a class="brand" href="index.html">Leno</a>
+  <div class="searchbox">
+    <input id="q" type="search" placeholder="搜索全部文档（/ 聚焦）…" autocomplete="off" spellcheck="false">
+    <div id="results" class="results"></div>
+  </div>
+  <span class="tools">
+  <button id="btn-theme" title="切换深浅主题">◐</button>
+  <button id="btn-wide" title="切换阅读宽度">⇔</button>
+  <button id="btn-fs-down" title="缩小字号">A−</button>
+  <button id="btn-fs-up" title="放大字号">A+</button>
+</span>
+  <span class="crumb"><a href="index.html">首页</a><span class="sep">/</span><a href="index.html">01 入门 · 先读这些</a><span class="sep">/</span><span class="here">Leno 参考篇</span></span>
+</header>
+
+<div class="layout">
+  <nav class="nav" id="nav" aria-label="全站文档目录"><div class="side-title">全站目录</div><details open><summary>01 入门 · 先读这些 <span style="color:var(--muted);font-weight:400">14</span></summary><div class="nv-group"><a href="Leno零基础入门.html">Leno零基础入门</a><a href="安装与第一个项目.html">安装与第一个项目</a><a href="常见任务cookbook.html">常见任务cookbook</a><a href="示例程序导览.html">示例程序导览</a><a href="Leno入门篇.html">Leno入门篇</a><a href="Leno进阶篇.html">Leno进阶篇</a><a href="Leno参考篇.html" class="active" aria-current="page">Leno参考篇</a><a href="Leno入门教程.html">Leno入门教程</a><a href="FAQ.html">常见问题</a><a href="idioms.html">惯用写法速查</a><a href="语言陷阱速查.html">语言陷阱速查</a><a href="Leno_规范草稿.html">Leno_规范草稿</a><a href="区间口径约定.html">区间口径约定</a><a href="Leno语法对照_Python_JS_Go.html">Leno 对照 Python / JS / Go</a></div></details><details><summary>02 模块 API 参考 <span style="color:var(--muted);font-weight:400">21</span></summary><div class="nv-group"><a href="module_arrays.html">arrays 模块 API</a><a href="module_asyncs.html">asyncs 模块 API</a><a href="module_bytes.html">bytes 模块 API</a><a href="module_cstructs.html">cstructs 模块 API</a><a href="module_dicts.html">dicts 模块 API</a><a href="module_dirs.html">dirs 模块 API</a><a href="module_ffi_api.html">ffi 模块 API</a><a href="module_files.html">files 模块 API</a><a href="module_io.html">io 模块 API</a><a href="module_jsons.html">jsons 模块 API</a><a href="module_maths.html">maths 模块 API</a><a href="module_rands.html">rands 模块 API</a><a href="module_reflect.html">reflect 模块 API</a><a href="module_regexs.html">regexs 模块 API</a><a href="module_sockets.html">sockets 模块 API</a><a href="module_strings.html">strings 模块 API</a><a href="module_sys.html">sys 模块 API</a><a href="module_threads_api.html">threads 模块 API</a><a href="module_times.html">times 模块 API</a><a href="module_types.html">types 模块 API</a><a href="module_web.html">web 模块 API</a></div></details><details><summary>03 使用指南 <span style="color:var(--muted);font-weight:400">10</span></summary><div class="nv-group"><a href="FFI使用指南.html">FFI使用指南</a><a href="frozen使用指南.html">frozen使用指南</a><a href="import使用指南.html">import 使用指南</a><a href="threads使用指南.html">threads使用指南</a><a href="包管理与安装使用指南.html">包管理与安装使用指南</a><a href="单文件打包使用指南.html">单文件打包使用指南</a><a href="并发选择指引.html">并发选择指引</a><a href="布局配方.html">布局配方</a><a href="Leno跨模块clib开发经验.html">Leno跨模块clib开发经验</a><a href="加密算法示例指南.html">加密算法示例指南</a></div></details><details><summary>04 语言设计与实现 <span style="color:var(--muted);font-weight:400">12</span></summary><div class="nv-group"><a href="F2_非可空与可空类型设计.html">非可空与可空类型设计（F2）</a><a href="类型收窄与绑定语法改进.html">类型收窄与绑定语法改进</a><a href="解构语法实现文档.html">解构语法实现文档</a><a href="enum载荷_设计草案.html">enum 载荷（已实现）</a><a href="注解系统与optkeys设计草案.html">注解系统与 @optkeys（已实现）</a><a href="struct 里const可行性.html">struct 中 const 的可行性</a><a href="struct_extend_设计草案.html">struct 继承设计草案</a><a href="cstruct_packed_align_设计文档.html">C 结构体对齐与 packed 设计</a><a href="错误与空值契约.html">错误与空值契约</a><a href="单一事实来源与重复实现收敛.html">单一事实来源与重复实现收敛</a><a href="寄存式与栈式的差异清单.html">寄存式与栈式的差异清单</a><a href="错误堆栈追踪改进方案.html">错误堆栈追踪改进方案</a></div></details><details><summary>05 GUI · 平台 <span style="color:var(--muted);font-weight:400">15</span></summary><div class="nv-group"><a href="LenoSDL3_Card卡片控件设计文档.html">LenoSDL3_Card卡片控件设计文档</a><a href="archive/LenoSDL3_Table方法表断裂编译器bug排查记录.html">LenoSDL3_Table方法表断裂编译器bug排查记录</a><a href="LenoSDL3_三个疑难排查复盘.html">LenoSDL3_三个疑难排查复盘</a><a href="扩展模块/LenoSDL3_常用API与易踩坑速查.html">LenoSDL3_常用API与易踩坑速查</a><a href="archive/LenoSDL3_打包后窗口句柄下发静默失效排查记录.html">LenoSDL3_打包后窗口句柄下发静默失效排查记录</a><a href="扩展模块/LenoSDL3_控件优化清单.html">LenoSDL3_控件优化清单</a><a href="LenoSDL3_控件实战教程.html">LenoSDL3_控件实战教程</a><a href="LenoSDL3_窗口与控件参考.html">LenoSDL3_窗口与控件参考</a><a href="archive/LenoSDL3_裁剪过多导致闪烁排查记录.html">LenoSDL3_裁剪过多导致闪烁排查记录</a><a href="LenoSDL3像素直写渲染优化.html">LenoSDL3像素直写渲染优化</a><a href="Android正经App路线.html">Android正经App路线</a><a href="archive/Android能力实测_2026-11-18.html">Android能力实测_2026-11-18</a><a href="LenoWeb能力缺口与修复路线.html">LenoWeb能力缺口与修复路线</a><a href="扩展模块/LenoWeb.html">Web · HTTP/HTML/爬虫</a><a href="archive/LenoNet_崩溃问题排查记录.html">LenoNet_崩溃问题排查记录</a></div></details><details><summary>06 案例 · 真实项目 <span style="color:var(--muted);font-weight:400">9</span></summary><div class="nv-group"><a href="案例/Aria.html">Aria</a><a href="案例/AriaDeployd.html">AriaDeployd</a><a href="案例/LenoCleaner.html">LenoCleaner</a><a href="案例/LenoDumate.html">LenoDumate</a><a href="案例/LenoGame.html">LenoGame</a><a href="案例/LenoMusic.html">LenoMusic</a><a href="案例/LenoTrae.html">LenoTrae</a><a href="案例/LenoWorkBuddy.html">LenoWorkBuddy</a><a href="案例/_总览.html">扩展模块总览</a></div></details><details><summary>07 开发台账 <span style="color:var(--muted);font-weight:400">7</span></summary><div class="nv-group"><a href="待办与路线图.html">待办与路线图</a><a href="待修_2026-11-17_实测发现.html">待修_2026-11-17_实测发现</a><a href="待修_编译与语义问题.html">待修_编译与语义问题</a><a href="类型可见性与use逃生阀修复追踪.html">类型可见性与use逃生阀修复追踪</a><a href="线程并发能力修复追踪.html">线程并发能力修复追踪</a><a href="Leno语言改进建议.html">Leno语言改进建议</a><a href="语言摩擦与隐式契约清单.html">语言摩擦与隐式契约清单</a></div></details><details><summary>08 扩展模块（独立包） <span style="color:var(--muted);font-weight:400">27</span></summary><div class="nv-group"><a href="扩展模块/LenoCLI.html">CLI · 命令行解析</a><a href="扩展模块/LenoCSV.html">CSV · 表格读写</a><a href="扩展模块/LenoCompress.html">Compress · 压缩</a><a href="扩展模块/LenoConfig.html">Config · 配置读取</a><a href="扩展模块/LenoContainers.html">Containers · 栈/队列/LRU</a><a href="扩展模块/LenoCrypto.html">Crypto · 加密</a><a href="扩展模块/LenoFS.html">FS · 文件系统/目录监控</a><a href="扩展模块/LenoGlob.html">Glob · 通配匹配</a><a href="扩展模块/LenoHTTP.html">HTTP · 服务端</a><a href="扩展模块/LenoImage.html">LenoImage</a><a href="扩展模块/LenoMarkdown.html">LenoMarkdown</a><a href="扩展模块/LenoMusic.html">LenoMusic</a><a href="扩展模块/LenoTemplate.html">LenoTemplate</a><a href="扩展模块/LenoValidate.html">LenoValidate</a><a href="扩展模块/LenoLog.html">Log · 日志</a><a href="扩展模块/LenoMIME.html">MIME · 文件类型识别</a><a href="扩展模块/LenoQR.html">QR · 二维码</a><a href="扩展模块/LenoResult.html">Result · 错误与空值</a><a href="扩展模块/LenoSDL3.html">SDL3 · GUI 渲染</a><a href="扩展模块/LenoStats.html">Stats · 统计</a><a href="扩展模块/LenoSys.html">Sys · 系统/磁盘/进程</a><a href="扩展模块/LenoTUI.html">TUI · 终端输出</a><a href="扩展模块/LenoUUID.html">UUID · 唯一 ID</a><a href="扩展模块/LenoXLSX.html">XLSX · Excel</a><a href="扩展模块/LenoZip.html">Zip · 归档</a><a href="扩展模块/LenoSqlite.html">sqlite3 · 数据库</a><a href="扩展模块/_总览.html">扩展模块总览</a></div></details><details><summary>09 性能 · 排查 · 历史 <span style="color:var(--muted);font-weight:400">32</span></summary><div class="nv-group"><a href="archive/FFI优化方案.html">FFI优化方案</a><a href="archive/GC与分配优化.html">GC与分配优化</a><a href="archive/JIT安全点与去优化_参考实现调研.html">JIT安全点与去优化_参考实现调研</a><a href="archive/JIT实现与调试记录.html">JIT实现与调试记录</a><a href="archive/JIT模块调用优化与bailout排查记录.html">JIT模块调用优化与bailout排查记录</a><a href="archive/JIT闭包与upvalue设计_R5.html">JIT闭包与upvalue设计_R5</a><a href="LENB-format-reverse-notes.html">LENB 格式逆向笔记</a><a href="archive/leno对比.html">Leno vs Python（早期对比 · 已归档）</a><a href="archive/Leno报错提示改进计划.html">Leno报错提示改进计划</a><a href="archive/Leno真实项目可用性评估_2026-11-08.html">Leno真实项目可用性评估_2026-11-08</a><a href="archive/VM字节码校验与崩溃防护设计方案.html">VM字节码校验与崩溃防护设计方案</a><a href="VM自证与语言债_路线_2026-11.html">VM自证与语言债_路线_2026-11</a><a href="async_await入门指南.html">async / await 入门指南</a><a href="archive/代码生成性能排查记录.html">代码生成性能排查记录</a><a href="archive/优化方案_内存态序列化运行.html">优化方案_内存态序列化运行</a><a href="archive/内联器崩溃排查记录.html">内联器崩溃排查记录</a><a href="archive/函数调用性能优化_调用帧与多返回值解构.html">函数调用性能优化_调用帧与多返回值解构</a><a href="archive/多线程struct与模块全局变量问题记录.html">多线程struct与模块全局变量问题记录</a><a href="大对象零拷贝共享设计.html">大对象零拷贝共享设计</a><a href="archive/字节码优化分析.html">字节码优化分析</a><a href="archive/字节码融合指令优化_光线追踪对象版.html">字节码融合指令优化_光线追踪对象版</a><a href="archive/密集数据与FFI能力评估_2026-11-11.html">密集数据与FFI能力评估_2026-11-11</a><a href="archive/性能_分支与枚举.html">性能_分支与枚举</a><a href="archive/性能优化记录.html">性能优化记录</a><a href="archive/性能测试总结_Leno_vs_Python.html">性能测试总结_Leno_vs_Python</a><a href="archive/易用性痛点（TraeSign 移植实录）.html">易用性痛点（TraeSign 移植实录）</a><a href="archive/枚举求值与模块符号表问题.html">枚举求值与模块符号表问题</a><a href="archive/移植音乐下载器实录与待办.html">移植音乐下载器实录与待办</a><a href="窥孔优化复盘.html">窥孔优化复盘</a><a href="编译器崩溃排查手册.html">编译器崩溃排查手册</a><a href="语法改进建议_2026-11-02.html">语法改进建议_2026-11-02</a><a href="archive/语言与框架问题_Aria实战_2026-10-31.html">语言与框架问题_Aria实战_2026-10-31</a></div></details></nav>
+  <main class="content" id="top"><div class="learnbar"><span class="lb-k">学习路径</span><a href="Leno零基础入门.html">① 小白入门 零基础学 Leno</a><a href="安装与第一个项目.html">② 安装上手 装好并跑起来</a><a href="常见任务cookbook.html">③ 任务配方 抄一段就用</a><span class="lb-k">· 全文搜索按 <kbd>/</kbd></span></div><div class="posthead"><div class="ph-meta"><span class="ph-cat">01 入门 · 先读这些</span><span><i>≈ 54</i> 分钟读完</span><span><i>49482</i> 字符原文</span></div><h1>Leno 参考篇</h1><p class="ph-lead">《Leno 语言入门》共三篇： 入门篇 → 进阶篇 → 参考篇 。</p></div><h1 id="leno-参考篇">Leno 参考篇</h1>
+<blockquote>
+<p>《Leno 语言入门》共三篇：<strong>入门篇</strong> → <strong>进阶篇</strong> → <strong>参考篇</strong>。
+本篇：底层与查询：线程 / async、cstruct·Ptr、FFI、自举、语法速查表、排错导航。三篇可单独阅读，本篇不依赖其它篇。</p>
+</blockquote>
+<p>← 上一篇：<a href="Leno进阶篇.html">进阶篇</a></p>
+<p><strong>本篇目录</strong></p>
+<ul>
+<li><a href="#线程与并发">线程与并发</a></li>
+<li><a href="#异步编程">异步编程</a></li>
+<li><a href="#cstruct-union-与-ptr-原生内存">cstruct、union 与 Ptr（原生内存）</a></li>
+<li><a href="#ffi-外部函数接口">FFI 外部函数接口</a></li>
+<li><a href="#自举-leno-测试自己的代码">自举：Leno 测试自己的代码</a></li>
+<li><a href="#高级特性">高级特性</a></li>
+<li><a href="#运行程序">运行程序</a></li>
+<li><a href="#语法速查表">语法速查表</a></li>
+<li><a href="#出问题了去哪查">出问题了去哪查</a></li>
+</ul>
+<hr>
+<h2 id="线程与并发">线程与并发</h2>
+<p>Leno 通过 <code>threads</code> 模块提供线程和通道（Channel）支持，实现并发编程。</p>
+<h3 id="导入模块">导入模块</h3>
+<pre><code class="language-leno">import threads
+</code></pre>
+<h3 id="创建线程">创建线程</h3>
+<p>使用 <code>threads.start()</code> 创建新线程，返回线程对象：</p>
+<pre><code class="language-leno">import threads
+
+main() {
+    var t = threads.start(func(){
+        print(&quot;子线程运行&quot;)
+    })
+    t.join()                    // 等待子线程结束
+    print(&quot;主线程继续&quot;)
+}
+</code></pre>
+<h3 id="线程传参">线程传参</h3>
+<p><code>threads.start()</code> 的第二个参数开始传递给线程函数的参数：</p>
+<pre><code class="language-leno">import threads
+
+main() {
+    var t = threads.start(func(any name, any age){
+        print($&quot;name={name}, age={age}&quot;)
+    }, &quot;Leno&quot;, 3)
+    t.join()
+}
+</code></pre>
+<h3 id="等待线程结束-join">等待线程结束（join）</h3>
+<p><code>join()</code> 阻塞当前线程，等待目标线程执行完毕：</p>
+<pre><code class="language-leno">import threads
+
+main() {
+    var t = threads.start(func(){
+        threads.sleep(100)
+        return 42
+    })
+    var result = t.join()       // result = 42
+    print(result)               // 42
+}
+</code></pre>
+<h3 id="线程状态">线程状态</h3>
+<p><code>state()</code> 返回线程当前状态：</p>
+<table>
+<thead>
+<tr>
+<th>状态</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>"running"</code></td>
+<td>线程正在执行</td>
+</tr>
+<tr>
+<td><code>"done"</code></td>
+<td>线程正常结束</td>
+</tr>
+<tr>
+<td><code>"error"</code></td>
+<td>线程因异常终止</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-leno">import threads
+
+main() {
+    var t = threads.start(func(){
+        return 1
+    })
+    t.join()
+    print(t.state())            // &quot;done&quot;
+}
+</code></pre>
+<h3 id="线程异常传播">线程异常传播</h3>
+<p><strong>子线程中未捕获的异常会通过 <code>join()</code> 传播到主线程</strong>：</p>
+<pre><code class="language-leno">import threads
+
+main() {
+    var t = threads.start(func(){
+        throw &quot;子线程出错&quot;
+    })
+
+    try {
+        t.join()                // join() 会将子线程异常传播到此处
+    } catch e {
+        print($&quot;捕获子线程异常: {e}&quot;)   // 捕获子线程异常: 子线程出错
+    }
+}
+</code></pre>
+<blockquote>
+<p><strong>⚠️ 注意：子线程异常必须通过 join() 获取</strong></p>
+<ul>
+<li>子线程中的异常不会自动传播到主线程，必须调用 <code>join()</code> 时才会触发</li>
+<li>如果不调用 <code>join()</code>，子线程异常会被静默忽略</li>
+<li><code>join()</code> 传播异常后，线程状态变为 <code>"error"</code></li>
+</ul>
+</blockquote>
+<pre><code class="language-leno">import threads
+
+main() {
+    var t = threads.start(func(){
+        throw &quot;子线程出错&quot;
+    })
+    threads.sleep(100)
+    print(t.state())            // &quot;error&quot;
+
+    try {
+        t.join()                // 传播异常
+    } catch e {
+        print(e)                // 子线程出错
+    }
+}
+</code></pre>
+<h3 id="子线程运行时异常传播">子线程运行时异常传播</h3>
+<p>子线程中的运行时错误（除零、越界等）同样会通过 <code>join()</code> 传播：</p>
+<pre><code class="language-leno">import threads
+
+main() {
+    var t = threads.start(func(){
+        var a = 1 / 0           // 除零错误
+    })
+
+    try {
+        t.join()
+    } catch e {
+        print(e.msg)            // 除零错误
+        print(e.stack)          // 子线程调用栈
+    }
+}
+</code></pre>
+<h3 id="通道-channel">通道（Channel）</h3>
+<p>通道是线程间通信的核心机制，遵循 Go 语言的 CSP 模型。</p>
+<h4 id="创建通道">创建通道</h4>
+<pre><code class="language-leno">import threads
+
+main() {
+    // 有缓冲通道（缓冲区大小为 10）
+    var ch = threads.channel(10)
+
+    // 无缓冲通道（同步通道，缓冲区大小为 0）
+    var sync_ch = threads.channel(0)
+}
+</code></pre>
+<h4 id="发送和接收">发送和接收</h4>
+<pre><code class="language-leno">import threads
+
+main() {
+    var ch = threads.channel(10)
+
+    // 发送数据
+    ch.send(&quot;hello&quot;)
+    ch.send(42)
+    ch.send(3.14)
+
+    // 接收数据
+    print(ch.receive())         // hello
+    print(ch.receive())         // 42
+    print(ch.receive())         // 3.14
+
+    ch.close()
+}
+</code></pre>
+<h4 id="通道在线程间通信">通道在线程间通信</h4>
+<pre><code class="language-leno">import threads
+
+main() {
+    var ch = threads.channel(10)
+
+    // 子线程发送数据（⚠ 形参声明成 `any` ⇒ 必须先 `is Channel` 收窄，否则编译报错）
+    var t = threads.start(func(any ch){
+        if ch is Channel {
+            ch.send(&quot;from child&quot;)
+            ch.close()
+        }
+    }, ch)
+
+    // 主线程接收数据
+    print(ch.receive())         // from child
+    t.join()
+}
+</code></pre>
+<h4 id="无缓冲通道">无缓冲通道</h4>
+<p>无缓冲通道（<code>channel(0)</code>）是同步通道：发送方必须等待接收方就绪，反之亦然：</p>
+<pre><code class="language-leno">import threads
+
+main() {
+    var ch = threads.channel(0)
+
+    // 子线程发送（会阻塞直到主线程接收）（⚠ `any` 形参要先 `is Channel` 收窄）
+    var t = threads.start(func(any ch){
+        if ch is Channel {
+            ch.send(42)
+        }
+    }, ch)
+
+    // 主线程接收（会阻塞直到子线程发送）
+    var value = _int(ch.receive())
+    print(value)                // 42
+    t.join()
+}
+</code></pre>
+<h4 id="非阻塞接收-try_receive">非阻塞接收（try_receive）</h4>
+<p><code>try_receive()</code> 从通道中尝试接收数据，如果通道为空则立即返回 <code>null</code>：</p>
+<pre><code class="language-leno">import threads
+
+main() {
+    var ch = threads.channel(10)
+    ch.send(&quot;data&quot;)
+
+    var msg = ch.try_receive()  // &quot;data&quot;
+    var empty = ch.try_receive() // null（通道已空）
+    ch.close()
+}
+</code></pre>
+<h4 id="通道长度">通道长度</h4>
+<p><code>len()</code> 返回通道缓冲区中的消息数量：</p>
+<pre><code class="language-leno">import threads
+
+main() {
+    var ch = threads.channel(10)
+    ch.send(&quot;a&quot;)
+    ch.send(&quot;b&quot;)
+    print(ch.len())             // 2
+    ch.close()
+}
+</code></pre>
+<h4 id="关闭通道">关闭通道</h4>
+<p><code>close()</code> 关闭通道，关闭后不能再 <code>send()</code>：</p>
+<pre><code class="language-leno">import threads
+
+main() {
+    var ch = threads.channel(10)
+    ch.send(&quot;data&quot;)
+    ch.close()
+
+    // 向已关闭的通道发送会抛出异常
+    try {
+        ch.send(&quot;should fail&quot;)
+    } catch e {
+        print(&quot;通道已关闭&quot;)      // 通道已关闭
+    }
+}
+</code></pre>
+<blockquote>
+<p><strong>⚠️ 注意：关闭通道后仍可接收剩余数据</strong></p>
+</blockquote>
+<pre><code class="language-leno">var ch = threads.channel(10)
+ch.send(&quot;a&quot;)
+ch.send(&quot;b&quot;)
+ch.close()
+print(ch.receive())          // &quot;a&quot;（仍可接收缓冲区中的数据）
+print(ch.receive())          // &quot;b&quot;
+// ch.receive()              // 通道为空且已关闭，返回 null
+</code></pre>
+<h3 id="通道传递-null-值">通道传递 null 值</h3>
+<p>通道可以传递 <code>null</code> 值，但需要注意区分"通道返回 null 是因为值为 null 还是因为通道为空"：</p>
+<pre><code class="language-leno">import threads
+
+main() {
+    var ch = threads.channel(10)
+    ch.send(null)               // 发送 null 值
+    ch.send(&quot;real_value&quot;)
+
+    var m1 = ch.receive()       // null（这是发送的 null 值）
+    var m2 = ch.receive()       // &quot;real_value&quot;
+    ch.close()
+}
+</code></pre>
+<blockquote>
+<p><strong>⚠️ 注意：区分 null 值和空通道</strong></p>
+<ul>
+<li><code>receive()</code> 在通道为空且已关闭时返回 <code>null</code></li>
+<li>如果业务需要传递 <code>null</code>，建议用字典包装：<code>ch.send({value: null})</code></li>
+<li>或者使用 <code>try_receive()</code> + <code>len()</code> 判断通道状态</li>
+</ul>
+</blockquote>
+<h3 id="全局变量隔离">全局变量隔离</h3>
+<p><strong>入口脚本的顶层变量</strong>是每线程一份，子线程改了不影响主线程：</p>
+<pre><code class="language-leno">import threads
+
+var counter = 100
+
+main() {
+    var t = threads.start(func(){
+        counter = 999           // 改的是子线程那份副本
+        print($&quot;子线程: {counter}&quot;)  // 子线程: 999
+    })
+    t.join()
+    print($&quot;主线程: {counter}&quot;)     // 主线程: 100（不受影响）
+}
+</code></pre>
+<blockquote>
+<p><strong>⚠️ 但"模块级 var"是例外：那是所有线程共享的同一槽位</strong></p>
+<p>上面说的是<strong>入口脚本</strong>的顶层变量。写在<strong>别的模块</strong>里的 <code>export var g</code> 不一样：
+它挂在模块对象上，所有线程看到的是<strong>同一份</strong>（实测：子线程 <code>setG(99)</code>，主线程读到 <strong>99</strong>）。</p>
+<pre><code class="language-leno">// helper 模块
+export var g = 0
+export func setG(int v) { g = v }
+</code></pre>
+<p>⇒ <strong>并发写模块级 <code>var</code> 就是数据竞争</strong>，没有任何保护；写对象还可能出现跨堆引用
+（子线程退出后主线程读到残值）。规则：</p>
+<ul>
+<li>要传数据 → <strong>Channel</strong>（自带同步，收消息时已克隆好）；</li>
+<li>要共享整数状态 → <strong>Atomic</strong>（见下面「共享计数器：Atomic」）；</li>
+<li>每个线程自己的状态 → <code>thread_local var</code> 或 <code>threads.local_set/get</code>；</li>
+<li>只读的构建结果（初始化时建好、之后只读）→ 模块级 <code>var</code> 可以，但要确保"主线程先建好"。</li>
+</ul>
+</blockquote>
+<p><strong>跨线程传参时的共享/复制关系</strong>（一张表看清）：</p>
+<table>
+<thead>
+<tr>
+<th>传的东西</th>
+<th>到另一线程是</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>标量 / string / Array / Dict / struct</td>
+<td><strong>深拷贝</strong></td>
+<td>改副本不影响对方</td>
+</tr>
+<tr>
+<td><code>Channel</code> / <code>Thread</code></td>
+<td>共享句柄</td>
+<td>内部有锁/引用计数</td>
+</tr>
+<tr>
+<td><strong><code>Atomic</code></strong></td>
+<td><strong>共享同一份</strong></td>
+<td>唯一跨线程共享的可变<strong>值</strong></td>
+</tr>
+<tr>
+<td><code>Ptr</code> / <code>cstruct</code> / FFI 句柄 / Socket</td>
+<td><strong>运行期报错</strong>（<code>不能跨线程传递此类型</code>）</td>
+<td>克隆的只是地址 ⇒ 两个线程指向同一块内存且无同步，直接拒绝</td>
+</tr>
+</tbody>
+</table>
+<h3 id="线程休眠">线程休眠</h3>
+<p><code>threads.sleep(ms)</code> 让当前线程休眠指定毫秒数：</p>
+<pre><code class="language-leno">import threads
+
+main() {
+    print(&quot;开始&quot;)
+    threads.sleep(1000)         // 休眠 1 秒
+    print(&quot;1 秒后&quot;)
+}
+</code></pre>
+<h3 id="多线程并发写通道">多线程并发写通道</h3>
+<p>多个线程可以同时向同一个通道发送数据：</p>
+<pre><code class="language-leno">import threads
+
+main() {
+    var ch = threads.channel(100)
+
+    var t1 = threads.start(func(any ch){
+        if ch is Channel {
+            for 10 to var i { ch.send(&quot;A&quot; + i) }
+        }
+    }, ch)
+
+    var t2 = threads.start(func(any ch){
+        if ch is Channel {
+            for 10 to var i { ch.send(&quot;B&quot; + i) }
+        }
+    }, ch)
+
+    t1.join()
+    t2.join()
+
+    // 通道中有 20 条消息
+    print(ch.len())             // 20
+    ch.close()
+}
+</code></pre>
+<h3 id="共享计数器-atomic">共享计数器：Atomic</h3>
+<p>前面说过线程是隔离的：普通变量、<code>struct</code>、<code>Array</code> 传给线程都会被<strong>深拷贝</strong>，所以"多个线程一起累加同一个计数器"用普通 <code>int</code> 是做不到的（每个线程各加各的副本）。<code>Atomic</code> 就是为这一件事准备的，它是<strong>唯一</strong>跨线程共享的可变值。</p>
+<pre><code class="language-leno">import threads
+
+func worker(Atomic hits, int n) {
+    for 0 : n - 1 to i { hits.add(1) }
+}
+
+main() {
+    Atomic hits = threads.atomic(0)        // 建一个共享计数器
+    Array[Thread] ts = []
+    for 0 : 7 to i { ts.add(threads.start(worker, hits, 10000)) }
+    threads.join_all(ts)
+    print(hits.load())                      // 80000（实测，一个都不丢）
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>操作</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>a.add(n)</code> / <code>a.sub(n)</code></td>
+<td>返回<strong>加/减完的新值</strong>（不是旧值）</td>
+</tr>
+<tr>
+<td><code>a.load()</code> / <code>a.store(n)</code></td>
+<td>读 / 写</td>
+</tr>
+<tr>
+<td><code>a.swap(n)</code></td>
+<td>返回<strong>旧值</strong></td>
+</tr>
+<tr>
+<td><code>a.cas(期望, 新值)</code></td>
+<td>相等才写，返回 <code>bool</code>（成功与否）</td>
+</tr>
+</tbody>
+</table>
+<p><code>Atomic</code> 是<strong>类型名</strong>，可以当字段和形参：<code>struct Counter { Atomic hits }</code>、<code>func bump(Atomic a)</code>。模块函数形态也保留：<code>threads.atomic_add(a, 1)</code> 与 <code>a.add(1)</code> 等价。</p>
+<p><strong>四个典型用法</strong>（都是以前做不到、或者要靠通道绕的）：</p>
+<pre><code class="language-leno">// ① 任务领取：N 个线程从同一个下标池里领活，天然不重复
+Atomic cursor = threads.atomic(0)
+int i = cursor.add(1) - 1              // 每个线程领到的下标都不同
+
+// ② 进度统计：主线程随时读，不用收消息
+Atomic done = threads.atomic(0)
+// 子线程：done.add(1)     主线程：print(done.load())
+
+// ③ 取消广播：一个线程置位，所有线程都看得见（通道做不到&quot;广播&quot;）
+Atomic stop = threads.atomic(0)
+// 主线程 stop.store(1)    子线程 if stop.load() == 1 { break }
+
+// ④ 只让第一个线程初始化
+if init.cas(0, 1) { loadHeavyResource() }
+</code></pre>
+<p><strong>做不到的事（别指望它当锁用）</strong>：</p>
+<ul>
+<li><strong>不能共享对象</strong>：<code>Array</code> / <code>struct</code> 跨线程仍然是深拷贝，<code>Atomic</code> 只保护它自己那一个 64 位整数；</li>
+<li><strong>不能跨多个原子保证一致</strong>：<code>a.sub(x); b.add(x)</code> 是两步，中间可能被插队（没有多字 CAS）；</li>
+<li><strong>不能等待/通知</strong>：没有条件变量，只能轮询 <code>load()</code>，必要时配 <code>threads.sleep</code>；</li>
+<li><strong>只有整数</strong>：没有 <code>Atomic[float]</code>，也没有 <code>min/max</code>（要就用 <code>cas</code> 自己循环）。</li>
+</ul>
+<p>两个容易踩的点：</p>
+<ul>
+<li><strong>不能和数字直接比较</strong>：<code>if a == 0</code> 是<strong>编译错误</strong>（运行期会比"是不是同一个对象"，恒 false）⇒ 写 <code>if a.load() == 0</code>；</li>
+<li><strong><code>_str(a)</code> 打印 <code>&lt;Atomic 42&gt;</code></strong>（带当前值），不是 <code>[object]</code>。</li>
+</ul>
+<p>选型口诀：<strong>要传数据用 Channel，要共享整数状态用 Atomic</strong>。</p>
+<h3 id="用-atomic-等待时要让出-cpu">用 Atomic 等待时要让出 CPU</h3>
+<p>"轮询 <code>load()</code> 等另一个线程置位"写起来最顺手，但<strong>纯自旋会把一个核打满</strong>。实测（本机 200 ms）：</p>
+<table>
+<thead>
+<tr>
+<th>写法</th>
+<th>200 ms 内转了多少圈</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>while flag.load() == 0 { }</code>（纯自旋）</td>
+<td><strong>约 300 万次</strong>（吃满一个核）</td>
+</tr>
+<tr>
+<td>每圈 <code>threads.sleep(1)</code></td>
+<td><strong>13 次</strong>（Windows 下 <code>sleep(1)</code> 实际约 15 ms）</td>
+</tr>
+<tr>
+<td>每圈 <code>threads.sleep(0)</code></td>
+<td>约 133 万次 —— 只比纯自旋少一半（Windows 的 <code>Sleep(0)</code> 只让出剩余时间片），<strong>别指望它省 CPU</strong></td>
+</tr>
+</tbody>
+</table>
+<p>所以等的时候给个 <code>sleep(1)</code>：</p>
+<pre><code class="language-leno">// ❌ 打满一个核
+while stop.load() == 0 { }
+
+// ✅ 每圈让出一下（粒度约 15 ms，取消/进度这种场景足够）
+while stop.load() == 0 { threads.sleep(1) }
+</code></pre>
+<p>更好的做法通常是<strong>别等待</strong>：主线程 <code>join_all(ts)</code> 之后再 <code>load()</code> 一次拿最终值；
+只有"要中途取消"这种需求才需要轮询。</p>
+<blockquote>
+<p><strong>⚠️ 别把 Atomic 当"数据就绪"标志去配合模块级 <code>var</code> 传数据</strong></p>
+<p><code>Atomic</code> 只保证自己那一个整数的读写是原子的。它<strong>不保护</strong>别的变量：
+用 <code>flag.store(1)</code> 表示"数据已经写进模块变量了"，读的那边仍然会撞上数据竞争
+（模块级 <code>var</code> 是所有线程共享的<strong>同一槽位</strong>，见下面「全局变量隔离」）。
+要传数据就用 Channel —— 它自带同步，收消息时那份数据已经克隆好了。</p>
+</blockquote>
+<h3 id="线程与异常处理注意事项">线程与异常处理注意事项</h3>
+<ol>
+<li><strong>子线程异常不会自动传播</strong>：必须通过 <code>join()</code> 获取</li>
+<li><strong>join() 传播异常后线程状态为 <code>"error"</code></strong></li>
+<li><strong>子线程中未捕获的运行时异常</strong>（除零、越界等）也会通过 <code>join()</code> 传播</li>
+<li><strong>通道操作可能抛异常</strong>：向已关闭通道 <code>send()</code> 会抛异常，用 <code>try-catch</code> 处理</li>
+<li><strong>全局变量线程隔离</strong>：不要依赖全局变量在线程间共享状态</li>
+</ol>
+<pre><code class="language-leno">import threads
+
+main() {
+    // 完整的线程异常处理模式
+    var t = threads.start(func(){
+        // 子线程业务逻辑
+        var a = 1 / 0
+    })
+
+    try {
+        t.join()
+    } catch e {
+        // 处理子线程异常
+        print($&quot;线程异常: {e.msg}&quot;)
+        print($&quot;线程状态: {t.state()}&quot;)   // error
+    }
+}
+</code></pre>
+<hr>
+<h2 id="异步编程">异步编程</h2>
+<p>Leno 支持 <code>async</code>/<code>await</code> 语法进行异步编程，配合 <code>asyncs</code> 模块实现非阻塞操作。协程在挂起时会保存完整的调用栈，恢复后所有局部变量完整保持。</p>
+<h3 id="基本用法">基本用法</h3>
+<pre><code class="language-leno">import asyncs
+
+// 定义异步函数
+async func fetch_data():string {
+    await asyncs.sleep(100)     // 等待100毫秒
+    return &quot;数据获取完成&quot;
+}
+
+main() {
+    // 调用异步函数（返回 Future）
+    fetch_data()
+
+    // 运行事件循环
+    asyncs.run()
+}
+</code></pre>
+<h3 id="等待异步结果">等待异步结果</h3>
+<pre><code class="language-leno">import asyncs
+
+async func compute(int n):int {
+    await asyncs.sleep(50)
+    return n * 2
+}
+
+async func main_async() {
+    print(&quot;开始计算...&quot;)
+
+    // 等待异步结果
+    var result = await compute(5)
+    print($&quot;结果: {result}&quot;)      // 结果: 10
+
+    // 并发执行多个异步任务
+    var a = await compute(5)
+    var b = await compute(10)
+    print($&quot;总和: {a + b}&quot;)       // 总和: 30
+}
+
+main() {
+    main_async()
+    asyncs.run()
+}
+</code></pre>
+<h3 id="网络-io-异步-async-socket">网络 IO 异步 (async socket)</h3>
+<p>配合 <code>sockets</code> 模块的 <code>aaccept</code> / <code>arecv</code> 方法，可以用协程实现非阻塞的网络服务器：</p>
+<pre><code class="language-text">// 【服务端示例】需要真实客户端连接，单跑会一直阻塞等数据。
+import sockets
+import asyncs
+import io
+
+async func handle_client(Socket client, int id) {
+    print($&quot;[#{id}] 客户端已连接&quot;)
+    while true {
+        var data = await client.arecv(1024)  // 异步接收，不阻塞事件循环
+        if data == null { break }
+        client.send(&quot;Echo: &quot; + data)
+        if data == &quot;DISCONNECT&quot; { client.close() return }
+    }
+    client.close()
+}
+
+async func echo_server(int port) {
+    var server = sockets.listen(&quot;127.0.0.1&quot;, port)
+    if server == null { return }
+    var n = 0
+    while true {
+        var client = await server.aaccept()  // 异步等待连接
+        if client == null { break }
+        n = n + 1
+        handle_client(client, n)  // 派生独立协程处理
+    }
+    server.close()
+}
+
+main() {
+    echo_server(8080)
+    asyncs.run()  // 无保活协程，事件循环自动保持活跃
+}
+</code></pre>
+<blockquote>
+<p><code>arecv()</code> / <code>aaccept()</code> 返回 Future，在 <code>await</code> 期间让出执行权给其他协程，实现真正的并发。详见 <a href="module_sockets.html">module_sockets.md</a>。</p>
+</blockquote>
+<h3 id="嵌套异步调用">嵌套异步调用</h3>
+<p>async 函数中调用另一个 async 函数并 <code>await</code>，中间帧的局部变量在协程挂起/恢复时完整保持：</p>
+<pre><code class="language-leno">import asyncs
+
+async func inner(int n):int {
+    await asyncs.sleep(100)
+    return n * 2
+}
+
+async func outer() {
+    print(&quot;outer 开始&quot;)
+    var local_var = 999           // outer 的局部变量
+    var a = await inner(5)        // 协程挂起，outer 的帧被保存
+    print($&quot;inner(5) = {a}&quot;)
+    var b = await inner(10)
+    print($&quot;inner(10) = {b}&quot;)
+    print($&quot;local_var = {local_var}&quot;)  // 999 — 恢复后保持
+    print($&quot;总和: {a + b}&quot;)
+}
+
+main() {
+    outer()
+    asyncs.run()
+}
+</code></pre>
+<p>更深层的嵌套也完全支持——async → 普通 → async 的调用链中，每一层普通函数的局部变量都会在 <code>await</code> 挂起时被保存：</p>
+<pre><code class="language-leno">async func deep_async(int n): int {
+    await asyncs.sleep(5)
+    return n + 1
+}
+
+func middle(int n): var {
+    var mid_local = n * 10        // 普通函数的局部变量
+    return deep_async(mid_local)  // 返回 Future
+}
+
+async func top(int n): int {
+    var future = middle(n)        // 得到 Future
+    var result = await future     // 挂起时，top 的帧被保存
+    return result                  // 恢复后继续
+}
+</code></pre>
+<h3 id="普通函数调用-async-函数">普通函数调用 async 函数</h3>
+<p>普通函数调用 async 函数时返回 <code>Future</code> 对象，不能使用 <code>await</code>。让 async 函数来负责 <code>await</code>：</p>
+<pre><code class="language-leno">async func worker(int v): int {
+    await asyncs.sleep(10)
+    return v * 5
+}
+
+func make_future(int x) {
+    return worker(x)    // 返回 Future，不是 int
+}
+
+async func caller(int x): int {
+    var f = make_future(x)   // 普通函数调用，得到 Future
+    return await f            // 在 async 函数中 await
+}
+</code></pre>
+<blockquote>
+<p><strong>⚠️ <code>await</code> 只能在 <code>async</code> 函数中使用</strong></p>
+</blockquote>
+<pre><code class="language-text">// 【反例】本块里的 ❌ 行是**故意写错**的，用来演示编译器怎么报错；
+// 整块编译不过正是本节要讲的内容。
+func normal() {
+var result = await some_async()   // ❌ 编译错误
+}
+</code></pre>
+<h3 id="async-函数返回另一个-async-调用">async 函数返回另一个 async 调用</h3>
+<p>async 函数直接 <code>return</code> 另一个 async 函数调用时，返回的是<strong>嵌套 Future</strong>，需要两次 <code>await</code>：</p>
+<pre><code class="language-leno">async func inner_async(int v): int {
+    await asyncs.sleep(5)
+    return v + 100
+}
+
+async func wrap(): var {
+    return inner_async(42)    // 不 await，直接返回 Future
+}
+
+async func test() {
+    var f = wrap()             // Future（结果也是 Future）
+    var inner_f = await f      // 第一次 await：得到 inner 的 Future
+    var result = await inner_f // 第二次 await：得到 142
+    print(result)               // 142
+}
+</code></pre>
+<p>如果不希望嵌套，使用 <code>return await inner_async(42)</code> 即可一步返回值。</p>
+<h3 id="并发与结果收集">并发与结果收集</h3>
+<pre><code class="language-leno">import asyncs
+
+async func task(string name, int ms) {
+    await asyncs.sleep(ms)
+    print($&quot;任务 {name} 完成&quot;)
+}
+
+async func main_async() {
+    // 同时启动三个任务（并发）
+    var f1 = task(&quot;A&quot;, 1000)
+    var f2 = task(&quot;B&quot;, 500)
+    var f3 = task(&quot;C&quot;, 1500)
+
+    await f1
+    await f2
+    await f3
+
+    // 收集结果
+    var results = asyncs.all([f1, f2, f3])
+}
+
+main() {
+    main_async()
+    asyncs.run()    // 总耗时约 1.5 秒（最慢的任务），而非 3 秒
+}
+</code></pre>
+<h3 id="超时控制">超时控制</h3>
+<pre><code class="language-leno">import asyncs
+
+async func slow_task():string {
+    await asyncs.sleep(5000)
+    return &quot;完成&quot;
+}
+
+async func test() {
+    var result = await asyncs.timeout(slow_task(), 1000)
+    if result is null {
+        print(&quot;超时了！&quot;)
+    } else {
+        print(result)
+    }
+}
+</code></pre>
+<h3 id="异常处理">异常处理</h3>
+<p>async 函数中抛出的异常通过 Future 传播，在 <code>await</code> 处重新抛出，可用 <code>try-catch</code> 捕获：</p>
+<pre><code class="language-leno">import asyncs
+
+async func risky():string {
+    await asyncs.sleep(100)
+    throw &quot;出错了&quot;
+}
+
+async func safe_catch() {
+    try {
+        var result = await risky()
+        print($&quot;成功: {result}&quot;)
+    } catch e {
+        print($&quot;捕获异常: {e}&quot;)    // 捕获异常: 出错了
+    }
+}
+
+main() {
+    safe_catch()
+    asyncs.run()
+}
+</code></pre>
+<h3 id="asyncs-模块-api">asyncs 模块 API</h3>
+<table>
+<thead>
+<tr>
+<th>函数</th>
+<th>说明</th>
+<th>示例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>asyncs.sleep(ms)</code></td>
+<td>暂停指定毫秒</td>
+<td><code>await asyncs.sleep(1000)</code></td>
+</tr>
+<tr>
+<td><code>asyncs.run()</code></td>
+<td>启动事件循环</td>
+<td><code>asyncs.run()</code></td>
+</tr>
+<tr>
+<td><code>asyncs.all([f1,f2])</code></td>
+<td>收集已完成 Future 的结果</td>
+<td><code>asyncs.all([f1, f2])</code></td>
+</tr>
+<tr>
+<td><code>asyncs.timeout(f, ms)</code></td>
+<td>超时等待</td>
+<td><code>await asyncs.timeout(f, 500)</code></td>
+</tr>
+<tr>
+<td><code>asyncs.yield()</code></td>
+<td>主动让出执行权</td>
+<td><code>await asyncs.yield()</code></td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>⚠️ 必须调用</strong> <strong><code>asyncs.run()</code></strong> <strong>启动事件循环</strong></p>
+</blockquote>
+<pre><code class="language-leno">import asyncs
+async func task() {
+await asyncs.sleep(100)
+print(&quot;完成&quot;)
+}
+
+main() {
+task()
+asyncs.run()    // 必须调用，否则异步任务不会执行
+}
+</code></pre>
+<hr>
+<h2 id="cstruct-union-与-ptr-原生内存">cstruct、union 与 Ptr（原生内存）</h2>
+<p>Leno 有两套“结构体”，用途不同：</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>struct</code>（第 7 章）</th>
+<th><code>cstruct</code> / <code>union</code>（本章）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>内存</td>
+<td>GC 管理，字段是 Leno 值</td>
+<td><strong>裸 C 内存</strong>，按 C 布局逐字节排布</td>
+</tr>
+<tr>
+<td>用途</td>
+<td>应用数据建模</td>
+<td>和 C 交换数据（结构体指针、顶点缓冲、API 输出参数）</td>
+</tr>
+<tr>
+<td>能否跨线程</td>
+<td>可以（深克隆）</td>
+<td><strong>不可以</strong>（见文末）</td>
+</tr>
+<tr>
+<td>释放</td>
+<td>自动</td>
+<td><strong>手动</strong> <code>free()</code> / <code>free_all()</code></td>
+</tr>
+</tbody>
+</table>
+<p>判断标准很简单：<strong>要传指针给 C，就用 cstruct；纯 Leno 逻辑一律用 struct。</strong></p>
+<h3 id="定义与分配">定义与分配</h3>
+<pre><code class="language-leno">cstruct V3 {
+    f32 x
+    f32 y
+    f32 z
+}
+
+main() {
+    var v = V3.malloc()        // 拥有这块内存（calloc 零初始化）
+    v.x = 1.0
+    v.y = 2.0
+    v.z = 3.0
+
+    print(V3.size())           // 12   —— 编译期常量
+    print(V3.offset_of(&quot;y&quot;))   // 4
+    print(v.x)                 // 1.0
+
+    v.free()                   // 必须手动释放
+}
+</code></pre>
+<p>批量分配用 <code>malloc_array(n)</code>，它返回一个<strong>数组对象</strong>（不是单个实例）：</p>
+<pre><code class="language-text">// 【续上例】本块接在上一个代码块后面写，用到了上文定义的类型，
+// 单独编译会报&quot;未定义的类型/变量&quot;，这是预期结果。
+main() {
+    var vs = V3.malloc_array(3)
+    vs[0].x = 1.0
+    vs[1].x = 2.0
+    vs[2].x = 3.0
+    print(vs.len())            // 3
+    print(vs[1].x)             // 2.0
+    vs.free_all()              // 一次释放整块
+}
+</code></pre>
+<h3 id="字段类型">字段类型</h3>
+<table>
+<thead>
+<tr>
+<th>类别</th>
+<th>写法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>整数</td>
+<td><code>i8</code> <code>u8</code> <code>i16</code> <code>u16</code> <code>i32</code> <code>u32</code> <code>i64</code> <code>u64</code>（<code>c_int</code>/<code>c_long</code>/<code>c_size</code> 等 C 别名也可用）</td>
+</tr>
+<tr>
+<td>浮点</td>
+<td><code>f32</code> <code>f64</code></td>
+</tr>
+<tr>
+<td>指针</td>
+<td><code>Ptr</code>（<code>void*</code>）、<code>Ptr[V3]</code>、<code>Ptr[Ptr[u8]]</code>（<code>char**</code>）</td>
+</tr>
+<tr>
+<td>嵌套</td>
+<td>另一个 <code>cstruct</code> / <code>union</code></td>
+</tr>
+<tr>
+<td>数组字段</td>
+<td><code>u8 data[16]</code>、<code>V3 cols[4]</code></td>
+</tr>
+</tbody>
+</table>
+<p>⚠ 字段<strong>必须是 C 布局类型</strong> —— 写 <code>int x</code> / <code>float y</code> 会报错（那是 Leno 类型），要用 <code>i32</code> / <code>f32</code>。</p>
+<h3 id="数组字段与嵌套">数组字段与嵌套</h3>
+<pre><code class="language-text">// 【续上例】本块接在上一个代码块后面写，用到了上文定义的类型，
+// 单独编译会报&quot;未定义的类型/变量&quot;，这是预期结果。
+cstruct Line {
+    V3 a
+    V3 b
+    u8 color[4]
+}
+
+main() {
+    var ln = Line.malloc()
+    ln.a.x = 1.0
+    ln.b.y = 2.0
+    ln.color[0] = 255
+
+    print(ln.color.len())      // 4 —— 数组字段的长度是**编译期常量**
+    var i = 2
+    ln.color[i] = 128          // 动态下标也可以
+    ln.free()
+}
+</code></pre>
+<p>数组字段还可以整块取出来用：<code>var c = ln.color; c[1]</code>（视图，直接指向原内存）。</p>
+<h3 id="packed-align-n">packed / align(N)</h3>
+<pre><code class="language-leno">packed cstruct Packed { u8 a  i32 b }   // 无 padding：size = 5
+cstruct Normal { u8 a  i32 b }          // 有 padding：size = 8
+align(16) cstruct Aligned { i32 v }     // 强制 16 字节对齐：size = 16
+</code></pre>
+<p>对齐/打包影响 <code>size()</code> 与 <code>offset_of()</code>，也影响能否和 C 的头文件对上 —— <strong>按 C 端的定义抄</strong>。</p>
+<h3 id="自省-size-offset_of-alignment-to_ptr">自省：size / offset_of / alignment / to_ptr</h3>
+<table>
+<thead>
+<tr>
+<th>写法</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>V3.size()</code></td>
+<td>结构体大小（字节）</td>
+</tr>
+<tr>
+<td><code>V3.alignment()</code></td>
+<td>对齐要求</td>
+</tr>
+<tr>
+<td><code>V3.offset_of("y")</code></td>
+<td>字段偏移（字段名是字符串）</td>
+</tr>
+<tr>
+<td><code>v.to_ptr()</code></td>
+<td>拿到指向这块内存的 <code>Ptr</code>（<strong>带大小</strong>，见下文越界检查）</td>
+</tr>
+</tbody>
+</table>
+<h3 id="ptr-t-带元素类型的-c-指针"><code>Ptr[T]</code>：带元素类型的 C 指针</h3>
+<p><code>Ptr</code> 就是 C 的 <code>void*</code>；<code>Ptr[T]</code> 额外记了“元素类型”，于是 <code>p[i]</code> 能按下标走：</p>
+<table>
+<thead>
+<tr>
+<th>C</th>
+<th>Leno</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>char</code></td>
+<td><code>u8</code></td>
+</tr>
+<tr>
+<td><code>char*</code></td>
+<td><code>Ptr[u8]</code></td>
+</tr>
+<tr>
+<td><code>char**</code> / <code>char* argv[]</code></td>
+<td><code>Ptr[Ptr[u8]]</code></td>
+</tr>
+<tr>
+<td><code>struct V3*</code></td>
+<td><code>Ptr[V3]</code></td>
+</tr>
+<tr>
+<td><code>struct V3**</code></td>
+<td><code>Ptr[Ptr[V3]]</code></td>
+</tr>
+<tr>
+<td><code>void*</code></td>
+<td><code>Ptr</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>Ptr[cstruct]</code> <strong>可以直接解引用</strong>成实例视图（等价于 C 的 <code>p-&gt;x</code> 写成 <code>p[0].x</code>）：</p>
+<pre><code class="language-text">// 【续上例】本块接在上一个代码块后面写，用到了上文定义的类型，
+// 单独编译会报&quot;未定义的类型/变量&quot;，这是预期结果。
+import ffi
+main() {
+    Ptr[V3] p = ffi.malloc(V3.size() * 2)
+
+    p[0].x = 7.0               // 写第一个元素
+    p[1].y = 8.0               // 写第二个元素（偏移按 V3 大小自动算）
+    print(p[0].x)              // 7.0
+
+    p[2].x = 1.0               // ✗ 越界 —— 抛异常（不是静默写坏内存）
+    ffi.free(p)
+}
+</code></pre>
+<p><code>char**</code>（argv、<code>getline(char**, size_t*)</code> 这类出参）用 <code>Ptr[Ptr[u8]]</code>：</p>
+<pre><code class="language-leno">import ffi
+main() {
+    Ptr[Ptr[u8]] argv = ffi.malloc(8 * 2)
+    Ptr[u8] s0 = ffi.malloc(4)
+    ffi.write_string(s0, 0, &quot;hi&quot;)     // 连 '\0' 一起写
+    argv[0] = s0
+
+    print(ffi.read_string(argv[0], 0))   // hi
+    var auto = argv[0]                   // 元素类型会自动往下传
+    print(auto[0])                       // 104（'h'）
+
+    ffi.free(s0)
+    ffi.free(argv)
+}
+</code></pre>
+<h3 id="越界检查与-ffi-bind_size">越界检查与 <code>ffi.bind_size</code></h3>
+<p>规则一句话：<strong>只要指针知道自己的大小（<code>size &gt; 0</code>），越界就报错；<code>size == 0</code> 才当裸指针。</strong></p>
+<p>⚠ 判据是 <strong><code>size &gt; 0</code></strong>，<strong>不是</strong>"是不是 <code>ffi.malloc</code> 拥有的内存" —— <code>cstruct.to_ptr()</code>
+拿到的是<strong>非拥有</strong>指针，但它知道自己多大，所以照样会查（早期版本只看 owned，
+导致 <code>Ptr[V3] p = arr.to_ptr(); p[999].x</code> 越界读没人管）。</p>
+<table>
+<thead>
+<tr>
+<th>指针来源</th>
+<th>size</th>
+<th><code>p[i]</code> 越界</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ffi.malloc(n)</code></td>
+<td>n</td>
+<td>抛异常</td>
+</tr>
+<tr>
+<td><code>cstruct.to_ptr()</code> / <code>malloc_array().to_ptr()</code></td>
+<td>实例大小 / 数组总字节</td>
+<td>抛异常（<strong>非拥有也查</strong>）</td>
+</tr>
+<tr>
+<td>C 函数返回的指针</td>
+<td>0（未知）</td>
+<td><strong>不检查</strong>（裸指针语义）</td>
+</tr>
+<tr>
+<td><code>ffi.bind_size(p, n)</code> 之后</td>
+<td>n</td>
+<td>抛异常</td>
+</tr>
+</tbody>
+</table>
+<p>C 侧返回的指针如果调用方知道大小，用 <code>ffi.bind_size</code> 挂上去：</p>
+<pre><code class="language-text">// 【演示错误】故意越界写，会抛「内存访问越界」，程序以非 0 退出。
+import ffi
+main() {
+    Ptr[u8] raw = ffi.malloc(64)
+    ffi.bind_size(raw, 16)         // 只允许前 16 字节
+    raw[15] = 1                    // ✅
+    raw[20] = 1                    // ✗ 抛「内存访问越界」
+    ffi.free(raw)
+}
+</code></pre>
+<p><code>ffi.bind_size</code> 的三个细节：</p>
+<ul>
+<li><strong>返回同一个指针对象</strong>（<code>Ptr[u8] q = ffi.bind_size(p, 64)</code> 之后 <code>p</code> 也生效），可链式用；</li>
+<li>传 <strong>0</strong> 表示"大小未知"⇒ 退回裸指针语义；传负数直接报错；</li>
+<li>它只影响<strong>检查口径</strong>，不影响 <code>ffi.free</code> 释放多少（释放仍按真实分配大小，尾部哨兵也按它校验）。</li>
+</ul>
+<h3 id="clib-传结构体-裸-cstruct-名-指针">clib 传结构体：裸 cstruct 名 = <strong>指针</strong></h3>
+<p><code>clib</code> 里写 cstruct 名，语义是<strong>传指针</strong>（不是 C 的按值传结构体）：</p>
+<pre><code class="language-text">// 【续上例】本块接在上一个代码块后面写，用到了上文定义的类型，
+// 单独编译会报&quot;未定义的类型/变量&quot;，这是预期结果。
+cstruct POINT { i32 x ; i32 y }
+
+// ⚠ 这种写法会被当作 Ptr[POINT]（编译器给一条警告，提示你确认语义）
+clib user32_a {
+    i32 GetCursorPos(POINT lpPoint)
+}
+
+// ✅ 推荐：显式写清楚&quot;传指针&quot;
+clib user32_b {
+    i32 GetCursorPos(Ptr[POINT] lpPoint)
+}
+</code></pre>
+<p>这个偏差在照抄 C 头文件时很危险（<code>void f(SDL_Rect r)</code> 在 C 里是<strong>按值</strong>，
+而这里会被当成传指针、C 侧收到的就是垃圾）—— 所以编译器对裸写法给<strong>警告</strong>。</p>
+<p>调用时 cstruct 实例会自动取地址：</p>
+<pre><code class="language-text">// 【续上例】本块接在上一个代码块后面写，用到了上文定义的类型，
+// 单独编译会报&quot;未定义的类型/变量&quot;，这是预期结果。
+import ffi
+main() {
+    user32_b lib = ffi.load(&quot;user32.dll&quot;)
+    var pt = POINT.malloc()
+    lib.GetCursorPos(pt)           // 实例 → 指针，自动转换
+    print(pt.x)
+    pt.free()
+    ffi.free(lib)
+}
+</code></pre>
+<h3 id="union-联合体"><code>union</code>（联合体）</h3>
+<p>所有字段<strong>共享同一块内存</strong>（偏移都是 0），总大小 = 最大字段。最典型的用法是类型双关：</p>
+<pre><code class="language-leno">union Num {
+    i32 i
+    f32 f
+    u8 bytes[4]
+}
+
+main() {
+    var n = Num.malloc()
+    print(Num.size())        // 4
+    print(Num.offset_of(&quot;f&quot;))// 0（三个字段偏移都是 0）
+
+    n.i = 1065353216         // 0x3F800000
+    print(n.f)               // 1.0  ← 同一块内存，按 float 读
+
+    n.bytes[0] = 65
+    print(n.bytes[0])        // 65（与 i 的低字节是同一个字节）
+    n.free()
+}
+</code></pre>
+<p><code>union</code> 和 cstruct 用法完全一致（<code>malloc</code> / <code>malloc_array</code> / 嵌套进 cstruct / <code>to_ptr</code>），
+限制：<strong>不能含位域</strong>（各编译器对 union 位域布局不一致，编译器会直接报错）。</p>
+<h3 id="位域-bitfield">位域（bitfield）</h3>
+<pre><code class="language-leno">cstruct Flags {
+    u32 visible  : 1
+    u32 selected : 2
+    u32 depth    : 5
+}
+
+main() {
+    var f = Flags.malloc()
+    f.visible = 1            // 1 位：0/1
+    f.selected = 3           // 2 位：0..3
+    f.depth = 17             // 5 位：0..31
+    print(f.depth)           // 17
+    print(Flags.size())      // 4（三个位域挤在一个 u32 里）
+    f.free()
+}
+</code></pre>
+<p>规则：
+- 宽度必须 ≤ 声明类型的位数；写超宽按位截断（<code>f.selected = 7</code> 读回 3）；
+- 同类型、能塞进当前存储单元 ⇒ 从低位往高位接着排；类型变了/塞不下 ⇒ 开新单元；
+- 有符号类型会做符号扩展（<code>i32 s : 4</code> 写 -8 读回 -8）；
+- 布局按<strong>小端</strong>实现，大端平台上编译期直接报错（不会给你一个静默读反的程序），
+报错文案是「位域按<strong>小端</strong>实现，大端平台上位序会反（值静默读错）—— 请改用位掩码手写」；
+- 宽度必须写成<strong>整数字面量</strong>（<code>u32 a : 3</code>），不能是表达式；位域<strong>不能是数组</strong>；
+- 位域<strong>不能进 <code>union</code></strong>（C 的各编译器对 union 位域布局不一致 ⇒ 直接报错，不给"可能对"的布局）。</p>
+<h3 id="常见坑">常见坑</h3>
+<table>
+<thead>
+<tr>
+<th>坑</th>
+<th>现象</th>
+<th>正确做法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>free 后继续用</td>
+<td>抛「cstruct 数据已释放」</td>
+<td>释放后置 <code>null</code>，视图也一并作废</td>
+</tr>
+<tr>
+<td>视图逃逸</td>
+<td><code>var e = a[0]</code> 之后 <code>a.free_all()</code> ⇒ <code>e.x</code> 抛异常</td>
+<td>别在 free 后还持有视图</td>
+</tr>
+<tr>
+<td><code>a[i] = 另一个实例</code></td>
+<td>抛「不能整体赋值元素」</td>
+<td>写字段：<code>a[i].x = ...</code></td>
+</tr>
+<tr>
+<td>空数组</td>
+<td><code>malloc_array(0)</code> 得到 0 元素（<code>len() == 0</code>）</td>
+<td>循环上界用 <code>len()</code></td>
+</tr>
+<tr>
+<td>跨线程传实例</td>
+<td>编译期/运行期报「不能跨线程传递此类型」</td>
+<td>见下节</td>
+</tr>
+</tbody>
+</table>
+<h3 id="跨线程">跨线程</h3>
+<p><strong>cstruct / Ptr 不能跨线程传递</strong> —— 它们是裸内存，没有安全的深克隆语义：</p>
+<table>
+<thead>
+<tr>
+<th>通道</th>
+<th>行为</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>threads.start(f, cstruct实例)</code></td>
+<td><strong>编译期</strong>报错</td>
+</tr>
+<tr>
+<td><code>ch.send(cstruct / Ptr)</code></td>
+<td><strong>运行期</strong>抛异常（且不会留下脏数据）</td>
+</tr>
+<tr>
+<td>嵌在 <code>struct</code> / <code>Array</code> 里传</td>
+<td>运行期抛异常（会指出是哪个字段/元素）</td>
+</tr>
+</tbody>
+</table>
+<p>正确做法：线程各自 <code>malloc</code> 自己的缓冲，<strong>传数据不传实例</strong>：</p>
+<pre><code class="language-text">// 【续上例】本块接在上一个代码块后面写，用到了上文定义的类型，
+// 单独编译会报&quot;未定义的类型/变量&quot;，这是预期结果。
+func worker(any ch) {
+    var v = V3.malloc()
+    v.x = 1.0
+    if ch is Channel {
+        ch.send(v.x)          // ✅ 传标量
+    }
+    v.free()
+}
+</code></pre>
+<p>⚠ 一个例外要注意：<strong>全局变量里的 <code>Ptr</code> / cstruct 是共享的</strong>（同一进程地址空间，线程写、
+主线程立刻可见）—— 多线程写同一块内存就是数据竞争，需要自己保证“一块内存只有一个线程写”。</p>
+<hr>
+<h2 id="ffi-外部函数接口">FFI 外部函数接口</h2>
+<p>FFI（Foreign Function Interface）允许 Leno 直接调用 C 语言库函数，实现底层操作。</p>
+<h3 id="基本用法_1">基本用法</h3>
+<pre><code class="language-leno">import ffi
+
+main() {
+    // 分配内存
+    var ptr = ffi.malloc(100)
+    print(&quot;分配地址: &quot; + ptr)
+
+    // 释放内存
+    ffi.free(ptr)
+    print(&quot;内存已释放&quot;)
+}
+</code></pre>
+<h3 id="clib-声明式调用-推荐">clib 声明式调用（推荐）</h3>
+<p>除了 <code>ffi.call()</code> 动态调用，Leno 还支持 <code>clib</code> 声明式调用，编译期类型检查，零摩擦参数转换：</p>
+<pre><code class="language-leno">import ffi
+
+// 声明 C 库函数签名
+clib kernel32 {
+    i32 GetTickCount()
+    void Sleep(i32 ms)
+}
+
+main() {
+    kernel32 lib = ffi.load(&quot;kernel32.dll&quot;)
+
+    // 直接调用，i32 返回值自动转为 int
+    int tick = lib.GetTickCount()
+    print(&quot;运行时间: &quot; + tick + &quot;ms&quot;)
+
+    lib.Sleep(1000)  // void 返回
+    ffi.free(lib)
+}
+</code></pre>
+<h3 id="str8-返回值-c-字符串自动转换">str8 返回值：C 字符串自动转换</h3>
+<p>clib 声明的 <code>str8</code> 返回类型会将 C <code>char*</code> 自动深拷贝为 Leno <code>string</code>：</p>
+<pre><code class="language-leno">import ffi
+
+clib msvcrt {
+    str8 strerror(i32 errnum)
+    i32 strlen(str8 s)
+}
+
+main() {
+    msvcrt lib = ffi.load(&quot;msvcrt.dll&quot;)
+
+    // str8 → string，自动转换
+    string msg = lib.strerror(2)  // &quot;No such file or directory&quot;
+    print(&quot;strerror(2): &quot; + msg)
+
+    // str8 参数：Leno string 自动转为 C char*
+    int len = lib.strlen(&quot;hello&quot;)
+    print(&quot;strlen: &quot; + len)  // 5
+
+    ffi.free(lib)
+}
+</code></pre>
+<blockquote>
+<p><strong>⚠️ str8 返回值内存泄漏</strong></p>
+<p><code>str8</code> 返回类型会将 C <code>char*</code> <strong>深拷贝</strong>为 Leno <code>string</code>，但<strong>原始 C 内存不会被自动释放</strong>。
+FFI 层无法知道 C 函数用哪个分配器分配的内存（<code>free</code>? <code>curl_free</code>? <code>LocalFree</code>?）。</p>
+<ul>
+<li>✅ <strong>不需要释放</strong>的 C 字符串（如 <code>strerror</code>、<code>GetCommandLineA</code>、<code>SDL_GetError</code> 等返回静态缓冲区的函数）——直接用 <code>str8</code> 即可</li>
+<li>❌ <strong>需要释放</strong>的 C 字符串（如 <code>curl_easy_escape</code> 等返回动态分配内存的函数）——改用三步走：</li>
+</ul>
+</blockquote>
+<pre><code class="language-leno">Ptr ptr = ffi.call_ptr(lib, &quot;curl_easy_escape&quot;, handle, url, 0)
+string result = ffi.read_string(ptr, 0)
+ffi.call_void(lib, &quot;curl_free&quot;, ptr)  // 手动释放 C 内存
+</code></pre>
+<h3 id="内存操作">内存操作</h3>
+<pre><code class="language-leno">import ffi
+
+main() {
+    // 分配内存
+    var ptr = ffi.malloc(1024)
+
+    // 写入数据（⚠ write_* / read_* 都带 **offset** 参数 ⇒ 旧写法 write_int(ptr, 42) 已不适用）
+    ffi.write_int(ptr, 0, 42)
+    ffi.write_float(ptr, 8, 3.14)
+
+    // 读取数据
+    var int_val = ffi.read_int(ptr, 0)
+    var float_val = ffi.read_float(ptr, 8)
+
+    print(int_val)      // 42
+    print(float_val)    // 3.14
+
+    // 释放内存
+    ffi.free(ptr)
+}
+</code></pre>
+<h3 id="批量读写该用谁-ptr-t-下标-vs-ffi-write_">批量读写该用谁：<code>Ptr[T]</code> 下标 vs <code>ffi.write_*</code></h3>
+<p>两者语义相同（<code>p[i]</code> 等价 <code>ffi.read_at(p, i)</code> / <code>ffi.write_at(p, i, v)</code>），但<strong>成本不同</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>写法</th>
+<th>每次开销（实测，2026-11-12）</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ffi.write_float(p, off, x)</code></td>
+<td>~11.6 ns</td>
+<td>普通模块函数调用（按字节偏移）</td>
+</tr>
+<tr>
+<td><code>p[i] = x</code>（<code>Ptr[f32]</code>）</td>
+<td>~9.6 ns（4 连写）/ ~11.2 ns（单次）</td>
+<td><strong>内联路径</strong>：元素宽度编译期已知 ⇒ VM 直接读写内存</td>
+</tr>
+<tr>
+<td><code>a[i].字段 = x</code>（<code>cstruct</code> 数组）</td>
+<td>~5 ns</td>
+<td>融合指令 <code>OP_CSTRUCT_ARR_SETF</code>，最快</td>
+</tr>
+</tbody>
+</table>
+<p>结论：</p>
+<ul>
+<li><strong>按元素下标</strong>访问（<code>p[i]</code>）用 <code>Ptr[T]</code> 下标，别用 <code>ffi.write_*(p, i * 4, …)</code> 自己算字节偏移；</li>
+<li><strong>写结构体字段</strong>用 cstruct 数组（<code>verts[i].x = …</code>），它走融合指令，比裸指针下标更快；</li>
+<li><code>ffi.write_*</code> / <code>read_*</code> 留给"<strong>固定字节偏移</strong>"的场景（协议头、逐字节打包）。</li>
+</ul>
+<pre><code class="language-leno">// ✅ 推荐：元素语义
+Ptr[f32] buf = ffi.malloc(1024 * 4)
+buf[0] = 1.0
+buf[3] = 4.0
+
+// ⚠ 不必要：和上面等价，但要自己算字节偏移、还多一次函数调用
+ffi.write_float(buf, 0, 1.0)
+ffi.write_float(buf, 12, 4.0)
+</code></pre>
+<blockquote>
+<p>LenoSDL3 的批处理缓冲就是按这条改的：<code>fillRect</code> 从 117 ns 降到 92 ns（-21%），
+文字批处理 512 条一轮从 394 µs 降到 364 µs。</p>
+</blockquote>
+<h3 id="加载动态库和调用函数">加载动态库和调用函数</h3>
+<pre><code class="language-leno">import ffi
+
+main() {
+    // 加载动态库
+    var lib = ffi.load(&quot;kernel32.dll&quot;)
+
+    // 直接调用函数（传入库句柄、函数名和参数）
+    var tick = ffi.call(lib, &quot;GetTickCount&quot;)
+    print($&quot;系统运行时间: {tick}ms&quot;)
+
+    // 释放库
+    ffi.free(lib)
+}
+</code></pre>
+<h3 id="带参数的函数调用">带参数的函数调用</h3>
+<pre><code class="language-leno">import ffi
+
+main() {
+    var lib = ffi.load(&quot;kernel32.dll&quot;)
+
+    // 分配缓冲区
+    Ptr buf = ffi.malloc(256)
+
+    // 调用函数并传递参数
+    // ffi.call(库, 函数名, 参数1, 参数2, ...)
+    var result = ffi.call(lib, &quot;GetModuleFileNameW&quot;, ffi.nullptr(), buf, 256)
+
+    // 读取结果
+    string path = ffi.utf16_to_utf8(buf)
+    print(&quot;当前程序路径: &quot; + path)
+
+    ffi.free(buf)
+    ffi.free(lib)
+}
+</code></pre>
+<h3 id="完整-ffi-api-参考">完整 FFI API 参考</h3>
+<table>
+<thead>
+<tr>
+<th>函数</th>
+<th>说明</th>
+<th>示例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ffi.load(name)</code></td>
+<td>加载动态库</td>
+<td><code>ffi.load("kernel32.dll")</code></td>
+</tr>
+<tr>
+<td><code>ffi.free(lib)</code></td>
+<td>释放动态库</td>
+<td><code>ffi.free(lib)</code></td>
+</tr>
+<tr>
+<td><code>ffi.call(lib, name, ...)</code></td>
+<td>调用函数</td>
+<td><code>ffi.call(lib, "Func", arg1, arg2)</code></td>
+</tr>
+<tr>
+<td><code>ffi.call_int(lib, name, ...)</code></td>
+<td>调用函数（返回 int）</td>
+<td><code>ffi.call_int(lib, "GetTickCount")</code></td>
+</tr>
+<tr>
+<td><code>ffi.call_double(lib, name, ...)</code></td>
+<td>调用函数（返回 float）</td>
+<td><code>ffi.call_double(lib, "pow", 2.0, 10.0)</code></td>
+</tr>
+<tr>
+<td><code>ffi.call_ptr(lib, name, ...)</code></td>
+<td>调用函数（返回指针）</td>
+<td><code>ffi.call_ptr(lib, "curl_easy_escape", h, url, 0)</code></td>
+</tr>
+<tr>
+<td><code>ffi.call_void(lib, name, ...)</code></td>
+<td>调用函数（无返回值）</td>
+<td><code>ffi.call_void(lib, "curl_free", ptr)</code></td>
+</tr>
+<tr>
+<td><code>ffi.call_bool(lib, name, ...)</code></td>
+<td>调用函数（返回 bool）</td>
+<td><code>ffi.call_bool(lib, "IsDebuggerPresent")</code></td>
+</tr>
+<tr>
+<td><code>ffi.read_string(ptr, offset)</code></td>
+<td>读取 C 字符串</td>
+<td><code>ffi.read_string(ptr, 0)</code></td>
+</tr>
+<tr>
+<td><code>ffi.read_string_n(ptr, offset, n)</code></td>
+<td>读取定长 C 字符串</td>
+<td><code>ffi.read_string_n(ptr, 0, 100)</code></td>
+</tr>
+<tr>
+<td><code>ffi.malloc(size)</code></td>
+<td>分配内存</td>
+<td><code>ffi.malloc(1024)</code></td>
+</tr>
+<tr>
+<td><code>ffi.free(ptr)</code></td>
+<td>释放内存</td>
+<td><code>ffi.free(ptr)</code></td>
+</tr>
+<tr>
+<td><code>ffi.nullptr()</code></td>
+<td>空指针</td>
+<td><code>ffi.nullptr()</code></td>
+</tr>
+<tr>
+<td><code>ffi.ptr_from_int(n)</code></td>
+<td>整数转指针</td>
+<td><code>ffi.ptr_from_int(0x80000000)</code></td>
+</tr>
+<tr>
+<td><code>ffi.is_ptr(val)</code></td>
+<td>判断是否为指针</td>
+<td><code>ffi.is_ptr(x)</code></td>
+</tr>
+<tr>
+<td><code>ffi.sizeof(ptr)</code></td>
+<td>获取指针大小</td>
+<td><code>ffi.sizeof(ptr)</code></td>
+</tr>
+<tr>
+<td><code>ffi.assert_size(ptr, min)</code></td>
+<td>断言缓冲区 ≥ min 字节</td>
+<td><code>ffi.assert_size(buf, 8192)</code></td>
+</tr>
+<tr>
+<td><code>ffi.offset(ptr, n)</code></td>
+<td>指针偏移</td>
+<td><code>ffi.offset(ptr, 8)</code></td>
+</tr>
+<tr>
+<td><code>ffi.read_int(ptr, offset)</code></td>
+<td>读取 int</td>
+<td><code>ffi.read_int(ptr, 0)</code></td>
+</tr>
+<tr>
+<td><code>ffi.read_int64(ptr, offset)</code></td>
+<td>读取 int64</td>
+<td><code>ffi.read_int64(ptr, 0)</code></td>
+</tr>
+<tr>
+<td><code>ffi.read_float(ptr, offset)</code></td>
+<td>读取 float</td>
+<td><code>ffi.read_float(ptr, 0)</code></td>
+</tr>
+<tr>
+<td><code>ffi.read_ptr(ptr, offset)</code></td>
+<td>读取指针</td>
+<td><code>ffi.read_ptr(ptr, 0)</code></td>
+</tr>
+<tr>
+<td><code>ffi.read_byte(ptr, offset)</code></td>
+<td>读取字节</td>
+<td><code>ffi.read_byte(ptr, 0)</code></td>
+</tr>
+<tr>
+<td><code>ffi.write_int(ptr, offset, val)</code></td>
+<td>写入 int</td>
+<td><code>ffi.write_int(ptr, 0, 42)</code></td>
+</tr>
+<tr>
+<td><code>ffi.write_int64(ptr, offset, val)</code></td>
+<td>写入 int64</td>
+<td><code>ffi.write_int64(ptr, 0, 100)</code></td>
+</tr>
+<tr>
+<td><code>ffi.write_float(ptr, offset, val)</code></td>
+<td>写入 float</td>
+<td><code>ffi.write_float(ptr, 0, 3.14)</code></td>
+</tr>
+<tr>
+<td><code>ffi.write_byte(ptr, offset, val)</code></td>
+<td>写入字节</td>
+<td><code>ffi.write_byte(ptr, 0, 0xFF)</code></td>
+</tr>
+<tr>
+<td><code>ffi.memcpy(dst, src, size)</code></td>
+<td>内存拷贝</td>
+<td><code>ffi.memcpy(dst, src, 100)</code></td>
+</tr>
+<tr>
+<td><code>ffi.utf8_to_utf16(str)</code></td>
+<td>UTF-8 转 UTF-16</td>
+<td><code>ffi.utf8_to_utf16("中文")</code></td>
+</tr>
+<tr>
+<td><code>ffi.utf16_to_utf8(ptr)</code></td>
+<td>UTF-16 转 UTF-8</td>
+<td><code>ffi.utf16_to_utf8(ptr)</code></td>
+</tr>
+<tr>
+<td><code>ffi.callback(func, cfunc_name)</code></td>
+<td>创建 FFI 回调</td>
+<td><code>ffi.callback(my_func, Compare)</code></td>
+</tr>
+<tr>
+<td><code>ffi.pump_callbacks()</code></td>
+<td>手动泵送跨线程回调</td>
+<td><code>ffi.pump_callbacks()</code></td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>⚠️ 注意：FFI 是底层操作，使用不当可能导致程序崩溃</strong></p>
+<ul>
+<li>确保分配的内存正确释放，避免内存泄漏</li>
+<li><strong>GC 兜底</strong>：FFI 资源（<code>ffi.malloc</code>/<code>ffi.load</code>/<code>ffi.callback</code>）由 GC 自动追踪。忘记 <code>ffi.free()</code> 时，对象不再被引用后 GC 会自动回收底层 C 内存/句柄/回调，不会泄漏。但 GC 回收时机不确定，推荐显式 <code>ffi.free()</code> 精确控制生命周期</li>
+<li><strong>缓冲区大小</strong>：<code>ffi.malloc(4096)</code> 不够存 1024 帧×2通道×4字节(f32)=8192 字节。用 <code>ffi.assert_size(buf, bytes)</code> 提前验证</li>
+<li>Leno <code>write_*</code>/<code>memset</code>/<code>memcpy</code> 已内置边界检查，<code>ffi.free</code> 有哨兵检测 — 溢出报错而非崩溃</li>
+<li>调用外部函数时注意参数类型匹配</li>
+<li>Windows API 通常使用 UTF-16，需要 <code>utf8_to_utf16</code> 转换</li>
+<li><strong>str8 返回值不自动释放 C 内存</strong>：<code>str8</code> 返回类型会深拷贝 C <code>char*</code> 为 Leno <code>string</code>，但原始 C 内存不释放。对于需要释放的函数（如 <code>curl_easy_escape</code>），用 <code>call_ptr</code> + <code>read_string</code> + 手动释放</li>
+</ul>
+</blockquote>
+<h3 id="ffi-回调函数">FFI 回调函数</h3>
+<p>FFI 回调允许将 Leno 函数作为函数指针传递给 C 代码。使用 <code>cfunc</code> 声明回调签名，再用 <code>ffi.callback()</code> 创建：</p>
+<pre><code class="language-leno">import ffi
+
+// 声明 C 侧回调签名
+cfunc Compare(Ptr a, Ptr b): i32
+
+// Leno 侧实现
+func my_compare(Ptr a, Ptr b): int {
+    int va = ffi.read_int(a, 0)
+    int vb = ffi.read_int(b, 0)
+    return va - vb
+}
+
+main() {
+    var cb = ffi.callback(my_compare, Compare)  // 创建回调
+    // 将 cb 传给需要函数指针的 C 函数...
+    // ⚠ 释放回调用 free_callback：ffi.callback 造的是 trampoline，
+    //   ffi.free 对它**无效**（不会报错，但槽位一直占着 ⇒ 反复创建会耗尽 1024 个上限）
+    ffi.free_callback(cb)
+}
+</code></pre>
+<blockquote>
+<p><strong>跨线程回调</strong>：某些 C 库（如 SDL3 文件对话框）会在独立工作线程触发回调。Leno FFI 已自动处理——每次 clib 调用返回后会自动泵送跨线程回调，无需手动处理。详见《FFI使用指南》7.4 节。</p>
+</blockquote>
+<h3 id="cstruct-跨模块使用">cstruct 跨模块使用</h3>
+<p><code>cstruct</code> 定义可以通过模块导出，在其他模块中使用 <code>use</code> 导入或通过模块路径直接访问。</p>
+<p><strong>方式一：use 导入后直接使用类型名</strong></p>
+<pre><code class="language-leno">// cs_def.leno - 定义并导出 cstruct
+import ffi
+
+export cstruct DataBuffer {
+    u32 size
+    u32 capacity
+    Ptr data
+}
+
+export func createBuffer(u32 cap): DataBuffer {
+    var buf = DataBuffer.malloc()
+    buf.size = 0
+    buf.capacity = cap
+    buf.data = ffi.malloc(cap)
+    return buf
+}
+</code></pre>
+<pre><code class="language-leno">// main.leno - use 导入后直接使用
+import &quot;cs_def.leno&quot; as cs
+import ffi
+use cs.DataBuffer
+
+main() {
+    // ✅ 直接使用 DataBuffer 类型名
+    var buf = DataBuffer.malloc()
+    buf.size = 10
+    buf.capacity = 100
+    buf.data = ffi.malloc(100)
+    print(&quot;size=&quot; + buf.size)
+    ffi.free(buf.data)
+    buf.free()
+
+    // ✅ 或调用模块工厂函数
+    var buf2 = cs.createBuffer(256)
+    print(&quot;capacity=&quot; + buf2.capacity)
+    ffi.free(buf2.data)
+    buf2.free()
+}
+</code></pre>
+<p><strong>方式二：通过模块路径直接访问</strong></p>
+<pre><code class="language-leno">// main.leno - 不用 use，通过模块路径
+import &quot;cs_def.leno&quot; as cs
+
+main() {
+    // ✅ 通过模块路径创建实例
+    var buf = cs.DataBuffer.malloc()
+    buf.size = 20
+    print(&quot;size=&quot; + buf.size)
+    buf.free()
+}
+</code></pre>
+<p><strong>cstruct 作为函数返回类型</strong></p>
+<p><code>use</code> 导入的 cstruct 可以作为 <code>export func</code> 的返回类型，调用方能正确推断：</p>
+<pre><code class="language-leno">// wrapper.leno - 中间层
+import &quot;cs_def.leno&quot; as cs
+use cs.DataBuffer
+
+export func newBuffer(u32 cap): DataBuffer {
+    return cs.createBuffer(cap)
+}
+</code></pre>
+<pre><code class="language-leno">// main.leno - 调用方正确推断类型
+import &quot;wrapper.leno&quot; as w
+import ffi
+
+main() {
+    var buf = w.newBuffer(512)   // buf 被推断为 DataBuffer
+    print(&quot;capacity=&quot; + buf.capacity)  // ✅ 可直接访问字段
+    ffi.free(buf.data)
+    buf.free()
+}
+</code></pre>
+<blockquote>
+<p><strong>⚠️ 注意</strong>：cstruct 字段值是 C 类型（<code>u32</code>、<code>i32</code>、<code>f64</code> 等），参与 Leno 运算时会自动转换为 <code>int</code>/<code>float</code>，无需手动转换。</p>
+</blockquote>
+<h3 id="cstruct-线程支持">cstruct 线程支持</h3>
+<p>cstruct 定义可以在多线程环境中安全使用。由于 cstruct 定义是<strong>编译时确定的只读类型元数据</strong>，多个线程可以共享这些定义而不会产生竞争条件。</p>
+<p><strong>在线程中使用 cstruct：</strong></p>
+<pre><code class="language-leno">import ffi
+import threads
+
+cstruct TEST_STRUCT {
+    u32 field1
+    u32 field2
+}
+
+// 在线程中使用 cstruct（⚠ `any` 形参要先 `is Channel` 收窄）
+func thread_worker(any ch) {
+    if ch is Channel {
+        try {
+            var s = TEST_STRUCT.malloc()
+            s.field1 = 100
+            s.field2 = 200
+            ch.send({type: &quot;ok&quot;, f1: s.field1, f2: s.field2})
+            s.free()
+        } catch e {
+            ch.send({type: &quot;error&quot;, msg: e})
+        }
+    }
+}
+
+main() {
+    var ch = threads.channel(1)
+    var t = threads.start(thread_worker, ch)
+    var result = ch.receive()
+    if result is Dict {     // ⚠ receive() 返回 any ⇒ 也要收窄后才能取字段
+        print(&quot;field1=&quot; + result.f1 + &quot;, field2=&quot; + result.f2)
+    }
+    t.join()
+}
+</code></pre>
+<p><strong>线程安全说明：</strong></p>
+<table>
+<thead>
+<tr>
+<th>特性</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>cstruct 定义</td>
+<td>线程安全，只读共享</td>
+</tr>
+<tr>
+<td>cstruct 实例</td>
+<td>每个线程独立，不共享</td>
+</tr>
+<tr>
+<td><code>malloc()</code>/<code>free()</code></td>
+<td>每个线程独立管理自己的实例</td>
+</tr>
+<tr>
+<td><code>from_ptr()</code></td>
+<td>可以安全使用，但只在当前线程有效</td>
+</tr>
+</tbody>
+</table>
+<p><strong>注意事项：</strong></p>
+<ol>
+<li><strong>不要在线程间传递 cstruct 实例</strong>：实例不能跨线程共享，每个线程应独立 <code>malloc()</code>
+   —— 现在编译器/运行期会<strong>主动拦住</strong>：<code>threads.start(f, 实例)</code> 是<strong>编译期</strong>报错，
+   <code>ch.send(实例)</code> 是<strong>运行期</strong>抛异常（嵌在 struct / Array 里传也会被拦，并指出是哪个字段/元素）</li>
+<li><strong>FFI 资源独立管理</strong>：每个线程加载的 DLL、分配的内存都是独立的</li>
+<li><strong>通过 Channel 传递数据</strong>：使用基本类型（int、float、string 等）或 Dict/Array 在线程间传递数据</li>
+<li><strong>全局变量里的 <code>Ptr</code> / cstruct 是共享的例外</strong>：同一进程地址空间，线程写、主线程立刻可见
+   ⇒ 多线程写同一块内存就是数据竞争，必须自己保证“一块内存只有一个线程写”
+   （或只读共享、结果走 Channel 传纯数据）</li>
+</ol>
+<pre><code class="language-text">// 【反例】本块里的 ❌ 行是**故意写错**的，用来演示编译器怎么报错；
+// 整块编译不过正是本节要讲的内容。
+// ✅ 正确：每个线程独立使用 cstruct
+func worker(any ch) {
+    var s = TEST_STRUCT.malloc()  // 子线程独立分配
+    s.field1 = 123
+    ch.send(s.field1)  // 发送数据，不是实例
+    s.free()
+}
+
+// ❌ 错误：不要尝试共享实例
+func bad_worker(any s, any ch) {
+    s.field1 = 123  // 不要传递实例到线程
+}
+</code></pre>
+<hr>
+<h2 id="自举-leno-测试自己的代码">自举：Leno 测试自己的代码</h2>
+<p>Leno 可以用自己写的测试运行器来跑测试——"吃自己的狗粮"：</p>
+<pre><code class="language-leno">// assert/run_tests.leno — Leno 写的测试运行器
+import dirs
+import strings
+
+func get_arg(int idx, string fallback):string {     // ⚠ 要写返回类型：否则推断成 any ⇒ 传给 dirs.listdir 会报类型错
+    var args = _args()
+    if idx &lt; args.len() { return args[idx] }
+    return fallback
+}
+
+main() {
+    var leno = get_arg(0, &quot;build\\leno.exe&quot;)
+    var dir  = get_arg(1, &quot;assert&quot;)
+
+    int passed = 0
+    int failed = 0
+
+    var entries = dirs.listdir(dir)
+    for entries to entry {
+        if entry.starts_with(&quot;test_&quot;) and entry.ends_with(&quot;.leno&quot;) {
+            var result = _exec(leno + &quot; &quot; + dir + &quot;\\&quot; + entry + &quot; 2&gt;&amp;1&quot;)
+            if result[1] == 0 {
+                print(&quot;  [PASS] &quot; + entry)
+                passed = passed + 1
+            } else {
+                print(&quot;  [FAIL] &quot; + entry)
+                failed = failed + 1
+            }
+        }
+    }
+
+    print(&quot;Results: &quot; + passed + &quot; passed, &quot; + failed + &quot; failed&quot;)
+}
+</code></pre>
+<p>运行：<code>leno assert\run_tests.leno build\leno.exe assert</code></p>
+<blockquote>
+<p><strong>💡 用到的能力</strong>：<code>dirs</code> 目录遍历、<code>strings</code> 字符串过滤、<code>_exec()</code> 执行外部命令、<code>_args()</code> 命令行参数</p>
+</blockquote>
+<blockquote>
+<p><strong>⚠️ Windows <code>_exec</code> 注意事项</strong>：路径中使用引号 <code>\"...\"</code> 可能导致 <code>_popen</code> 返回错误，建议直接拼接无空格路径：<code>_exec(leno + " " + test)</code> 而非 <code>_exec("\"" + leno + "\"")</code></p>
+</blockquote>
+<hr>
+<h2 id="高级特性">高级特性</h2>
+<h3 id="并行赋值">并行赋值</h3>
+<pre><code class="language-leno">main() {
+    // 基本交换
+    var a = 1
+    var b = 2
+    a, b = b, a
+    print($&quot;a={a}, b={b}&quot;)    // a=2, b=1
+
+    // 多变量赋值
+    var m, n = 100, 200
+
+    // 表达式计算
+    var p = 5, q = 3
+    p, q = p + q, p - q
+    print($&quot;p={p}, q={q}&quot;)    // p=8, q=2
+
+    // 数组元素交换
+    var arr = [10, 20, 30]
+    arr[0], arr[1] = arr[1], arr[0]
+    print(arr)                   // [20, 10, 30]
+}
+</code></pre>
+<blockquote>
+<p><strong>⚠️ 注意：左右两边数量必须相等</strong></p>
+</blockquote>
+<pre><code class="language-text">// 【反例】本块里的 ❌ 行是**故意写错**的，用来演示编译器怎么报错；
+// 整块编译不过正是本节要讲的内容。
+a, b = 1, 2, 3    // ❌ 报错：数量不匹配
+a, b, c = 1, 2    // ❌ 报错：数量不匹配
+</code></pre>
+<p><strong>⚠️ 注意：并行赋值和 var 多变量声明是不同的语法</strong></p>
+<pre><code class="language-text">// 【反例】本块里的 ❌ 行是**故意写错**的，用来演示编译器怎么报错；
+// 整块编译不过正是本节要讲的内容。
+var a = 10, b = 20     // 多变量声明：各自独立赋值
+a, b = b, a             // 并行赋值：同时交换
+// var a, b = b, a      // ❌ 这是多变量声明，不是并行赋值
+</code></pre>
+<h3 id="闭包">闭包</h3>
+<pre><code class="language-leno">main() {
+    // 测试1: 基本闭包
+    var x = 10
+    func test1() {
+        print(&quot;test1: x=&quot; + x)    // 可以访问外部变量x
+    }
+    test1()
+
+    // 测试2: 嵌套函数 - 同名变量遮蔽
+    var a = 1
+    func outer() {
+        var a = 2
+        func inner() {
+            print(&quot;inner: a=&quot; + a)    // 2
+        }
+        inner()
+        print(&quot;outer: a=&quot; + a)        // 2
+    }
+    outer()
+    print(&quot;main: a=&quot; + a)             // 1
+
+    // 测试3: 闭包修改外部变量
+    func makeCounter() {
+        var count = 0
+        func inc() {
+            count = count + 1
+            return count
+        }
+        return inc
+    }
+    var c1 = makeCounter()
+    var c2 = makeCounter()
+    print(c1())    // 1
+    print(c1())    // 2
+    print(c2())    // 1（独立的计数器）
+    print(c1())    // 3
+}
+</code></pre>
+<hr>
+<h2 id="运行程序">运行程序</h2>
+<pre><code class="language-bash"># 编译并运行（二进制名为 leno；从仓库根目录可用 build/leno）
+leno program.leno
+
+# 只做编译检查 / 编译为字节码 / 打包
+leno --check program.leno
+leno -c program.leno
+leno -p program.leno
+</code></pre>
+<hr>
+<h2 id="语法速查表">语法速查表</h2>
+<h3 id="基础语法">基础语法</h3>
+<table>
+<thead>
+<tr>
+<th>功能</th>
+<th>语法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>变量声明</td>
+<td><code>var x = 10</code>, <code>int a = 10</code></td>
+</tr>
+<tr>
+<td>多变量声明</td>
+<td><code>var a=10, b, c=1</code></td>
+</tr>
+<tr>
+<td>并行赋值</td>
+<td><code>a, b = b, a</code></td>
+</tr>
+<tr>
+<td>函数定义</td>
+<td><code>func name(int a):int { return a }</code></td>
+</tr>
+<tr>
+<td>多返回值</td>
+<td><code>func f(): [int, string] { return 1, "ok" }</code></td>
+</tr>
+<tr>
+<td>默认参数</td>
+<td><code>func add(int x, int y=10)</code></td>
+</tr>
+<tr>
+<td>前向引用</td>
+<td>函数可以先调用后定义</td>
+</tr>
+<tr>
+<td>数组解构</td>
+<td><code>var[int, int](a, b) = [10, 20]</code></td>
+</tr>
+<tr>
+<td>字典解构</td>
+<td><code>var{"k": int}(a) = {"k": 42}</code></td>
+</tr>
+<tr>
+<td>多返回值解构</td>
+<td><code>var[int, string](a, b) = func()</code></td>
+</tr>
+<tr>
+<td>自动推断解构</td>
+<td><code>var[](a, b) = func()</code>  // 类型自动推断</td>
+</tr>
+<tr>
+<td>注解（编译期）</td>
+<td><code>@optkeys(["w","h"])</code> 写在声明前</td>
+</tr>
+</tbody>
+</table>
+<h3 id="控制流">控制流</h3>
+<table>
+<thead>
+<tr>
+<th>功能</th>
+<th>语法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>if 语句</td>
+<td><code>if cond { } eif cond { } else { }</code></td>
+</tr>
+<tr>
+<td>三元表达式</td>
+<td><code>if cond then a else b</code></td>
+</tr>
+<tr>
+<td>类型守卫</td>
+<td><code>if a is int { }</code>, <code>if a not is string { }</code></td>
+</tr>
+<tr>
+<td>=&gt; 绑定</td>
+<td><code>if expr is Type =&gt; var { }</code> — 一次性求值、绑定、类型收窄</td>
+</tr>
+<tr>
+<td>null 检查</td>
+<td><code>if a is null { }</code></td>
+</tr>
+<tr>
+<td>for 计数循环</td>
+<td><code>for 5 to i</code>, <code>for 0:5 to i</code>, <code>for 0:5:2 to i</code></td>
+</tr>
+<tr>
+<td>for 遍历数组</td>
+<td><code>for arr to item</code>, <code>for arr to item, index</code></td>
+</tr>
+<tr>
+<td>for 遍历字典</td>
+<td><code>for dict to key</code>, <code>for dict to key, value</code></td>
+</tr>
+<tr>
+<td>for 遍历字符串</td>
+<td><code>for str to char</code>, <code>for str to char, index</code>（按 Unicode 字符遍历）</td>
+</tr>
+<tr>
+<td>while 循环</td>
+<td><code>while i &lt; 10 { }</code></td>
+</tr>
+<tr>
+<td>switch</td>
+<td><code>switch x { case v { } case is Type { } case is Point(a, b) { } default { } }</code></td>
+</tr>
+<tr>
+<td>switch 区间 case</td>
+<td><code>case 0:59 { }</code> —— 闭区间，与切片 <code>arr[2:8]</code> 同符号同口径</td>
+</tr>
+<tr>
+<td>switch 性能</td>
+<td>展开成<strong>线性比较链</strong>（没有跳转表）。但<strong>冷路径 / 分支 ≤ 十来个时照用</strong> —— 可读性收益远大于这点开销；只有<strong>热路径且 case 很多</strong>时才值得手写分档</td>
+</tr>
+</tbody>
+</table>
+<h3 id="运算符">运算符</h3>
+<table>
+<thead>
+<tr>
+<th>功能</th>
+<th>语法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>算术运算</td>
+<td><code>+</code>, <code>-</code>, <code>*</code>, <code>/</code>, <code>%</code></td>
+</tr>
+<tr>
+<td>位运算</td>
+<td><code>&amp;</code>, <code>|</code>, <code>^</code>, <code>~</code>, <code>&lt;&lt;</code>, <code>&gt;&gt;</code>, <code>&gt;&gt;&gt;</code></td>
+</tr>
+<tr>
+<td>比较运算</td>
+<td><code>==</code>, <code>!=</code>, <code>&lt;</code>, <code>&gt;</code>, <code>&lt;=</code>, <code>&gt;=</code></td>
+</tr>
+<tr>
+<td>逻辑运算</td>
+<td><code>and</code>, <code>or</code>, <code>not</code></td>
+</tr>
+<tr>
+<td>安全访问</td>
+<td><code>expr?.field</code>, <code>expr?.method(args)</code></td>
+</tr>
+<tr>
+<td>空值合并</td>
+<td><code>expr ?? default</code></td>
+</tr>
+<tr>
+<td>空值合并赋值</td>
+<td><code>lhs ??= default</code>（仅 lhs 为 null 时写入；右侧惰性求值）</td>
+</tr>
+<tr>
+<td>成员检查</td>
+<td><code>x in arr</code>, <code>key in dict</code>, <code>sub in str</code></td>
+</tr>
+<tr>
+<td>非成员检查</td>
+<td><code>x not in arr</code>, <code>key not in dict</code></td>
+</tr>
+<tr>
+<td>可空类型</td>
+<td><code>Type?</code> — <code>int?</code>, <code>string?</code>, <code>Point?</code> 等</td>
+</tr>
+<tr>
+<td>null 赋值</td>
+<td><code>string s = null</code> ✅ 引用类型 | <code>int a = null</code> ❌ 值类型 | <code>int? a = null</code> ✅ 可空类型</td>
+</tr>
+<tr>
+<td>null 运算</td>
+<td><code>null + 1</code> ❌ 编译错误 | <code>int? a = null; a + 1</code> ❌（值确定为 null）| <code>int? a = 5; a + 1</code> ⚠️ 警告 | <code>if a != null { a + 1 }</code> ✅</td>
+</tr>
+<tr>
+<td>null 判断</td>
+<td><code>x is null</code>, <code>x != null</code>, <code>x == null</code></td>
+</tr>
+<tr>
+<td>复合赋值</td>
+<td><code>+=</code>, <code>-=</code>, <code>*=</code>, <code>/=</code>, <code>%=</code></td>
+</tr>
+<tr>
+<td>位复合赋值</td>
+<td><code>&amp;=</code>, <code>|=</code>, <code>^=</code>, <code>&lt;&lt;=</code>, <code>&gt;&gt;=</code>, <code>&gt;&gt;&gt;=</code></td>
+</tr>
+<tr>
+<td>自增自减</td>
+<td><code>++</code>, <code>--</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="数据类型">数据类型</h3>
+<table>
+<thead>
+<tr>
+<th>功能</th>
+<th>语法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>int 类型</td>
+<td><code>int</code> — 任意精度整数，int48 内联存储，超出自动升级为 BigInt</td>
+</tr>
+<tr>
+<td>泛型数组</td>
+<td><code>Array[int]</code>, <code>Array[Array[int]]</code></td>
+</tr>
+<tr>
+<td>泛型字典</td>
+<td><code>Dict[string, int]</code>, <code>Dict[int, string]</code></td>
+</tr>
+<tr>
+<td>数组切片</td>
+<td><code>arr[2:8]</code>, <code>arr[:5]</code>, <code>arr[3:]</code>, <code>arr[:]</code>（双侧省略=整段浅拷贝）</td>
+</tr>
+<tr>
+<td>字符串切片</td>
+<td><code>s[2:8]</code>, <code>s[:5]</code>, <code>s[3:]</code>, <code>s[:]</code>（包含end，UTF-8字符级）</td>
+</tr>
+<tr>
+<td>数组比较</td>
+<td><code>[1,2] == [1,2]</code></td>
+</tr>
+<tr>
+<td>类型转换</td>
+<td><code>_int(x)</code>, <code>_float(x)</code>, <code>_str(x)</code>, <code>_bool(x)</code>, <code>_int32(x)</code>, <code>_int64(x)</code>, <code>_uint32(x)</code>, <code>_uint64(x)</code>, <code>_uint8(x)</code>, <code>_byte(x)</code></td>
+</tr>
+<tr>
+<td>安全转换</td>
+<td><code>x as Type</code>（原生类型：值转换/截断；结构类型：匹配返回原值，不匹配返回 null）</td>
+</tr>
+<tr>
+<td>类型检查</td>
+<td><code>type(x)</code> — int 返回 <code>"int"</code>，泛型 struct 返回 <code>"Box[int]"</code></td>
+</tr>
+<tr>
+<td>字符串插值</td>
+<td><code>$"Hello {name}"</code>（⚠️ <code>$</code> 只作用于紧跟的那个字面量，与 <code>+</code> 混用见 <a href="Leno入门篇.html#易错点-只作用于紧跟它的字面量">易错点</a>）</td>
+</tr>
+<tr>
+<td>插值格式说明符</td>
+<td><code>$"pi={x:.2f}"</code>、<code>$"{n:x}"</code>（2026-11-02 起，等价 <code>format("%.2f", x)</code>）</td>
+</tr>
+<tr>
+<td>原始字符串</td>
+<td><code>@"raw string"</code></td>
+</tr>
+<tr>
+<td>原始插值</td>
+<td><code>$@"&lt;div class=""x""&gt;{y}&lt;/div&gt;"</code>（<code>\</code> 原样、<code>""</code>=引号、<code>{}</code> 插值）</td>
+</tr>
+<tr>
+<td>格式化字符串</td>
+<td><code>format("%s %d %.2f", "hi", 42, 3.14)</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="结构体与枚举">结构体与枚举</h3>
+<table>
+<thead>
+<tr>
+<th>功能</th>
+<th>语法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>定义结构体</td>
+<td><code>struct Point { int x, int y }</code></td>
+</tr>
+<tr>
+<td>定义泛型结构体</td>
+<td><code>struct Box[T] { T value }</code></td>
+</tr>
+<tr>
+<td>泛型约束</td>
+<td><code>func f[T: Comparable](T a, T b)</code></td>
+</tr>
+<tr>
+<td>多 face 实现</td>
+<td><code>struct Key impl Comparable, Hashable { }</code></td>
+</tr>
+<tr>
+<td>约束方法引用</td>
+<td><code>return item.format</code>（返回绑定方法）</td>
+</tr>
+<tr>
+<td>创建实例</td>
+<td><code>new Point(x=10, y=20)</code></td>
+</tr>
+<tr>
+<td>创建泛型实例</td>
+<td><code>new Box[int](value=42)</code>（类型参数不可省略）</td>
+</tr>
+<tr>
+<td>访问字段</td>
+<td><code>p.x</code>, <code>p.y</code></td>
+</tr>
+<tr>
+<td>定义方法</td>
+<td><code>func method():type { }</code></td>
+</tr>
+<tr>
+<td>方法写到别的文件</td>
+<td><code>extend Player { func ... }</code>（跨模块：<code>extend pl.Player { }</code>）</td>
+</tr>
+<tr>
+<td>self 关键字</td>
+<td><code>self.field</code>, <code>self.method()</code></td>
+</tr>
+<tr>
+<td>方法链式调用</td>
+<td><code>outer.get().get()</code></td>
+</tr>
+<tr>
+<td>定义枚举</td>
+<td><code>enum Color { red; green; blue }</code></td>
+</tr>
+<tr>
+<td>枚举值</td>
+<td><code>Color.red</code>, <code>Color.green</code>, <code>use m.Color</code> 链式导入</td>
+</tr>
+</tbody>
+</table>
+<h3 id="闭包与函数式编程">闭包与函数式编程</h3>
+<table>
+<thead>
+<tr>
+<th>功能</th>
+<th>语法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>函数赋值</td>
+<td><code>var f = add</code></td>
+</tr>
+<tr>
+<td>函数作为参数</td>
+<td><code>apply(x, y, operation)</code></td>
+</tr>
+<tr>
+<td>函数作为返回值</td>
+<td><code>return add</code></td>
+</tr>
+<tr>
+<td>函数存储在数组</td>
+<td><code>[func1, func2, func3]</code></td>
+</tr>
+<tr>
+<td>函数存储在字典</td>
+<td><code>{"en": greet_en}</code></td>
+</tr>
+<tr>
+<td>匿名函数</td>
+<td><code>var f = func() { return 42 }</code></td>
+</tr>
+<tr>
+<td>匿名函数作为参数</td>
+<td><code>apply(func(x) { return x * 2 }, 5)</code></td>
+</tr>
+<tr>
+<td>匿名函数作为返回值</td>
+<td><code>return func(x) { return x + n }</code></td>
+</tr>
+<tr>
+<td>立即执行匿名函数</td>
+<td><code>var r = func() { return 100 }()</code></td>
+</tr>
+<tr>
+<td>泛型匿名函数</td>
+<td><code>var id = func[T](T x): T { return x }</code></td>
+</tr>
+<tr>
+<td>箭头函数</td>
+<td><code>var inc = x =&gt; x + 1</code> / <code>(int a, int b) =&gt; a * b</code> / <code>() =&gt; 42</code></td>
+</tr>
+<tr>
+<td>闭包（嵌套函数）</td>
+<td><code>func outer() { func inner() { ... } return inner }</code></td>
+</tr>
+<tr>
+<td>闭包（匿名函数）</td>
+<td><code>func outer() { return func() { ... } }</code></td>
+</tr>
+<tr>
+<td>闭包修改外部变量</td>
+<td>内部函数可以修改外部函数的变量</td>
+</tr>
+</tbody>
+</table>
+<h3 id="异步编程_1">异步编程</h3>
+<table>
+<thead>
+<tr>
+<th>功能</th>
+<th>语法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>异步函数</td>
+<td><code>async func name():type { }</code></td>
+</tr>
+<tr>
+<td>等待结果</td>
+<td><code>await asyncs.sleep(100)</code></td>
+</tr>
+<tr>
+<td>启动事件循环</td>
+<td><code>asyncs.run()</code></td>
+</tr>
+<tr>
+<td>普通函数返回 Future</td>
+<td><code>func f() { return async_fn() }</code></td>
+</tr>
+<tr>
+<td>嵌套 Future</td>
+<td><code>async func wrap():var { return inner() }</code></td>
+</tr>
+<tr>
+<td>并发收集结果</td>
+<td><code>asyncs.all([f1, f2, f3])</code></td>
+</tr>
+<tr>
+<td>超时控制</td>
+<td><code>await asyncs.timeout(f, 1000)</code></td>
+</tr>
+<tr>
+<td>主动让出</td>
+<td><code>await asyncs.yield()</code></td>
+</tr>
+<tr>
+<td>异常捕获</td>
+<td><code>try { await f } catch e { }</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="cstruct-union-ptr">cstruct / union / Ptr</h3>
+<table>
+<thead>
+<tr>
+<th>功能</th>
+<th>语法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>定义 C 结构体</td>
+<td><code>cstruct V3 { f32 x  f32 y  f32 z }</code></td>
+</tr>
+<tr>
+<td>定义联合体</td>
+<td><code>union Num { i32 i  f32 f }</code></td>
+</tr>
+<tr>
+<td>位域</td>
+<td><code>cstruct F { u32 visible : 1 }</code></td>
+</tr>
+<tr>
+<td>分配 / 批量分配</td>
+<td><code>V3.malloc()</code> / <code>V3.malloc_array(n)</code></td>
+</tr>
+<tr>
+<td>释放</td>
+<td><code>v.free()</code> / <code>vs.free_all()</code></td>
+</tr>
+<tr>
+<td>大小 / 对齐 / 字段偏移</td>
+<td><code>V3.size()</code> / <code>V3.alignment()</code> / <code>V3.offset_of("y")</code></td>
+</tr>
+<tr>
+<td>取指针</td>
+<td><code>v.to_ptr()</code>（带大小）</td>
+</tr>
+<tr>
+<td>指针下标</td>
+<td><code>Ptr[V3] p</code> → <code>p[i].x</code></td>
+</tr>
+<tr>
+<td>二级指针（<code>char**</code>）</td>
+<td><code>Ptr[Ptr[u8]]</code> → <code>ffi.read_string(p[i], 0)</code></td>
+</tr>
+<tr>
+<td>挂上已知大小</td>
+<td><code>ffi.bind_size(p, n)</code></td>
+</tr>
+<tr>
+<td>越界检查口径</td>
+<td><strong><code>size &gt; 0</code> 就查</strong>（<code>malloc</code> / <code>to_ptr</code> / <code>bind_size</code> 都算）；<code>size == 0</code> 不查</td>
+</tr>
+<tr>
+<td>打包 / 对齐</td>
+<td><code>packed cstruct</code> / <code>align(16) cstruct</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="ffi-外部函数接口_1">FFI 外部函数接口</h3>
+<table>
+<thead>
+<tr>
+<th>功能</th>
+<th>语法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>分配内存</td>
+<td><code>ffi.malloc(size)</code></td>
+</tr>
+<tr>
+<td>释放内存</td>
+<td><code>ffi.free(ptr)</code></td>
+</tr>
+<tr>
+<td>空指针</td>
+<td><code>ffi.nullptr()</code></td>
+</tr>
+<tr>
+<td>整数转指针</td>
+<td><code>ffi.ptr_from_int(n)</code></td>
+</tr>
+<tr>
+<td>判断指针</td>
+<td><code>ffi.is_ptr(val)</code></td>
+</tr>
+<tr>
+<td>指针大小</td>
+<td><code>ffi.sizeof(ptr)</code></td>
+</tr>
+<tr>
+<td>缓冲区断言</td>
+<td><code>ffi.assert_size(ptr, min)</code></td>
+</tr>
+<tr>
+<td>挂上已知大小（越界检查）</td>
+<td><code>ffi.bind_size(ptr, n)</code></td>
+</tr>
+<tr>
+<td>指针偏移</td>
+<td><code>ffi.offset(ptr, n)</code></td>
+</tr>
+<tr>
+<td>读取 int</td>
+<td><code>ffi.read_int(ptr, offset)</code></td>
+</tr>
+<tr>
+<td>读取 int64</td>
+<td><code>ffi.read_int64(ptr, offset)</code></td>
+</tr>
+<tr>
+<td>读取 float</td>
+<td><code>ffi.read_float(ptr, offset)</code></td>
+</tr>
+<tr>
+<td>读取指针</td>
+<td><code>ffi.read_ptr(ptr, offset)</code></td>
+</tr>
+<tr>
+<td>读取字节</td>
+<td><code>ffi.read_byte(ptr, offset)</code></td>
+</tr>
+<tr>
+<td>写入 int</td>
+<td><code>ffi.write_int(ptr, offset, val)</code></td>
+</tr>
+<tr>
+<td>写入 int64</td>
+<td><code>ffi.write_int64(ptr, offset, val)</code></td>
+</tr>
+<tr>
+<td>写入 float</td>
+<td><code>ffi.write_float(ptr, offset, val)</code></td>
+</tr>
+<tr>
+<td>写入字节</td>
+<td><code>ffi.write_byte(ptr, offset, val)</code></td>
+</tr>
+<tr>
+<td>内存拷贝</td>
+<td><code>ffi.memcpy(dst, src, size)</code></td>
+</tr>
+<tr>
+<td>加载动态库</td>
+<td><code>ffi.load("lib.dll")</code></td>
+</tr>
+<tr>
+<td>释放库</td>
+<td><code>ffi.free(lib)</code></td>
+</tr>
+<tr>
+<td>调用函数</td>
+<td><code>ffi.call(lib, "func", args...)</code></td>
+</tr>
+<tr>
+<td>UTF-8 转 UTF-16</td>
+<td><code>ffi.utf8_to_utf16(str)</code></td>
+</tr>
+<tr>
+<td>UTF-16 转 UTF-8</td>
+<td><code>ffi.utf16_to_utf8(ptr)</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="模块系统">模块系统</h3>
+<table>
+<thead>
+<tr>
+<th>功能</th>
+<th>语法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>导入模块</td>
+<td><code>import io</code>, <code>import times as ti</code></td>
+</tr>
+<tr>
+<td>文件模块</td>
+<td><code>import "file.leno" as mod</code></td>
+</tr>
+<tr>
+<td>相对路径</td>
+<td><code>import "../parent.leno"</code>, <code>import "./sibling.leno"</code></td>
+</tr>
+<tr>
+<td>导出变量</td>
+<td><code>export var PI = 3.14</code></td>
+</tr>
+<tr>
+<td>导出函数</td>
+<td><code>export func name() { }</code></td>
+</tr>
+<tr>
+<td>导出枚举</td>
+<td><code>export enum Color { ... }</code></td>
+</tr>
+<tr>
+<td>导出别名</td>
+<td><code>export alias Size = int</code>, <code>export alias IntList = Array[int]</code></td>
+</tr>
+<tr>
+<td>别名链</td>
+<td><code>export alias B = A</code> — 别名引用模板内其他别名</td>
+</tr>
+<tr>
+<td>导出 face</td>
+<td><code>export face Shape { }</code> — 导出接口定义</td>
+</tr>
+<tr>
+<td>use 类型</td>
+<td><code>use module.Point</code> — 导入 struct/face/enum/alias 类型到当前作用域</td>
+</tr>
+<tr>
+<td>use 链式传导</td>
+<td>D→C→B→A 链式传递，无需手动重导出</td>
+</tr>
+<tr>
+<td>循环依赖</td>
+<td>支持 A→B→A 相互导入</td>
+</tr>
+<tr>
+<td>随机数</td>
+<td><code>rands.ints(1,6)</code>, <code>rands.choice(arr)</code></td>
+</tr>
+<tr>
+<td>数学函数</td>
+<td><code>maths.sqrt(x)</code>, <code>maths.sin(x)</code></td>
+</tr>
+<tr>
+<td>文件操作</td>
+<td><code>files.read(path)</code>, <code>files.write(path, content)</code></td>
+</tr>
+<tr>
+<td>JSON 解析</td>
+<td><code>jsons.decode(str)</code>, <code>jsons.encode(obj)</code>, <code>jsons.dig(obj, "a.b")</code></td>
+</tr>
+<tr>
+<td>网络连接</td>
+<td><code>sockets.connect(host, port)</code></td>
+</tr>
+<tr>
+<td>目录操作</td>
+<td><code>dirs.cwd()</code>, <code>dirs.listdir(path)</code></td>
+</tr>
+<tr>
+<td>时间戳</td>
+<td><code>times.ms()</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="异常处理_1">异常处理</h3>
+<table>
+<thead>
+<tr>
+<th>功能</th>
+<th>语法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>try-catch</td>
+<td><code>try { } catch e { }</code></td>
+</tr>
+<tr>
+<td>try-finally</td>
+<td><code>try { } finally { }</code></td>
+</tr>
+<tr>
+<td>try-catch-finally</td>
+<td><code>try { } catch e { } finally { }</code></td>
+</tr>
+<tr>
+<td>抛出异常</td>
+<td><code>throw "error"</code></td>
+</tr>
+<tr>
+<td>异常对象属性</td>
+<td><code>e.msg</code>, <code>e.file</code>, <code>e.stack</code></td>
+</tr>
+<tr>
+<td>嵌套 try-catch</td>
+<td>内层 catch 中 <code>throw</code> 重新抛出</td>
+</tr>
+</tbody>
+</table>
+<h3 id="线程与并发_1">线程与并发</h3>
+<table>
+<thead>
+<tr>
+<th>功能</th>
+<th>语法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>导入线程模块</td>
+<td><code>import threads</code></td>
+</tr>
+<tr>
+<td>创建线程</td>
+<td><code>threads.start(func(){ })</code></td>
+</tr>
+<tr>
+<td>线程传参</td>
+<td><code>threads.start(func(any x){ }, x)</code></td>
+</tr>
+<tr>
+<td>等待线程</td>
+<td><code>t.join()</code></td>
+</tr>
+<tr>
+<td>线程状态</td>
+<td><code>t.state()</code> → <code>"running"</code> / <code>"done"</code> / <code>"error"</code></td>
+</tr>
+<tr>
+<td>线程休眠</td>
+<td><code>threads.sleep(ms)</code></td>
+</tr>
+<tr>
+<td>创建通道</td>
+<td><code>threads.channel(10)</code></td>
+</tr>
+<tr>
+<td>无缓冲通道</td>
+<td><code>threads.channel(0)</code></td>
+</tr>
+<tr>
+<td>发送数据</td>
+<td><code>ch.send(value)</code></td>
+</tr>
+<tr>
+<td>接收数据</td>
+<td><code>ch.receive()</code></td>
+</tr>
+<tr>
+<td>非阻塞接收</td>
+<td><code>ch.try_receive()</code></td>
+</tr>
+<tr>
+<td>通道长度</td>
+<td><code>ch.len()</code></td>
+</tr>
+<tr>
+<td>关闭通道</td>
+<td><code>ch.close()</code></td>
+</tr>
+<tr>
+<td>线程异常传播</td>
+<td><code>join()</code> 传播子线程异常到主线程</td>
+</tr>
+<tr>
+<td>共享计数器</td>
+<td><code>Atomic a = threads.atomic(0)</code>（<strong>唯一</strong>跨线程共享的可变值）</td>
+</tr>
+<tr>
+<td>原子操作</td>
+<td><code>a.add(n)</code> / <code>a.sub(n)</code> / <code>a.load()</code> / <code>a.store(n)</code> / <code>a.swap(n)</code> / <code>a.cas(期望, 新值)</code></td>
+</tr>
+<tr>
+<td>注意</td>
+<td><code>a == 0</code> 是编译错误（恒 false）⇒ 写 <code>a.load() == 0</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="其他">其他</h3>
+<table>
+<thead>
+<tr>
+<th>功能</th>
+<th>语法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>注释</td>
+<td><code>// 单行</code>, <code>/* 多行 */</code></td>
+</tr>
+<tr>
+<td>输出</td>
+<td><code>print(x)</code>, <code>printf(x)</code></td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="出问题了去哪查">出问题了去哪查</h2>
+<p>学到这儿语法够用了，真写起来还是会被两件事卡住：<strong>报错看不懂</strong>、<strong>行为不对但没报错</strong>。按症状查：</p>
+<table>
+<thead>
+<tr>
+<th>症状</th>
+<th>去哪</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>报错文案看不懂 / 结果和预期不一样</td>
+<td><strong><code>语言陷阱速查.md</code></strong>（按「症状 → 病因 → 怎么办」组织，最常见的坑都在里面）</td>
+</tr>
+<tr>
+<td>并发相关（线程、Channel、Atomic、取消/进度）</td>
+<td><strong><code>threads使用指南.md</code></strong> + <strong><code>并发选择指引.md</code></strong>（该用线程还是 async、数据怎么传）</td>
+</tr>
+<tr>
+<td>编译器崩了 / 怀疑 GC 回收了还在用的对象</td>
+<td><strong><code>编译器崩溃排查手册.md</code></strong>（含 <code>--gc-stress</code> 自查方法）</td>
+</tr>
+<tr>
+<td>想不通"语言为什么这样设计"</td>
+<td><strong><code>语言摩擦与隐式契约清单.md</code></strong>（被否决的方案与理由都记着，含迭代协议、并发模型）</td>
+</tr>
+<tr>
+<td>常见问题（直跑 vs <code>.lenb</code>、缓存、退出码…）</td>
+<td><strong><code>FAQ.md</code></strong></td>
+</tr>
+<tr>
+<td>某个模块怎么用</td>
+<td>本站「模块 API 参考」里的 <code>module_xxx</code> 页</td>
+</tr>
+<tr>
+<td>版本计划 / 已知短板</td>
+<td><strong><code>待办与路线图.md</code></strong></td>
+</tr>
+</tbody>
+</table>
+<h3 id="三个常用自查命令">三个常用自查命令</h3>
+<pre><code class="language-bat">:: 只做语法 + 语义检查（不产出 .lenb，最快的反馈）
+build\leno.exe --check 你的文件.leno
+
+:: 打印字节码与执行阶段（怀疑&quot;编译出来的东西不对&quot;时用）
+build\leno.exe --debug 你的文件.leno
+
+:: 每 512 次分配强制回收一次，并校验对象图（抓&quot;对象被提前回收&quot;这类偶发 bug）
+build\leno.exe --gc-stress=512 你的文件.leno
+</code></pre>
+<blockquote>
+<p>旗标要写在<strong>脚本路径之前</strong>（<code>--check a.leno</code> ✓，<code>a.leno --check</code> ✗）。
+<code>--gc-stress</code> 也能用环境变量：<code>set LENO_GC_STRESS=512</code>，对<strong>子进程</strong>同样生效（测试套件就是这么跑全量的）。</p>
+</blockquote>
+<p><strong>注意</strong>：本文档的示例大多能在仓库的 <code>examples/</code> 目录找到对应测试；带日期的结论均按当天的编译器实测（<code>build/leno --check</code> 通过）。</p>
+</main>
+  <aside class="side"><div class="side-title">本页目录</div><ul><li><a href="#线程与并发">线程与并发</a></li><ul class="lv3"><li><a href="#导入模块">导入模块</a></li><li><a href="#创建线程">创建线程</a></li><li><a href="#线程传参">线程传参</a></li><li><a href="#等待线程结束-join">等待线程结束（join）</a></li><li><a href="#线程状态">线程状态</a></li><li><a href="#线程异常传播">线程异常传播</a></li><li><a href="#子线程运行时异常传播">子线程运行时异常传播</a></li><li><a href="#通道-channel">通道（Channel）</a></li><li><a href="#通道传递-null-值">通道传递 null 值</a></li><li><a href="#全局变量隔离">全局变量隔离</a></li><li><a href="#线程休眠">线程休眠</a></li><li><a href="#多线程并发写通道">多线程并发写通道</a></li><li><a href="#共享计数器-atomic">共享计数器：Atomic</a></li><li><a href="#用-atomic-等待时要让出-cpu">用 Atomic 等待时要让出 CPU</a></li><li><a href="#线程与异常处理注意事项">线程与异常处理注意事项</a></li></ul><li><a href="#异步编程">异步编程</a></li><ul class="lv3"><li><a href="#基本用法">基本用法</a></li><li><a href="#等待异步结果">等待异步结果</a></li><li><a href="#网络-io-异步-async-socket">网络 IO 异步 (async socket)</a></li><li><a href="#嵌套异步调用">嵌套异步调用</a></li><li><a href="#普通函数调用-async-函数">普通函数调用 async 函数</a></li><li><a href="#async-函数返回另一个-async-调用">async 函数返回另一个 async 调用</a></li><li><a href="#并发与结果收集">并发与结果收集</a></li><li><a href="#超时控制">超时控制</a></li><li><a href="#异常处理">异常处理</a></li><li><a href="#asyncs-模块-api">asyncs 模块 API</a></li></ul><li><a href="#cstruct-union-与-ptr-原生内存">cstruct、union 与 Ptr（原生内存）</a></li><ul class="lv3"><li><a href="#定义与分配">定义与分配</a></li><li><a href="#字段类型">字段类型</a></li><li><a href="#数组字段与嵌套">数组字段与嵌套</a></li><li><a href="#packed-align-n">packed / align(N)</a></li><li><a href="#自省-size-offset_of-alignment-to_ptr">自省：size / offset_of / alignment / to_ptr</a></li><li><a href="#ptr-t-带元素类型的-c-指针">Ptr[T：带元素类型的 C 指针</a></li><li><a href="#越界检查与-ffi-bind_size">越界检查与 ffi.bind_size</a></li><li><a href="#clib-传结构体-裸-cstruct-名-指针">clib 传结构体：裸 cstruct 名 = 指针</a></li><li><a href="#union-联合体">union（联合体）</a></li><li><a href="#位域-bitfield">位域（bitfield）</a></li><li><a href="#常见坑">常见坑</a></li><li><a href="#跨线程">跨线程</a></li></ul><li><a href="#ffi-外部函数接口">FFI 外部函数接口</a></li><ul class="lv3"><li><a href="#基本用法_1">基本用法</a></li><li><a href="#clib-声明式调用-推荐">clib 声明式调用（推荐）</a></li><li><a href="#str8-返回值-c-字符串自动转换">str8 返回值：C 字符串自动转换</a></li><li><a href="#内存操作">内存操作</a></li><li><a href="#批量读写该用谁-ptr-t-下标-vs-ffi-write_">批量读写该用谁：Ptr[T 下标 vs ffi.write_</a></li><li><a href="#加载动态库和调用函数">加载动态库和调用函数</a></li><li><a href="#带参数的函数调用">带参数的函数调用</a></li><li><a href="#完整-ffi-api-参考">完整 FFI API 参考</a></li><li><a href="#ffi-回调函数">FFI 回调函数</a></li><li><a href="#cstruct-跨模块使用">cstruct 跨模块使用</a></li><li><a href="#cstruct-线程支持">cstruct 线程支持</a></li></ul><li><a href="#自举-leno-测试自己的代码">自举：Leno 测试自己的代码</a></li><li><a href="#高级特性">高级特性</a></li><ul class="lv3"><li><a href="#并行赋值">并行赋值</a></li><li><a href="#闭包">闭包</a></li></ul><li><a href="#运行程序">运行程序</a></li><li><a href="#语法速查表">语法速查表</a></li><ul class="lv3"><li><a href="#基础语法">基础语法</a></li><li><a href="#控制流">控制流</a></li><li><a href="#运算符">运算符</a></li><li><a href="#数据类型">数据类型</a></li><li><a href="#结构体与枚举">结构体与枚举</a></li><li><a href="#闭包与函数式编程">闭包与函数式编程</a></li><li><a href="#异步编程_1">异步编程</a></li><li><a href="#cstruct-union-ptr">cstruct / union / Ptr</a></li><li><a href="#ffi-外部函数接口_1">FFI 外部函数接口</a></li><li><a href="#模块系统">模块系统</a></li><li><a href="#异常处理_1">异常处理</a></li><li><a href="#线程与并发_1">线程与并发</a></li><li><a href="#其他">其他</a></li></ul><li><a href="#出问题了去哪查">出问题了去哪查</a></li><ul class="lv3"><li><a href="#三个常用自查命令">三个常用自查命令</a></li></ul></ul></aside>
+</div>
+<nav class="pager"><a href="Leno进阶篇.html">← 上一篇</a><a href="Leno入门教程.html">下一篇 →</a></nav>
+<a class="totop" href="#top" title="返回顶部">↑</a>
+<div id="toast" class="toast"></div>
+</body></html>

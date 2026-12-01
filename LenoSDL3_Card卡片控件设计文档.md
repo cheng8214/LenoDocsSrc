@@ -115,7 +115,7 @@
 
 ### 5.1 尺寸模型（唯一公式，实现与文档同源）
 
-```
+```text
 图片区：ix = x + pad,  iy = y + pad,  iw = w - 2·pad
         ih = image_h  (显式)  或  iw × image_aspect (默认 1.45 ≈ 2:3)
         ih ≤ h - textH - contentH - 12      ← 文字区与内容区**优先**，图片让位
@@ -147,7 +147,7 @@
 
 ### 5.3 状态模型（颜色优先级单一来源）
 
-```
+```text
 优先级（高 → 低）：  selected → pressed → hover → 正常
 disabled 单独走 mixbg(…, bg, 60) 那一档（不用 packColor(通道/2)，见 sdl_theme.leno:66-78 的理由）
 ```
@@ -197,7 +197,7 @@ disabled 单独走 mixbg(…, bg, 60) 那一档（不用 packColor(通道/2)，�
 
 `image_radius`（0 = 方角，默认 ⇒ 老代码零开销）：
 
-```
+```text
 若 radius < 1 / 已在离屏 target / 开着 SSAA ⇒ 退化为 drawTextureRect（绝不扰动离屏流水线 ✓）
 否则：**首次 / 键变化时**：图 → 离屏纹理（**本卡持有** ✓）→ 圆角蒙版以**自定义混合**乘上去
                           （只裁 alpha、图片颜色不动 ✓；顶点色给白）→ 恢复现场 → 存进 rrTex
@@ -236,7 +236,7 @@ disabled 单独走 mixbg(…, bg, 60) 那一档（不用 packColor(通道/2)，�
 
 ### 5.7 渲染顺序与"裁剪预算"
 
-```
+```text
 1 卡片底（圆角 fillRoundedRect）
 2 图片区底色（image_bg；加载失败/留边时用）
 3 图片（drawTextureRect，源矩形裁切 ⇒ 0 次 clip）

@@ -78,7 +78,7 @@ main() {
 ```
 
 运行 `leno script.leno --port 8080` 输出：
-```
+```text
 参数个数: 2
   --port
   8080

@@ -87,7 +87,7 @@ packed align(16) cstruct AlignedPacket {
 
 ### 2.4 语法规则
 
-```
+```text
 cstruct_decl := [packed] [align(NUM)] 'cstruct' IDENT '{' fields '}'
               | [align(NUM)] [packed] 'cstruct' IDENT '{' fields '}'
 ```
@@ -116,7 +116,7 @@ struct {
 
 当前逻辑（`visit_ffi.inc:38-72`）：
 
-```
+```leno
 for each field:
     field_align = c_layout_type_align(field_type)
     max_alignment = max(max_alignment, field_align)
@@ -128,7 +128,7 @@ total_size = align_up(current_offset, max_alignment)
 
 新逻辑：
 
-```
+```text
 for each field:
     if is_packed:
         field_align = 1
@@ -195,7 +195,7 @@ TOK_ALIGN,      // align 关键字
 
 在消费 `cstruct` 关键字之前，先检查可选的 `packed` 和 `align(N)` 前缀：
 
-```
+```text
 parse_cstruct_stmt():
     is_packed = false
     explicit_align = 0
@@ -264,7 +264,7 @@ int  cstruct_explicit_align;  // cstruct 显式对齐（0 = 未指定）
 
 指令格式变更：
 
-```
+```text
 OP_CSTRUCT_DEF:
   2 bytes: name constant index
   1 byte:  field_count

@@ -189,7 +189,7 @@ var kit = lru.keys_iter()                 // 缓存：遍历 key
 本模块的结构性方法都标了 **`mut`**（`mut func push(T v) { … }`），所以这种写法现在会得到
 编译期警告（跨模块也生效 —— 标志随符号表导出）：
 
-```
+```text
 warning: [遍历中修改容器] for 循环体里对正在遍历的容器 'st' 做了**结构性修改**（push）…
 ```
 
@@ -436,13 +436,13 @@ LRU/ClockLRU 读数含 key 拼串。只比同机同时段的趋势，别抠小�
 
 ## 跑测试
 
-```
+```bash
 build\leno.exe build\leno_module\LenoContainers\test\test_containers.leno
 ```
 
 ## 跑基准
 
-```
+```bash
 build\leno.exe build\leno_module\LenoContainers\bench\bench_containers.leno
 ```
 

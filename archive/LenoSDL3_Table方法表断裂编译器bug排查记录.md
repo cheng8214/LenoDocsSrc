@@ -4,7 +4,7 @@
 
 `leno_module/LenoSDL3` 的 `sdl_table.leno` 在提交 `2c86ea7b`（fix(SDL3): 修复 Table 滚动裁剪与表头排序问题）中新增了排序禁用 / 自动数值排序功能后，编译 `examples/应用示例/文件管理器/file_manager.leno` 报错：
 
-```
+```text
 file_manager.leno(1118,15): error: [语义错误] 类型 'struct Table' 没有方法 'on_dbl_click'
 file_manager.leno(1154,22): error: [语义错误] 类型 'struct Table' 没有方法 'contains'
 ```

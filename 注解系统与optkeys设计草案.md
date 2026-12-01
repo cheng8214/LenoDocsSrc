@@ -57,7 +57,7 @@
 
 ### 2.1 注解的基本形态
 
-```
+```text
 注解 := '@' 标识符 [ '(' 参数字面量 ')' ]
 ```
 
@@ -129,7 +129,7 @@ export func createHBox(Dict opts): HBox { ... }
 
 编译器维护一张已知注解表（一期只有 `optkeys`）：
 
-```
+```text
 [错误] aria.leno:42: 不认识的注解 '@optkey'
   [提示] 你是不是想要 '@optkeys'？
 ```
@@ -317,7 +317,7 @@ createHBox(buildOpts())            // ✗ 放行
 
 三种：
 
-```
+```text
 // ① 键写错（有相近的）
 [错误] aria.leno:1090: createHBox 的 opts 不认识键 'tip'
   [提示] 你是不是想要 'clip'？（编辑距离 2）
@@ -366,7 +366,7 @@ export func createHBox(Dict opts): HBox {
 
 **兜底用例**（放 `assert/`，CI 跑）：
 
-```
+```text
 扫描 LenoSDL3/lib/sdl_*.leno 里所有
     opts.get("X") / opts.has("X") / opts["X"]
 与同文件的 @optkeys 声明比对：

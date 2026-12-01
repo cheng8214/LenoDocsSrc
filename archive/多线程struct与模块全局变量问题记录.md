@@ -280,7 +280,7 @@ Response? _currentResp = null      // libcurl 写回调靠它找到"当前响应
 
 定位证据（临时探针打印结构体地址，同一个结构体、同一个字段偏移）：
 
-```
+```text
 vm_call_value:  vm_ptr=0xDCFCBB3630  &vm.stop_frame_cnt=0x7FF6983E66D8   ← 主 VM 的字段
 01_prologue:    &vm    =0xDCFCBB3630  &vm.stop_frame_cnt=0xDCFCBFF788   ← 子 VM 的字段
 ```
@@ -400,7 +400,7 @@ vm_call_value:  vm_ptr=0xDCFCBB3630  &vm.stop_frame_cnt=0x7FF6983E66D8   ← 主
 
 ### 现象
 
-```
+```text
 # deployd 用 http.serveWorkers(2 个 worker)
 GET /status    → 一直正常（running / pid / memory 都对）
 GET /upload    → 跑一阵之后全部返回 403 "path not allowed"
@@ -477,7 +477,7 @@ func _cfg(): Dict {
 
 ### 如果还要继续查，按这个顺序
 
-```
+```text
 ① 真机开 LENO_GC_TRACE，复现时抓 mark_roots 的根来源统计（gc.dbg_roots）
 ② 对比：模块对象被标了吗？它的 globals[i] 被标了吗？
 ③ 确认是哪个 root 漏了，才动 mark_roots

@@ -50,7 +50,7 @@ main() {
 
 一条命令验证：
 
-```
+```bash
 build\leno.exe 你的文件.leno
 ```
 

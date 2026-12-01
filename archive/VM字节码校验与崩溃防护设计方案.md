@@ -59,7 +59,7 @@
 
 ### 2.3 开关策略
 
-```
+```text
 Debug build  (-DLENO_DEBUG)：三层全开
 Release build (默认)        ：仅第三层
 ```

@@ -22,7 +22,7 @@
 
 ## 用到的模块（按出现次数）
 
-```
+```text
 dirs×41  files×37  strings×35  SDL3×30  WebNet×20
 jsons×18  times×18  threads×18  Sys×16  HTTP×10  Music×9
 ```
@@ -31,7 +31,7 @@ jsons×18  times×18  threads×18  Sys×16  HTTP×10  Music×9
 
 ## 结构
 
-```
+```text
 Aria/
 ├── aria.leno          ← 入口
 ├── lib/               ← 播放内核、页面、组件（大头）

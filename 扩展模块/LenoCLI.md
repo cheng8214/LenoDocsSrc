@@ -38,7 +38,7 @@ var input   = (r.positionals as Dict).get("input", "") as string
 
 ## 支持的写法
 
-```
+```text
 --output a.txt      --output=a.txt      -o a.txt      -oa.txt
 -v  /  -ab（组合短旗标）      -- 之后的都进 rest
 -h / --help（自动，ok=true 且 help=true）

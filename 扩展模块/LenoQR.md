@@ -129,7 +129,7 @@ for (all.texts as Array[string]) to t { print("  - " + t) }
 
 ## 原生库怎么来的
 
-```
+```text
 src/
   quirc.h quirc_internal.h quirc.c decode.c identify.c version_db.c   ← 上游原样（ISC）
   leno_qr.c      ← 我们唯一的 C 入口（包装层）

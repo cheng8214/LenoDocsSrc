@@ -15,7 +15,7 @@
 
 **二期已完成（2026-11-02）**：跨模块 `extend 模块.类型`，链路是
 
-```
+```text
 lib/page_download.leno   extend player.Player { func paint_dl }   ← 定义（方法体在这）
         ↓ 扫描时登记进 page_download 的符号表（extends 段，.lenosymc v42：默认值文本 + 聚合类型参数名）
 主程序 import page_download
@@ -266,7 +266,7 @@ import 规则即可，不需要额外机制）。
 
 ## 7. 诊断文案
 
-```
+```text
 error: extend 只能加方法，不能加字段（'dlJobs'）
         提示: 字段请写回 struct Player 的定义里
 

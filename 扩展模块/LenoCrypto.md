@@ -107,7 +107,7 @@ var tag    = crypto.gcm_tag_bytes(k32, nonce, aad, ct_bytes)           // 只算
 | GCM 应用形态 | key=sha256(密钥串)、12 字节 nonce、AAD=`WB-AAD\0\|0x01\|lp('WBEV1')\|lp('sym-v1')\|0,0,0,1\|lp(keyId)\|2,0,0`、275 字节明文 ⇒ 密文/标签/往返 |
 | GCM 拒绝篡改 | 标签 / 密文 / AAD / 密钥 任一被改、密钥长度非法 ⇒ **必须抛错**（不许交付明文）|
 
-```
+```bash
 build\leno.exe leno_module\LenoCrypto\test\test_crypto_vectors.leno
 ```
 

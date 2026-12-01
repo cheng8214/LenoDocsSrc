@@ -11,7 +11,7 @@
 
 ## 库按平台分目录（2026-11-19 起）
 
-```
+```text
 win/miniaudio.dll        Windows 64 位（src/build_dll.bat 产出）
 linux/miniaudio.so       Linux 桌面（src/build_so.sh 产出）
 ```

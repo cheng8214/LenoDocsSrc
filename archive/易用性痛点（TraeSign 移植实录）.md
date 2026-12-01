@@ -183,7 +183,7 @@ POSIX `X=v cmd` ⇒ 平台分支 ＋ 引号坑 ✓（写 `assert/test_plane_war_
 
 **现象**（2026-09-18，本机）：
 
-```
+```text
 module_symbol_table.c:(.text+...): undefined reference to `parser_eval_const_expr_text'
 jit_scan.c:(.text+...):           undefined reference to `opcode_name'   ×6（jit.c 还有）
 collect2.exe: error: ld returned 1 exit status
@@ -214,7 +214,7 @@ VM build failed
 **附带踩到（比上面阴得多）**：`build_vm.bat` 原本是 **GBK** 文件，我用编辑器改一次 ⇒ **整个文件被重写成
 UTF-8** ✗ ⇒ cmd 按 GBK 控制台解码 ⇒ 中文注释被切碎、碎片被当命令执行：
 
-```
+```text
 'ebug.c' 不是内部或外部命令
 'defined' 不是内部或外部命令
 '入此版本，启动时无黑窗口' 不是内部或外部命令
@@ -237,7 +237,7 @@ UTF-8** ✗ ⇒ cmd 按 GBK 控制台解码 ⇒ 中文注释被切碎、碎片�
 
 跑签到工具时的真实统计：
 
-```
+```text
 Bailouts: 6
 Bailout: fn='sha512_bytes' loop_bc=650 x3 — 非溢出类 @bc_off=716 | 触发指令=OP_CAST_INT
 Bailout: fn='sha512_bytes' loop_bc=821 x3 — 非溢出类 @bc_off=886 | 触发指令=OP_CAST_INT

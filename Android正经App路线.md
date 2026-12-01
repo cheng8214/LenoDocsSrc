@@ -98,7 +98,7 @@ D 用在"要桌面/安卓同一套自绘界面"或游戏化的场景 —— D �
 
 三块地基一次测完：
 
-```
+```text
 OK   自加载 libleno.so              → 能 dlopen 自己
 OK   dlsym lenolang_run_lenb        → VM 入口可见
 OK   dlsym Java_..._buildInfo       → 宿主胶水可见 ⇒ 可扩展自写胶水（路线 C 的前提）
@@ -143,7 +143,7 @@ OK   connect / accept / 请求行 / 响应 → 环回自连自发成立（路线
 
 **设备实测**（模拟器 x86_64）：
 
-```
+```text
 OK  initVideo
 OK  createWindow            窗口像素 720x1217
 OK  createRenderer          输出 720x1217（RGBA8888，EGL/GLES）
@@ -255,7 +255,7 @@ LenoMusic 上安卓后，双击榜单行"边下边播"表现为：播放条转�
 
 真因是**调用点传错了形状**：`dl_flow.start_stream` 把 wire 行（`Array[string]`）直接递给 worker：
 
-```
+```text
 // 原来：one 是行（Array[string]），worker 形参却是 Array[srow.SongRow]
 streamThread = threads.start(dlWorker, [one], …)
 // 现在：转换点仍然只有一个（songrow.from_row）

@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="{base}assets/style.css">
 <script charset="utf-8" src="{base}assets/doc-titles.js" defer></script>
 <script charset="utf-8" src="{base}assets/app.js" defer></script>
-</head><body data-doc="{doc}">
+</head><body id="top" data-doc="{doc}">
 <header class="topbar">
   <button id="btn-menu" class="menu-btn" title="打开全站目录" aria-label="打开全站目录">☰</button>
   <a class="brand" href="{base}index.html">{site}</a>

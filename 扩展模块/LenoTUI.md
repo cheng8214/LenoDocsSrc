@@ -29,7 +29,7 @@ print(tui.table(headers, rows))
 
 输出示例：
 
-```
+```text
 ┌──────────┬──────┐
 │ 名称     │ 大小 │
 ├──────────┼──────┤
@@ -64,6 +64,6 @@ print(tui.table(headers, rows))
 
 ## 跑测试
 
-```
+```bash
 build\leno.exe build\leno_module\LenoTUI\test\test_tui.leno
 ```

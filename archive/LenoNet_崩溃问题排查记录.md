@@ -51,12 +51,12 @@
 
 用 gdb 运行带调试符号的 exe:
 
-```
+```text
 gdb -batch -ex run -ex bt --args build/leno_debug.exe crash_test10.leno
 ```
 
 **堆栈回溯**:
-```
+```text
 Thread 1 received signal SIGTRAP, Trace/breakpoint trap.
 0x00007ffad87ef413 in ntdll!RtlIsZeroMemory
 #0  ntdll!RtlIsZeroMemory
@@ -99,7 +99,7 @@ Thread 1 received signal SIGTRAP, Trace/breakpoint trap.
 4. **`op_type_specialized.inc` 的快速栈操作在 2026-05-28 曾因 `更多排序.leno` 测试失败而部分回退**，但类型特化指令中的使用被保留
 
 **根因链**:
-```
+```text
 FFI 回调 (libcurl write_callback)
   → callback_dispatch_direct
     → vm_call_value → 执行 Leno 字节码
@@ -313,7 +313,7 @@ export enum Auth {
 **状态**: ✅ 已修复。`visit_expr.inc` 中已添加 `TYPE_STRING ↔ TYPE_STR8/TYPE_STR16` 双向兼容检查，`string` 可直接传给 `str8` 参数。
 
 **描述**: 当 `clib` 声明中函数参数为 `str8` 类型时，传入 Leno 的 `string` 类型会报错：
-```
+```text
 clib 函数 'curl_slist_append' 参数 3 类型不能使用 'string'，请使用 'str8' 或 'ptr'
 ```
 

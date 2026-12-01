@@ -297,7 +297,7 @@ del /q build\leno_base.exe build\leno_broken.exe
 
 **复测（2026-09-15，判据达成）**：
 
-```
+```bash
 > build\leno.exe jit_probes\probe_index_slowpath.leno
 stname= 1000  dict= 1000.0
 Compiled: 3   Executed: 28   Bailouts: 0

@@ -12,7 +12,7 @@
 
 ## 库按平台分目录（2026-11-19 起）
 
-```
+```text
 win/SDL3.dll / SDL3_image.dll / SDL3_ttf.dll
 win/libwebp-7.dll / libwebpdemux-2.dll / libwebpmux-3.dll     （可选，默认不打包）
 linux/SDL3.so / SDL3_image.so / SDL3_ttf.so

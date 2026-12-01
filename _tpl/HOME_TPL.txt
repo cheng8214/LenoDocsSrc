@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="assets/style.css">
 <script charset="utf-8" src="assets/doc-titles.js" defer></script>
 <script charset="utf-8" src="assets/app.js" defer></script>
-</head><body data-doc="">
+</head><body id="top" data-doc="">
 <header class="topbar">
   <span class="brand">{site}</span>
   <nav class="topnav">
@@ -37,6 +37,10 @@
       <h1>用 Leno 写真正能用的软件</h1>
       <p>一门跑在自研 VM 上的<strong>工程脚本语言</strong>：静态类型检查与类型收窄、模块系统 + 20 个标准模块、
          线程与 async / await，还能用 FFI 直达原生内存。桌面应用、命令行工具、服务端都在写。</p>
+      <p class="ph-fit"><b>适合</b>：跨平台桌面小工具、内部服务、命令行程序、给 C 库套一层好用的壳。
+         <b>不适合</b>：需要庞大第三方生态、或多人长期协作的大型工程 —— 生态刻意收窄，只维护工具开发真正用得到的模块。</p>
+      <p class="ph-fit"><b>和 Python / Rust 的区别</b>：比 Python 多的是<b>单文件打包、无运行时依赖、静态类型 + 可空收窄、
+         SDL GUI 一体</b>；比 Rust 省的是<b>不用手管内存</b> —— 热点用 FFI 交给 C，不用换语言换项目。</p>
       <div class="hero-cta">
         <a class="btn primary" href="download.html">下载 Leno</a>
         <a class="btn" href="#docs">阅读文档</a>

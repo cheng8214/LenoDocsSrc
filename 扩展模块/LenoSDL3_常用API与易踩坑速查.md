@@ -26,7 +26,7 @@ win.run(
 
 ### 三个绘制层的先后（**实测确认** ✓，不是推测）
 
-```
+```text
 ① onRender（run 的第二个回调）—— 最底层，在控件之下
 ② 控件树（_root 根布局 + addXxx 注册的控件）
 ③ setOverlay 回调 —— 最上层，盖住一切
@@ -89,7 +89,7 @@ win.run(func(Event ev): bool {
 
 ### 语义（`sdl_layout.leno` 的 `_relayout` ✓）
 
-```
+```text
 free = 容器主轴内尺寸 − Σbasis − spacing × (n − 1)
 ```
 
@@ -324,7 +324,7 @@ var gm = core.getGlobalMouse(); gm[0]           // ✗ 运行时抛「下标访�
 
 目录：`build/leno_module/LenoSDL3/examples/`
 
-```
+```bash
 $env:SDL_VIDEODRIVER='dummy'          # 无头
 $env:BSHOT='out.png'                  # 截图输出路径（部分用例需要）
 build\leno.exe --no-cache build\leno_module\LenoSDL3\examples\图形绘制\test_antialias.leno
@@ -378,14 +378,14 @@ string fn = "报告_" + times.format(times.now(), "%Y%m%d_%H%M%S") + ".txt"
 
 `catch` 体里**一个语句都没有**时（**只写注释也算空** —— 注释不是 AST 节点 ✗），编译器直接报错：
 
-```
+```text
 file.leno(12,5): error: [语义错误] [空catch吞异常] 空 catch 会静默吞掉异常（含 as 收窄失败等运行期错误
 ⇒ 功能会「没反应」）；请至少记一行日志，确定要忽略就写 catch e { return }
 ```
 
 **怎么改**（Leno **没有** `pass`／空语句 ✗，所以要放一句真语句）：
 
-```
+```text
 file.leno(12,5): warning: [空catch吞异常] 空 catch 会静默吞掉异常（含 as 收窄失败等运行期错误
 ⇒ 功能会「没反应」）；至少记一行日志，确定要忽略请写 catch e { return }
 ```
@@ -464,7 +464,7 @@ ring.clear_segments()                                            // 回单段（
 
 托盘 / 自绘菜单 / 关闭到托盘（**无头可跑 ✓**，退出码 0 = 全过）：
 
-```
+```bash
 $env:SDL_VIDEODRIVER='dummy'
 $env:CLOCK_SELFTEST='1'
 build\leno.exe --no-cache leno_gui\应用\模拟时钟\clock.leno   # 17 项：左右键分发·子菜单下一级·菜单图标/勾选·显隐·关窗收托盘·置顶·退出 ✓
@@ -472,7 +472,7 @@ build\leno.exe --no-cache leno_gui\应用\模拟时钟\clock.leno   # 17 项：�
 
 Trae签到 托盘 / 自绘菜单 / 开机自启（**无头可跑 ✓**，用临时注册表值名 ⇒ 不留痕 ✓）：
 
-```
+```bash
 $env:SDL_VIDEODRIVER='dummy'
 $env:TRAE_GUI_NO_NET='1'
 $env:TRAE_TRAY_SELFTEST='1'
@@ -481,7 +481,7 @@ build\leno.exe --no-cache leno_gui\应用\Trae签到\trae_gui.leno   # 10 项 �
 
 Trae签到 ⑥b 定时自动签到 / 设置对话框（**无头可跑 ✓**，都不联网、都不碰真实设置 ✓）：
 
-```
+```bash
 $env:SDL_VIDEODRIVER='dummy'                 # 自检用**注入时钟**（[y,m,d,H,M,S]）⇒ 跨天/23 点可秒级断言 ✓
 $env:TRAE_AUTO_SELFTEST='1'                  # 13 组：到点触发·1/15/30/60/120 递增封顶·触发抖动·23:00 放弃·跨天重置·成功即停·
 build\leno.exe --no-cache leno_gui\应用\Trae签到\trae_gui.leno   #        9095 即停·启动补签·空结果跳过·关掉重试/开关 ✓
@@ -1069,7 +1069,7 @@ win.setRootAt(root, 0, tbH)       // 返回列表页（root 要**存字段**，�
 
 **真正的小缺口**（同一支代码里，实测抓到）：那条兜底**只查一次就缓存住** ✗ ⇒ 窗口 resize 之后再弹
 （此刻菜单是关着的 ⇒ 没有任何人刷新这个字段 ✓）会**先用旧值算一遍**。日志实证：
-```
+```text
 clampRect：_winW=700（旧）锚点=390,310   ← 第一遍用旧值
 clampRect：_winW=420（新）锚点=390,310   ← 同帧稍后 renderContextMenus 刷成新值并重算（画的位置对了 ✓）
 ```
@@ -1380,7 +1380,7 @@ SDL3.testClickAt(win.getID(), x, y)     // 再点（一步一行、走定时器 
 补一次 `SDL_SetWindowIcon` ✓）然后**原样透传**给 `init` ✗ ⇒ 漏了它就把海报墙的合法用法报出来 ✓（实测踩到 ✓）。
 
 **验收**（两件缺一不可 ✓）
-```
+```bash
 build\leno.exe assert\test_ui_opts_guard.leno      # ① 纯逻辑：拦得住 / 不误报 / 去重 / STRICT / z 豁免 / 内边距分裂
 build\leno.exe leno_gui\自测\test_opts_live.leno   # ② 真控件入口：VBox / createWindow / addButton 真的接上了
 ```
@@ -1403,7 +1403,7 @@ layout 的 `padTop/Left/…` 是**四边非对称** ✓（收敛成标量会丢�
 
 **验收**：`leno_gui/自测/test_treeview_placeholder.leno` ✓ —— **A/B 对照**（左树传 `placeholder`、右树不传，
 两棵都**没有节点** ✓）⇒ 同一张截图里比两块内区的"文字像素"：
-```
+```text
 left  (with placeholder): max=178 avg=46 bright(>60)px=904   ← 提示文字真的画了 ✓
 right (no placeholder)  : max=42  avg=42 bright(>60)px=0     ← 只有底色 ✓
 ```
@@ -1435,11 +1435,11 @@ right (no placeholder)  : max=42  avg=42 bright(>60)px=0     ← 只有底色 �
 **验收**：`leno_gui/自测/test_focus_nav.leno` —— **注入真按键**（本轮为此新增钩子
 `SDL3.testKeyDown(wid, scancode, mod)`，照 `testFocusLost` 的 malloc+from_ptr 套路 ✓，
 门面 `SDL3.leno` 也要转出 ✓）
-```
+```bash
 set SHOT=%TEMP%\focus.png & build\leno.exe leno_gui\自测\test_focus_nav.leno
 ```
 实测（A 可聚焦 / B `set_focusable(false)` / C 可聚焦；注册顺序 A→B→C ✓）：
-```
+```text
 初始        A=false B=false C=false
 Tab×1       A=true                ← 焦点到手 ✓
 Tab×2                  C=true     ← **跳过了不可聚焦的 B** ✓
@@ -1582,7 +1582,7 @@ win.set_widget_opacity(b, 0.5)      // 0.0~1.0，越界自动夹紧 ✓
   ⭐ 一般规律：**凡是"中间结果也走同一套颜色管线"的绘制，缩放只能施加在最终出口** ✓。
 
 **验收**：`leno_gui/自测/test_opacity.leno`（同色按钮 100% / 50% / 25% 三档 + 容器 0.35 与对照组并排）
-```
+```bash
 set SHOT=%TEMP%\op.png & build\leno.exe leno_gui\自测\test_opacity.leno
 ```
 截图后逐块量平均色 —— 实测（2026-10-13，底色 ≈ `(38,40,48)`、按钮纯色 ≈ `(63,142,221)`）：
@@ -1622,7 +1622,7 @@ set SHOT=%TEMP%\op.png & build\leno.exe leno_gui\自测\test_opacity.leno
   （`Card._content` 是 `pri` ✗ 外部拿不到，只能这么交 ✓；`ScrollView._content` / `TabControl._pageLayouts` 同理统一走它 ✓）。
 
 **验收**：`leno_gui/自测/test_theme_switch.leno`（**同一次运行**内先截 A(dark) → `applyThemeAll(light)` → 再截 B）
-```
+```bash
 set SHOT_A=%TEMP%\a.png & set SHOT_B=%TEMP%\b.png
 build\leno.exe leno_gui\自测\test_theme_switch.leno
 ```
@@ -2091,7 +2091,7 @@ SDL3 3.4.20。以下每条都是**跑出来的**，不是推断。
 
 **现在的做法**：Java 宿主在 `main()` 里把密度推进来，走 SDL hint：
 
-```
+```text
 SdlActivity.java:  setAndroidDensity(getResources().getDisplayMetrics().density)
 leno_jni.c:        dlopen("libSDL3.so") → SDL_SetHint("LENO_ANDROID_DENSITY", "2.6250")
 sdl_core.leno:     getPlatformDensity() 先读 hint，再退 pixel_density，最后 1.0
@@ -2105,7 +2105,7 @@ Windows/macOS 的 `getSize` 已经是逻辑点，再除 1.5 会缩成 2/3 ✗。
 
 ### G2 密度层落地后的坐标语义（真机读数）
 
-```
+```text
 getSize()          = 274 × 464      ← 逻辑（应用只该看这个）
 getSizeInPixels()  = 720 × 1217     ← 物理
 比值 2.6277 ≈ 密度 2.625（差 0.003 是取整：720/274）
@@ -2124,7 +2124,7 @@ getSizeInPixels()  = 720 × 1217     ← 物理
 
 根因不在虚拟窗口，在渲染器的 `setScale` 短路：
 
-```
+```text
 setScale(sx,sy):  if sx == bxSx and sy == bxSy { return true }   // 值没变就不下发
 ```
 
@@ -2160,7 +2160,7 @@ setScale(sx,sy):  if sx == bxSx and sy == bxSy { return true }   // 值没变就
 构建脚本要 `build/leno_module/LenoSDL3/src/sdl3/android-project/.../org/libsdl/app/*.java`。
 这个目录被清掉后如果随手拿最新版 SDL 的 Java 补上，装上去会弹：
 
-```
+```text
 SDL Error
 Error: SDL C/Java version mismatch (expected 3.5.0, got 3.4.20)
 ```
@@ -2177,7 +2177,7 @@ Error: SDL C/Java version mismatch (expected 3.5.0, got 3.4.20)
 
 ### 回归资产
 
-```
+```text
 android/app/assets/s2_scale.leno    密度分岔探针（打印 size / pixels / contentScale / pixelDensity）
 android/app/assets/s3_vdialog.leno  密度 + 虚拟弹窗端到端（6 条 OK/NG，停留 20s 供截图）
 android/app/assets/s4_scroll.leno   真机触摸滚动（配合 input swipe，看 SCROLL 日志）

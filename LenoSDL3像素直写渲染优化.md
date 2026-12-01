@@ -47,7 +47,7 @@ SDL3 的 `SDL_PIXELFORMAT_RGBA8888` 在 **little-endian（x86）上内存字节�
 
 `leno_module/LenoSDL3/lib/sdl_renderer.leno`
 
-```
+```leno
 export struct PixelBuffer {
     Ptr[i32] pixels; int w, h, pitch; bool ok   // 一个像素 = 一个 u32（可 p[i] = color 直写）
     init(w, h)          // 分配像素内存
@@ -106,7 +106,7 @@ export struct PixelBuffer {
 | v5 | **整行 `ffi.memcpy`** 拷贝字符掩码（替代逐像素字节操作）+ 右边界越界裁剪 | **175** | memcpy 一次 FFI 拷整行，FFI 调用从 ~10 万降到 ~3000 次 |
 
 **最终结果**：
-```
+```text
 总帧数: 2051  峰值绘制字符数: 311
 整体平均 FPS: 175.5  平均 5.6ms/帧
 高负载（250-299字符）: 173 fps

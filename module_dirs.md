@@ -61,7 +61,8 @@ main() {
     Array[DirEntry] es = dirs.walk(root)                 // 元素类型编译期已知
     print(info.size)
     print(es.len())
-}```
+}
+```
 
 两个名字**也可以不写 `use` 直接用**（编译器按 native 类型规格兜底解析）；两种写法等价，
 写 `use` 的好处是：出处明确、名字冲突时有正式出口、工具能列出该模块导出的类型。
@@ -654,7 +655,7 @@ main() {
 
 输出：
 
-```
+```text
 重命名: a.txt -> a.txt.bak
 重命名: b.txt -> b.txt.bak
 共重命名 2 个文件
@@ -781,7 +782,8 @@ main() {
     files.write(dirs.join(root, "b.txt"), "hello leno")   // 10 字节
 
     print(calc_dir_size(root))
-}```
+}
+```
 
 ---
 

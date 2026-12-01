@@ -40,7 +40,7 @@ if r.ok {
 
 最小合法工作簿，5 个部件：
 
-```
+```text
 [Content_Types].xml            ← 声明 workbook / 每个 worksheet
 _rels/.rels                    ← → xl/workbook.xml
 xl/workbook.xml                ← <sheets><sheet name r:id/></sheets>

@@ -17,7 +17,7 @@
 
 现象（未修复前）：
 
-```
+```text
 === JIT Statistics ===
   Compiled: 15   Executed: 3279   Bailouts: 3
   Bailout: fn='main' loop_bc=2158 x3 — 非溢出类 @bc_off=159
@@ -105,7 +105,7 @@ NaN 路径（修复后 16 次 NaN 点击全部被正确忽略、`Bailouts: 0`）
 
 判据完全来自模块方法自身注册的元信息：
 
-```
+```text
 arg_count ∈ [1,3]  且  param_types[0..n-1] 全为 TYPE_FLOAT  且  return_type == TYPE_FLOAT
 ```
 
@@ -271,7 +271,7 @@ codegen 在调用后检查该标志 → bailout → 解释器重跑该循环迭�
 
 **副产品：7.2 的 A 写法循环现在能进 JIT 了**（本轮最大收益）：
 
-```
+```text
 修复前: [JIT-DEBUG] scan FAIL: unknown opcode 23 (size<0) at offset 16
         [JIT-DEBUG] COMPILE: fn='main' bc_off=34 ... capable=0
 修复后: [JIT-DEBUG] COMPILE: fn='main' bc_off=34 ... capable=1
@@ -615,7 +615,7 @@ assert 263/263（两模式）、`ripple_image.leno` `Bailouts: 0`、72 个示例
 `leno --debug --debug-out bc.txt x.leno` 导出反汇编，把 JIT 日志里的 `body_start`
 对上源码行号：
 
-```
+```text
 [JIT-DEBUG] COMPILE: fn='_relayout' bc_off=350 back_edge=2, body_size=193 ...
 ```
 
@@ -626,7 +626,7 @@ assert 263/263（两模式）、`ripple_image.leno` `Bailouts: 0`、72 个示例
 
 一路缩到 `build/probe3.leno`（20 行、单 while 循环）：
 
-```
+```text
 NO JIT: s1= 200.0
 JIT:    s1= grow        ← 复现
 ```
@@ -650,7 +650,7 @@ JIT:    s1= grow        ← 复现
 把相关源文件 `git checkout HEAD~1 --` 回退、重建、再跑一次 `LENO_JIT_DEBUG=1`，
 把两次的 `COMPILE:` / `compile FAIL` 行按 `capable` 分组对比：
 
-```
+```text
 HEAD~1: _relayout 350     capable=1        HEAD: _relayout 350     capable=1
         drawRoundedRect 463 capable=0             drawRoundedRect 463 capable=1  ← 新增可 JIT
         fillRoundedRect 608 capable=0             fillRoundedRect 608 capable=1  ← 新增可 JIT
@@ -674,7 +674,7 @@ HEAD~1: _relayout 350     capable=1        HEAD: _relayout 350     capable=1
 
 ### 8.8 可复用的 30 分钟路径
 
-```
+```text
 关 JIT 二分 → 把现象翻译成数值/像素判据 → 单循环差分探针 →（必要时）反汇编
 → 定位 → 双模式 + Bailouts 计数验证 → 落断言（并验证未修时会失败）
 ```

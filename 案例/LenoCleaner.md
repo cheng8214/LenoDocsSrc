@@ -22,7 +22,7 @@
 
 ## 用到的模块
 
-```
+```text
 dirs×11  files×9  strings×7  threads×4  SDL3×3
 times×3  jsons×2  Sys×2  Log×1  Win32×1
 ```

@@ -20,7 +20,7 @@
 
 ## 用到的模块
 
-```
+```text
 jsons×5  dirs×5  strings×4  files×4  times×4  SDL3×3  Crypto×2  Sys×2  threads×1  web_net×1
 ```
 
