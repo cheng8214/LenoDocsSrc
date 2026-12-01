@@ -194,7 +194,7 @@ export var PATHS = [["零基础学 Leno", "从没写过代码？从这里开始"
 //
 // 下载数据在 `_tpl/dl_data.leno`（版本 / 文件 / 校验值）—— 首页与下载页共用那一份 ✓
 
-// 「用 Leno 写的软件」：只列**公开仓库**；Aria 源码未公开 ⇒ 只链站内页面
+// 「用 Leno 写的软件」：只列**公开仓库**（Aria 已于 2026-12-01 开源）
 export struct ShowApp {
     string name = ""
     string tag = ""
@@ -226,8 +226,8 @@ export var APPS = [
                 repo = "https://gitee.com/cheng8214/LenoGame",
                 docs = "案例/LenoGame.html"),
     new ShowApp(name = "Aria", tag = "桌面 · 音乐",
-                desc = "完整的桌面音乐客户端：歌词逐字扫光、频谱、播放列表浮层、桌面歌词小窗。源码暂未公开。",
-                repo = "",
+                desc = "完整的桌面音乐客户端：歌词逐字扫光、频谱、播放列表浮层、桌面歌词小窗。Apache-2.0 开源。",
+                repo = "https://gitee.com/cheng8214/Aria",
                 docs = "案例/Aria.html",
                 page = "aria.html",
                 zip = ARIA_ZIP, ver = ARIA_VERSION, sha = ARIA_SHA),
