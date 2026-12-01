@@ -25,19 +25,19 @@
   <button id="btn-fs-down" title="缩小字号">A−</button>
   <button id="btn-fs-up" title="放大字号">A+</button>
 </span>
-  <span class="crumb">v0.3.0 · 2026-11-20</span>
+  <span class="crumb">v0.3.1 · 2026-12-01</span>
 </header>
 <main class="home">
   <section class="portal-sec">
     <h1>下载 Leno</h1>
-    <p class="sec-sub">当前提供 <strong>v0.3.0</strong>（2026-11-20）· 非可空类型落地（含破坏性变更）。
+    <p class="sec-sub">当前提供 <strong>v0.3.1</strong>（2026-12-01）· 数值正确性与模块修补（无破坏性变更）。
        文件由本站直接提供，不跳转第三方；gitee / GitHub 只作镜像与历史版本入口。</p>
-    <table class="dl-table"><thead><tr><th>平台</th><th>文件</th><th>大小</th><th></th></tr></thead><tbody><tr><td class="dl-size">Windows x64</td><td><code>LenoLang-v0.3.0-win64.zip</code><span class="dl-kind">免安装压缩包</span><span class="dl-sha">SHA256 cc0ee2cd2906cf364acbbeb5a37a9176dc02f62a88f818c3dbf5a71bb46240ac</span></td><td class="dl-size">—</td><td><a class="btn primary" href="/dl/LenoLang-v0.3.0-win64.zip">下载</a></td></tr></tbody></table>
+    <table class="dl-table"><thead><tr><th>平台</th><th>文件</th><th>大小</th><th></th></tr></thead><tbody><tr><td class="dl-size">Windows x64</td><td><code>LenoLang-v0.3.1-win64.zip</code><span class="dl-kind">免安装压缩包</span><span class="dl-sha">SHA256 15324fee65427fcbd7740b1402c89ac766964272df286d5356e14336ee1e6223</span></td><td class="dl-size">15.3 MB</td><td><a class="btn primary" href="/dl/LenoLang-v0.3.1-win64.zip">下载</a></td></tr></tbody></table>
   </section>
 
   <section class="portal-sec">
     <h2>这一版有什么</h2>
-    <ul class="dl-notes"><li>破坏性：非可空类型不能再赋 null（Window w = null ⇒ Window? w = null）</li><li>字节码 / 模块缓存格式升级（v3.2.43 / v58）—— 旧产物自动失效重编译，打包产物需重打</li><li>修复 as func(...) 恒 null 的硬 bug；颜色字面量获得身份（F3 阶段一）</li><li>LenoSDL3：分窗重绘（F4）与动画限速，空闲不再整窗重画</li><li>仓库内 11 个同级项目全部拉齐到新语义</li></ul>
+    <ul class="dl-notes"><li>无语言语义变更（patch）：重点是 int48/int64 大值的静默截断修复——切片/数组下标、字典 int 键、strings、FFI 指针、&gt;2GB 文件</li><li>字节码 / 模块缓存升级（v3.2.44 / v60）—— 旧产物自动失效重编译，打包产物需重打</li><li>LenoHTTP：修慢链路/隧道下大文件发送被截断、并发时请求头被判 400 两个缺陷</li><li>LenoHw 新增硬件信息应用（磁盘 SMART / SIO / 单盘身份）；LenoMarkdown 同名锚点去重</li><li>语义检查升级为错误：use 同名类型冲突、别名遮蔽、非导出 face 跨模块；缓存依赖校验补传递闭包</li></ul>
     <p class="sec-sub">完整说明见 <a href="https://gitee.com/cheng8214/LenoLang/releases">gitee Releases</a>
        或 <a href="https://github.com/cheng8214/LenoLang/releases">GitHub Releases</a>。</p>
   </section>
@@ -54,10 +54,10 @@
   <section class="portal-sec">
     <h2>校验下载</h2>
     <p class="sec-sub">每个文件下方都给了 SHA256；下载后可以本地核对：</p>
-    <pre class="dl-hash"><code>certutil -hashfile LenoLang-v0.3.0-win64.zip SHA256
+    <pre class="dl-hash"><code>certutil -hashfile LenoLang-v0.3.1-win64.zip SHA256
 
 # Linux / macOS
-sha256sum LenoLang-v0.3.0-win64.zip</code></pre>
+sha256sum LenoLang-v0.3.1-win64.zip</code></pre>
   </section>
 
   <section class="portal-sec">

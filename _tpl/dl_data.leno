@@ -16,21 +16,21 @@ export struct DlFile {
     string sha256 = ""    // 小写十六进制；"" = 不显示校验值
 }
 
-export var VERSION = "0.3.0"
-export var DATE = "2026-11-20"
-export var TITLE = "非可空类型落地（含破坏性变更）"
+export var VERSION = "0.3.1"
+export var DATE = "2026-12-01"
+export var TITLE = "数值正确性与模块修补（无破坏性变更）"
 
 // 这一版的关键点（下载页与首页都用它；写 4~6 条就够，细节留给 Releases 页）
 export var NOTES = [
-    "破坏性：非可空类型不能再赋 null（Window w = null ⇒ Window? w = null）",
-    "字节码 / 模块缓存格式升级（v3.2.43 / v58）—— 旧产物自动失效重编译，打包产物需重打",
-    "修复 as func(...) 恒 null 的硬 bug；颜色字面量获得身份（F3 阶段一）",
-    "LenoSDL3：分窗重绘（F4）与动画限速，空闲不再整窗重画",
-    "仓库内 11 个同级项目全部拉齐到新语义",
+    "无语言语义变更（patch）：重点是 int48/int64 大值的静默截断修复——切片/数组下标、字典 int 键、strings、FFI 指针、>2GB 文件",
+    "字节码 / 模块缓存升级（v3.2.44 / v60）—— 旧产物自动失效重编译，打包产物需重打",
+    "LenoHTTP：修慢链路/隧道下大文件发送被截断、并发时请求头被判 400 两个缺陷",
+    "LenoHw 新增硬件信息应用（磁盘 SMART / SIO / 单盘身份）；LenoMarkdown 同名锚点去重",
+    "语义检查升级为错误：use 同名类型冲突、别名遮蔽、非导出 face 跨模块；缓存依赖校验补传递闭包",
 ]
 
 export var FILES = [
-    new DlFile(os = "Windows x64", name = "LenoLang-v0.3.0-win64.zip",
+    new DlFile(os = "Windows x64", name = "LenoLang-v0.3.1-win64.zip",
                kind = "免安装压缩包",
-               sha256 = "cc0ee2cd2906cf364acbbeb5a37a9176dc02f62a88f818c3dbf5a71bb46240ac"),
+               sha256 = "15324fee65427fcbd7740b1402c89ac766964272df286d5356e14336ee1e6223"),
 ]
