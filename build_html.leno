@@ -34,6 +34,7 @@ var T_HOME = ""
 var T_DL = ""
 var T_SRC = ""
 var T_ARIA = ""
+var T_APPDL = ""
 var T_CASE = ""
 var T_CSS = ""
 var T_JS = ""
@@ -187,8 +188,13 @@ func dl_notes():string {
 func app_cards():string {
     Array[string] out = []
     for data.APPS to a {
+        // 有站内包 ⇒ 「下载」指向站内下载页（详情页已存在就用它，否则用 <name>.html）
+        var dlHref = a.dl
+        if a.zip != "" {
+            dlHref = if a.page != "" then a.page else (a.name.to_lower() + ".html")
+        }
         var links = ""
-        if a.dl != "" { links = links + "<a class=\"app-link\" href=\"" + a.dl + "\">下载</a>" }
+        if dlHref != "" { links = links + "<a class=\"app-link\" href=\"" + dlHref + "\">下载</a>" }
         if a.page != "" { links = links + "<a class=\"app-link\" href=\"" + a.page + "\">详情</a>" }
         if a.repo != "" { links = links + "<a class=\"app-link\" href=\"" + a.repo + "\">仓库</a>" }
         if a.docs != "" { links = links + "<a class=\"app-link\" href=\"" + a.docs + "\">案例</a>" }
@@ -811,6 +817,7 @@ main() {
     T_DL = read_tpl("DOWNLOAD_TPL.txt")
     T_SRC = read_tpl("SOURCE_TPL.txt")
     T_ARIA = read_tpl("APP_ARIA_TPL.txt")
+    T_APPDL = read_tpl("APP_DL_TPL.txt")
     T_CASE = read_tpl("APP_CASE_TPL.txt")
     T_CSS = read_tpl("CSS.txt")
     T_JS = read_tpl("APP_JS.txt")
@@ -1071,6 +1078,30 @@ main() {
         files.write(dirs.join(OUT, "aria.html"), fill(T_ARIA, akeys, avals))
     } else {
         print("⚠ 缺少模板：APP_ARIA_TPL.txt（没有生成 Aria 页）\n")
+    }
+
+    // 其它应用的站内下载页：site_data.leno 里给了 zip 就生成 <name>.html（已有 page 的跳过）
+    if T_APPDL != "" {
+        for data.APPS to a {
+            if a.zip != "" and a.page == "" {
+                string title = a.name
+                if a.ver != "" { title = a.name + " v" + a.ver }
+                var lk = ""
+                if a.docs != "" {
+                    lk = lk + "<li>案例与实现细节：<a href=\"" + a.docs + "\">"
+                         + esc_html(a.name) + " 案例页</a></li>"
+                }
+                if a.repo != "" {
+                    lk = lk + "<li>源码：<a href=\"" + a.repo + "\">" + esc_html(a.repo) + "</a></li>"
+                }
+                Array[string] dk = ["site", "tools", "app_name", "app_tag", "app_desc", "app_title",
+                                    "app_ver", "app_zip", "app_size", "app_sha", "app_links"]
+                Array[string] dv = [data.SITE_TITLE, T_TOOLS, esc_html(a.name), esc_html(a.tag),
+                                    esc_html(a.desc), esc_html(title), a.ver, a.zip,
+                                    dl_size_text(a.zip), a.sha, lk]
+                files.write(dirs.join(OUT, a.name.to_lower() + ".html"), fill(T_APPDL, dk, dv))
+            }
+        }
     }
 
     // 静态资源
