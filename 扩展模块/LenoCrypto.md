@@ -92,6 +92,20 @@ var kp = crypto.rsa_generate(512)                                   // 返回 {n
 var rct2 = crypto.rsa_encrypt(123456789, kp)
 var rpt2 = crypto.rsa_decrypt(rct2, kp)
 
+// 安全随机（OS CSPRNG：Windows BCryptGenRandom / POSIX /dev/urandom；取不到就抛错）
+var rk = crypto.random_bytes(32)                                    // 32 字节密钥
+var rn = crypto.random_bytes(12)                                    // 12 字节 nonce
+var txt = crypto.random_hex(16)                                     // 32 位十六进制串
+
+// HKDF-SHA256：共享密钥 → 多把子密钥（TLS / Noise 那套）
+var prk = crypto.hkdf_sha256_extract(salt, shared_secret)
+var kEnc = crypto.hkdf_sha256_expand(prk, strings.to_bytes("enc"), 32)
+var kMac = crypto.hkdf_sha256_expand(prk, strings.to_bytes("mac"), 32)
+
+// HMAC 的另两个变体（给老协议 / 指定 SHA-512 的系统）
+var h1  = crypto.hmac_sha1_bytes(k20, msg)
+var h51 = crypto.hmac_sha512_bytes(k20, msg)
+
 // AES-128-CBC（**内置 PKCS7**：加密自动补、解密自动去）
 var key = strings.to_bytes("0123456789abcdef")   // 16 字节
 var iv  = strings.to_bytes("abcdef0123456789")   // 16 字节
@@ -140,6 +154,12 @@ var tag    = crypto.gcm_tag_bytes(k32, nonce, aad, ct_bytes)           // 只算
   理由是"Leno 没有大整数"——**这是错的**：Leno 的 `int` 溢出会**自动提升**（`2^100`、
   `(2^130-5) % p` 都直接算），`maths.pow_mod` 也有 bignum 路径。现在两处都改成直接用大整数：
   Poly1305 就是 `((h+n)*r) % (2^130-5)`，RSA 支持任意位长（测试里 256 位密钥实时生成 0.6s 内跑完）。
+- **2026-12-01 P0/P1 补齐**：`random_bytes` 走 **OS CSPRNG**（Windows `BCryptGenRandom`、
+  POSIX `/dev/urandom`），取不到就抛错、**不回退 `rands`**（PCG32 不是密码学随机）；
+  RSA 素数生成已切到它。另补 HKDF-SHA256 与 HMAC-SHA1/SHA512。
+- **仍然缺（有意留待）**：RSA 的 OAEP/PKCS#1 填充与 PEM/DER 互导、Argon2/scrypt、
+  SHA-3/BLAKE2、Ed25519/X25519、AES-CTR。另外纯 Leno 吞吐约 **0.2~0.45 MB/s**
+  （AEAD 64KB ≈ 300ms）—— 小数据/协议够用，**大文件请 FFI 调 libsodium/OpenSSL**。
 - **例外（2026-10-14）**：AES-256 与 GCM **不是**搬运来的（`examples/crypto/` 里没有对应实现），
   是本模块内新写的 —— 因此它们**必须有权威向量兜底**（FIPS-197 单块 + NIST SP 800-38D 用例，
   用 node:crypto 复算一致），不接受"自洽往返"当验收 ✓。
@@ -174,6 +194,11 @@ Python `hashlib` 与 **RFC 8439** 官方向量 ✓
 | Poly1305 | RFC 8439 §2.5.2 ⇒ `a8061dc1305136c6c22b8baf0c0127a9`；空消息 ⇒ 标签等于 `s`（key 后 16 字节）|
 | ChaCha20-Poly1305 | RFC 8439 §2.8.2：114 字节明文 + AAD ⇒ 密文 `d31a8d34…6ec64b6116`、标签 `1ae10b59…d0600691`；改密文或改 AAD 都**抛错** |
 | RSA | 教科书密钥 n=3233/e=17/d=2753：m=65 ⇒ 2790；另测 256 位实时生成密钥的加解密与签名验签自洽 |
+| `random_bytes` | 长度正确、两次调用不同、非全零；`random_hex(n).len() == 2n` |
+| HMAC-SHA1 | RFC 2202 用例 1（key `0b`×20、"Hi There" ⇒ `b6173186…46be00`）|
+| HMAC-SHA512 | RFC 4231 用例 1 ⇒ `87aa7cde…3a126854` |
+| HKDF-SHA256 | RFC 5869 用例 1（PRK `07770936…c2b3e5`、OKM `3cb25f25…185865`）与用例 3（空 salt/info）|
+| HKDF 长度边界 | 1 / 32 / 33 字节；33 字节的前 32 字节与 32 字节结果一致 |
 | `sha256("abc")` | `ba7816bf…20015ad` |
 | `sha512("abc")` | `ddaf35a1…fa54ca49f` |
 | `hmac_sha256("key","msg")` | `2d93cbc1…bb1b8c628` |
@@ -192,10 +217,10 @@ build\leno.exe leno_module\LenoCrypto\test\test_crypto_vectors.leno
 
 ## 现状 / 待做（2026-12-01 按代码核对）
 
-- ✅ 已收录：MD5、SHA-1、SHA-256、SHA-512、HMAC-SHA256、PBKDF2（HMAC-SHA1 / HMAC-SHA256）、
-  ChaCha20、Poly1305、**ChaCha20-Poly1305 AEAD**、TEA / XTEA / XXTEA、RC4、RC5、Speck64/128、
-  Vigenère、RSA（裸 RSA，任意位长）、AES-128（ECB/CBC/PKCS7）、**AES-256（ECB 单块 + GCM）**；
-  base64 与文本⇄字节归核心标准库 `strings`
+- ✅ 已收录：MD5、SHA-1、SHA-256、SHA-512、HMAC-SHA1/256/512、PBKDF2（HMAC-SHA1 / HMAC-SHA256）、
+  **HKDF-SHA256**、**CSPRNG（`random_bytes`）**、ChaCha20、Poly1305、**ChaCha20-Poly1305 AEAD**、
+  TEA / XTEA / XXTEA、RC4、RC5、Speck64/128、Vigenère、RSA（裸 RSA，任意位长）、
+  AES-128（ECB/CBC/PKCS7）、**AES-256（ECB 单块 + GCM）**；base64 与文本⇄字节归核心标准库 `strings`
   - 2026-12-01 新收录：`sha1`、`pbkdf2_*`、`chacha20_*`、`tea_*` / `xtea_*` / `xxtea_*`、
     `rc4` / `rc5_*`、`speck_*`、`vigenere_*`、`poly1305(_verify)`、
     `chacha20_poly1305_seal/open`、`rsa_*`（密钥生成 / 加解密 / 签名验签）。
