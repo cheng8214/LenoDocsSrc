@@ -111,17 +111,22 @@ var tag    = crypto.gcm_tag_bytes(k32, nonce, aad, ct_bytes)           // 只算
 build\leno.exe leno_module\LenoCrypto\test\test_crypto_vectors.leno
 ```
 
-## 现状 / 待做
+## 现状 / 待做（2026-12-01 按代码核对）
 
 - ✅ 已收录：MD5、SHA-256、SHA-512、HMAC-SHA256、AES-128（ECB/CBC/PKCS7）、
   **AES-256（ECB 单块 + GCM）**；base64 与文本⇄字节归核心标准库 `strings`
 - ⏳ 待收录（`examples/crypto/` 里已有实现，可直接搬）：SHA-1、PBKDF2、ChaCha20、RC4、
   RC5、TEA/XTEA/XXTEA、Speck、Vigenere、RSA
   （MD5 于 2026-10-08 收录，触发点是**酷狗 API 的签名就是 md5** —— 见音乐下载器的酷狗源）
+  - 核对方式：`LenoCrypto/lib/*.leno` 的 `export func` 里没有上述任何一项；示例在
+    `examples/crypto/{sha1,pbkdf2,chacha20,rc4,rc5,tea,xtea,xxtea,speck,vigenere,rsa}.leno`
 - ⏳ 性能：`sha512_bytes` 里两个循环目前较慢（每轮都有 `OP_CAST_INT` 的开销，结果正确）⇒
-  见 `docs/待办_易用性痛点（TraeSign 移植实录）.md` 的 J1 ✓
+  见 `docs/待办_易用性痛点（TraeSign 移植实录）.md` 的 J1 —— **已评估、结论是暂缓**：
+  该热路径 JIT 零收益（39.88s vs 关 JIT 38.38s），修法是 `OP_CAST_INT` 的整数来源通道，
+  要动 JIT，不在本模块里改
 - ⏳ 性能（GCM）：实测 **1365 字节 seal ≈ 27 ms**（50 次合计 1373 ms；其中 GHASH 约 10 ms，
   其余是 AES-256 的 14 轮 × 86 个块，逐轮都在新建 `Array[int]`）。对"每次运行解一次凭据"
   这种用量完全够用；真要提速，方向是**表驱动 + 就地改 state**（现在每轮 `sub_bytes`/`shift_rows`
-  都分配新数组），但那属于重写核，得先有基准再动 —— 与 J1 同一条思路：别为"看起来快"改算法 ✓
-- ⏳ 可用性：GCM 目前只输出 16 字节标签（规范允许 4~16 字节截断），需要短标签时再补参数 ✓
+  都分配新数组），但那属于重写核，得先有基准再动 —— 与 J1 同一条思路：别为"看起来快"改算法
+- ⏳ 可用性：GCM 目前只输出 16 字节标签（规范允许 4~16 字节截断），`aes_gcm_seal` 没有
+  `tag_len` 参数、`aes_gcm_open` 也按 16 字节校验；需要短标签时再补参数
