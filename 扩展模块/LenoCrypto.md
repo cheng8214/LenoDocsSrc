@@ -41,6 +41,21 @@ var m16 = crypto.md5_bytes(strings.to_bytes("abc"))    // ⇒ 16 原始字节
 // HMAC-SHA256
 var mac = crypto.hmac_sha256("key", "msg")
 
+// SHA-1（只为对接既有协议；新设计别用，有已知碰撞）
+var s1h = crypto.sha1("abc")                          // ⇒ "a9993e364706816aba3e25717850c26c9cd0d89d"
+var s1b = crypto.sha1_bytes(strings.to_bytes("abc"))  // ⇒ 20 原始字节
+
+// PBKDF2（口令派生；iterations 建议 ≥ 100000，salt ≥ 16 字节随机）
+var dk  = crypto.pbkdf2_sha256("password", "salt", 100000, 32)      // ⇒ 64 位 hex
+var dkb = crypto.pbkdf2_sha256_bytes(pw_bytes, salt_bytes, 100000, 32)
+var dk1 = crypto.pbkdf2_sha1("password", "salt", 4096, 20)          // 老协议对接用
+
+// ChaCha20（key 32 字节、nonce 12 字节；加密=解密）
+var ckey   = strings.to_bytes("0123456789abcdef0123456789abcdef")
+var cnonce = crypto.hex_to_bytes("000000000000004a00000000")
+var cct    = crypto.chacha20_xor(ckey, cnonce, 1, strings.to_bytes("hello"))
+var cpt    = crypto.chacha20_xor(ckey, cnonce, 1, cct)              // ⇒ 原字节
+
 // AES-128-CBC（**内置 PKCS7**：加密自动补、解密自动去）
 var key = strings.to_bytes("0123456789abcdef")   // 16 字节
 var iv  = strings.to_bytes("abcdef0123456789")   // 16 字节
@@ -73,11 +88,12 @@ var tag    = crypto.gcm_tag_bytes(k32, nonce, aad, ct_bytes)           // 只算
 
 - **加解密一律走 `Array[int]`（字节）** ✓；字符串只是糖（Leno 的 string 是字节串，二进制经它往返易失真 ✗）。
   ⇒ 文本 ⇄ 字节用 `strings.to_bytes` / `strings.from_bytes` ✓。
-- **子模块互不依赖**（`crypto_md5` / `crypto_sha256` / `crypto_sha512` / `crypto_hmac_sha256` / `crypto_aes`），
-  组合只发生在门面 `Crypto.leno` ⇒ 换实现不影响别人 ✓。
-- 五个子模块都是 `examples/crypto/*.leno` 的**机械搬运**（截断各自 `main()`、一律 `export`，
-  算法代码逐字保留 ✓）⇒ 库里不含"新写但没验证"的实现 ✓；`crypto_aes` 末尾追加了 bytes 版
-  接口与 CBC/PKCS7 ✓。
+- 子模块：`crypto_md5` / `crypto_sha1` / `crypto_sha256` / `crypto_sha512` / `crypto_hmac_sha256` /
+  `crypto_chacha20` / `crypto_pbkdf2` / `crypto_aes` 都是 `examples/crypto/*.leno` 的**机械搬运**
+  （截断各自 `main()`、一律 `export`，算法代码逐字保留 ✓）⇒ 库里不含"新写但没验证"的实现 ✓；
+  `crypto_aes` 末尾追加了 bytes 版接口与 CBC/PKCS7 ✓。
+  唯一例外的组合层：`crypto_pbkdf2` **不照抄示例里那份 SHA-256**，而是复用
+  `crypto_hmac_sha256.sha256_bytes` / `crypto_sha1.sha1_bytes`（少一份重复实现 = 少一处分叉的 bug 面）。
 - **例外（2026-10-14）**：AES-256 与 GCM **不是**搬运来的（`examples/crypto/` 里没有对应实现），
   是本模块内新写的 —— 因此它们**必须有权威向量兜底**（FIPS-197 单块 + NIST SP 800-38D 用例，
   用 node:crypto 复算一致），不接受"自洽往返"当验收 ✓。
@@ -91,10 +107,17 @@ var tag    = crypto.gcm_tag_bytes(k32, nonce, aad, ct_bytes)           // 只算
 ## 验证
 
 `test/test_crypto_vectors.leno`：断言值全部由 **node:crypto 生成**（权威），作为绝对期望值 ✓
+`test/test_crypto_extra.leno`（2026-12-01）：SHA-1 / PBKDF2 / ChaCha20 三组，期望值来自
+Python `hashlib` 与 **RFC 8439** 官方向量 ✓
 
 | 项 | 向量 |
 | --- | --- |
 | `md5("abc")` | `900150983cd24fb0d6963f7d28e17f72`（另有 RFC 1321 全套 + 跨块 + 中文 UTF-8 + `md5_bytes` 长度用例）|
+| `sha1("abc")` | `a9993e36…9cd0d89d`（另有空串 / 56 字符 / 前狐狸句 / 1000 个 `a` 跨块）|
+| `pbkdf2_sha1("password","salt",4096,20)` | `4b007901…65a429c1`（RFC 6070 三条 + 25 字节长口令条）|
+| `pbkdf2_sha256("password","salt",4096,32)` | `c5e478d5…aa98134a`（另有 40 字节长口令条 + 非 hLen 整倍数长度）|
+| `chacha20_block` | RFC 8439 §2.3.2：nonce `000000090000004a00000000`、counter 1 ⇒ `10f1e7e4…a2503c4e` |
+| `chacha20_xor` | RFC 8439 §2.4.2：114 字节明文 ⇒ `6e2e359a…5e42874d`，且解回原文 |
 | `sha256("abc")` | `ba7816bf…20015ad` |
 | `sha512("abc")` | `ddaf35a1…fa54ca49f` |
 | `hmac_sha256("key","msg")` | `2d93cbc1…bb1b8c628` |
@@ -113,13 +136,15 @@ build\leno.exe leno_module\LenoCrypto\test\test_crypto_vectors.leno
 
 ## 现状 / 待做（2026-12-01 按代码核对）
 
-- ✅ 已收录：MD5、SHA-256、SHA-512、HMAC-SHA256、AES-128（ECB/CBC/PKCS7）、
-  **AES-256（ECB 单块 + GCM）**；base64 与文本⇄字节归核心标准库 `strings`
-- ⏳ 待收录（`examples/crypto/` 里已有实现，可直接搬）：SHA-1、PBKDF2、ChaCha20、RC4、
-  RC5、TEA/XTEA/XXTEA、Speck、Vigenere、RSA
+- ✅ 已收录：MD5、SHA-1、SHA-256、SHA-512、HMAC-SHA256、PBKDF2（HMAC-SHA1 / HMAC-SHA256）、
+  ChaCha20、AES-128（ECB/CBC/PKCS7）、**AES-256（ECB 单块 + GCM）**；
+  base64 与文本⇄字节归核心标准库 `strings`
+  - 2026-12-01 新收录：`sha1` / `sha1_bytes`、`pbkdf2_sha1(_bytes)` / `pbkdf2_sha256(_bytes)`、
+    `chacha20_block` / `chacha20_xor`（RFC 8439）。SHA-1 与 ChaCha20 从 `examples/crypto/` 搬运，
+    PBKDF2 改为复用库内 `hmac` / `sha1` 子模块（不再各带一份 SHA-256）
+- ⏳ 待收录（`examples/crypto/` 里已有实现，可直接搬）：RC4、RC5、TEA/XTEA/XXTEA、Speck、Vigenere、RSA
   （MD5 于 2026-10-08 收录，触发点是**酷狗 API 的签名就是 md5** —— 见音乐下载器的酷狗源）
-  - 核对方式：`LenoCrypto/lib/*.leno` 的 `export func` 里没有上述任何一项；示例在
-    `examples/crypto/{sha1,pbkdf2,chacha20,rc4,rc5,tea,xtea,xxtea,speck,vigenere,rsa}.leno`
+- ⏳ 性能：`sha512_bytes` 里两个循环目前较慢（每轮都有 `OP_CAST_INT` 的开销，结果正确）⇒
 - ⏳ 性能：`sha512_bytes` 里两个循环目前较慢（每轮都有 `OP_CAST_INT` 的开销，结果正确）⇒
   见 `docs/待办_易用性痛点（TraeSign 移植实录）.md` 的 J1 —— **已评估、结论是暂缓**：
   该热路径 JIT 零收益（39.88s vs 关 JIT 38.38s），修法是 `OP_CAST_INT` 的整数来源通道，
