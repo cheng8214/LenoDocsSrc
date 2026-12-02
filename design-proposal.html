@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Leno · 设计提案</title>
+<style>
+/* ============================================================
+   Leno 官网设计提案 · 2026-12-03
+   主题：一个人用自研 VM 写出了 8 个真能跑的软件
+   主张：用"作品证据"说话，而不是用口号和装饰
+   ============================================================ */
+:root{
+  --paper:#f5f7f2;      /* 冷调纸白：避开 AI 默认的暖奶油底 */
+  --ink:#1c2b23;        /* 深松绿墨：不是 #111 假黑 */
+  --mute:#66756b;       /* 灰绿：次级文字 */
+  --line:#dce3d9;       /* 细线：结构分隔 */
+  --tool:#5b8f6a;       /* 工具栏绿：承接已认可的方向，降饱和 */
+  --tool-dark:#467354;
+  --code:#eaf1e4;       /* 代码底：浅绿 */
+  --signal:#a8431c;     /* 铁锈红：只给"下载/执行"动作，避开陶土色 */
+  --sans:"Microsoft YaHei","PingFang SC","Hiragino Sans GB",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --mono:Consolas,"Courier New",monospace;
+}
+:root[data-theme="dark"]{
+  --paper:#171d19; --ink:#e6ede4; --mute:#9aa99e; --line:#2f3a32;
+  --tool:#5b8f6a; --tool-dark:#4a7857; --code:#222c24; --signal:#e08a5f;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);
+     font-size:14px;line-height:1.75}
+a{color:var(--ink);text-decoration:none}
+a:hover{text-decoration:underline}
+:focus-visible{outline:2px solid var(--signal);outline-offset:2px;border-radius:2px}
+code,pre,.num{font-family:var(--mono)}
+
+/* ---------- 顶栏 ---------- */
+.topbar{display:flex;align-items:center;gap:18px;padding:12px 24px;
+  background:var(--paper);border-bottom:1px solid var(--line)}
+.logo{font-size:19px;font-weight:700;letter-spacing:-.5px;color:var(--ink)}
+.logo:hover{text-decoration:none}
+.search{flex:1;max-width:560px}
+.search input{width:100%;padding:7px 12px;border:1px solid var(--line);border-radius:6px;
+  background:var(--paper);color:var(--ink);font:inherit;font-size:13px;outline:none}
+.search input:focus{border-color:var(--tool);box-shadow:0 0 0 2px var(--code)}
+.tools{display:flex;gap:5px;margin-left:auto}
+.tools button{border:1px solid var(--line);background:var(--paper);color:var(--mute);
+  border-radius:5px;padding:4px 9px;font:12px var(--mono);cursor:pointer}
+.tools button:hover{color:var(--tool-dark);border-color:var(--tool)}
+
+/* ---------- 绿色工具栏（对应参考图的课程条） ---------- */
+.toolbar{display:flex;flex-wrap:wrap;background:var(--tool);padding:0 24px}
+.toolbar a{color:#fff;font-size:12.5px;padding:9px 15px;white-space:nowrap}
+.toolbar a:hover,.toolbar a.on{background:var(--tool-dark);text-decoration:none}
+
+/* ---------- 三栏骨架 ---------- */
+.frame{display:grid;grid-template-columns:196px minmax(0,1fr) 178px;gap:26px;
+  max-width:1280px;margin:0 auto;padding:24px 20px 60px;align-items:start}
+.chapters{position:sticky;top:16px;font-size:13px}
+.chapters h2{font-size:13px;font-weight:700;margin:0 0 10px;padding:7px 10px;
+  background:var(--tool);color:#fff;border-radius:5px}
+.chapters ul{list-style:none;margin:0 0 18px;padding:0}
+.chapters li a{display:block;padding:4px 10px;color:var(--mute);border-radius:4px}
+.chapters li a:hover{background:var(--code);color:var(--ink);text-decoration:none}
+.chapters li a.on{background:var(--tool);color:#fff;font-weight:600}
+.page{min-width:0}
+.index{position:sticky;top:16px;font-size:12.5px}
+.index h2{font-size:13px;font-weight:700;margin:0 0 8px;padding:7px 10px;
+  background:var(--code);border-radius:5px}
+.index ul{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.index li+li{border-top:1px solid var(--line)}
+.index a{display:flex;justify-content:space-between;padding:6px 10px}
+.index a:hover{background:var(--code);text-decoration:none}
+.index .num{color:var(--mute);font-size:11px}
+
+/* ---------- hero：一句话主张 + 代码 + 事实陈述 ---------- */
+.hero h1{font-size:30px;line-height:1.3;margin:0 0 12px;letter-spacing:-.4px;font-weight:700}
+.hero .lead{font-size:15px;line-height:1.8;max-width:64ch;margin:0 0 16px}
+.hero .detail{color:var(--mute);max-width:68ch;margin:0 0 20px}
+.codebox{border:1px solid var(--line);border-radius:7px;overflow:hidden;max-width:660px;margin-bottom:14px}
+.codebar{display:flex;justify-content:space-between;padding:7px 13px;background:var(--code);
+  font-size:12px;color:var(--mute);border-bottom:1px solid var(--line)}
+.codebar .run{font-family:var(--mono);color:var(--tool-dark)}
+.codebox pre{margin:0;padding:14px 16px;background:var(--code);overflow:auto;
+  font-size:12.5px;line-height:1.6;color:var(--ink)}
+.codebox pre code{background:none}
+.out{border-top:1px solid var(--line);padding:8px 16px;background:var(--paper);
+  font-size:12px;color:var(--mute)}
+.out b{color:var(--tool-dark);font-weight:600;margin-right:10px}
+.facts{font-size:13px;color:var(--mute);max-width:68ch;margin:0 0 22px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.btn{display:inline-block;padding:9px 16px;border:1px solid var(--line);border-radius:6px;
+  font-size:13.5px;color:var(--ink)}
+.btn:hover{text-decoration:none;border-color:var(--tool)}
+.btn.primary{background:var(--signal);border-color:var(--signal);color:#fff}
+.btn.primary:hover{filter:brightness(1.08)}
+
+/* ---------- 作品证据墙：整页唯一用力处 ---------- */
+.works{margin-top:44px;padding-top:22px;border-top:2px solid var(--ink)}
+.works h2{font-size:19px;margin:0 0 4px}
+.works .note{color:var(--mute);font-size:13px;margin:0 0 14px;max-width:68ch}
+.works ol{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.work{display:grid;grid-template-columns:150px 1fr 86px;gap:12px;align-items:baseline;
+  padding:10px 8px;border-bottom:1px solid var(--line)}
+.work:hover{background:var(--code)}
+.work .wn{font-weight:700;font-size:14px}
+.work .wd{color:var(--mute);font-size:13px}
+.work .wc{font-family:var(--mono);font-size:12px;color:var(--tool-dark);text-align:right}
+
+/* ---------- 文档区 ---------- */
+.docs{margin-top:44px;padding-top:22px;border-top:1px solid var(--line)}
+.docs h2{font-size:19px;margin:0 0 12px}
+.docgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.docgrid a{padding:10px 12px;border:1px solid var(--line);border-radius:6px;font-size:13px}
+.docgrid a:hover{border-color:var(--tool);background:var(--code);text-decoration:none}
+.docgrid small{display:block;color:var(--mute);font-size:11.5px;margin-top:2px}
+
+footer{max-width:1280px;margin:0 auto;padding:18px 20px 40px;border-top:1px solid var(--line);
+  color:var(--mute);font-size:12px}
+.badge{display:inline-block;background:var(--code);color:var(--tool-dark);
+  border-radius:4px;padding:1px 7px;font-size:11px;margin-left:8px}
+
+@media(max-width:1040px){.frame{grid-template-columns:180px minmax(0,1fr);gap:20px}.index{display:none}}
+@media(max-width:760px){
+  .topbar{flex-wrap:wrap;padding:10px 14px}.search{order:3;flex-basis:100%;max-width:none}
+  .frame{display:block;padding:18px 14px}.chapters{display:none}
+  .hero h1{font-size:25px}.work{grid-template-columns:1fr auto;gap:2px 10px}
+  .work .wd{grid-column:1/-1;grid-row:2}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head><body id="top">
+<header class="topbar">
+  <a class="logo" href="https://s4.v100.vip:19416/">Leno</a>
+  <div class="search"><input type="search" placeholder="搜索文档：语言特性 / 报错症状 / 模块 API"></div>
+  <div class="tools"><button title="切换主题">◐</button><button title="放大字号">A+</button></div>
+</header>
+<nav class="toolbar" aria-label="站点导航">
+  <a href="https://s4.v100.vip:19416/">首页</a>
+  <a class="on" href="https://s4.v100.vip:19416/Leno零基础入门.html">入门教程</a>
+  <a href="https://s4.v100.vip:19416/index.html#apps">作品</a>
+  <a href="https://s4.v100.vip:19416/index.html#docs">文档</a>
+  <a href="https://s4.v100.vip:19416/案例/_总览.html">案例</a>
+  <a href="https://s4.v100.vip:19416/download.html">下载</a>
+  <a href="https://s4.v100.vip:19416/source.html">源码</a>
+</nav>
+
+<div class="frame">
+  <nav class="chapters" aria-label="章节目录">
+    <h2>Leno 教程</h2>
+    <ul>
+      <li><a class="on" href="#">零基础入门</a></li>
+      <li><a href="#">安装与第一个项目</a></li>
+      <li><a href="#">常见任务 cookbook</a></li>
+      <li><a href="#">示例程序导览</a></li>
+      <li><a href="#">入门教程</a></li>
+      <li><a href="#">常见问题</a></li>
+      <li><a href="#">惯用写法速查</a></li>
+      <li><a href="#">语言陷阱速查</a></li>
+    </ul>
+    <h2>进阶</h2>
+    <ul>
+      <li><a href="#">模块 API 参考</a></li>
+      <li><a href="#">使用指南</a></li>
+      <li><a href="#">语言设计与实现</a></li>
+    </ul>
+  </nav>
+
+  <main class="page">
+    <section class="hero">
+      <h1>用 Leno 写真正能用的软件</h1>
+      <p class="lead">一门跑在自研 VM 上的工程脚本语言。静态类型检查与可空收窄，模块系统加 20 个标准模块，线程与 async / await，还能用 FFI 直达原生内存。</p>
+      <p class="detail">适合桌面小工具、内部服务、命令行程序。不适合需要庞大第三方生态的项目——模块刻意收窄，只保留工具开发真用得上的部分。</p>
+
+      <div class="codebox">
+        <div class="codebar"><span>hello.leno</span><span class="run">leno hello.leno</span></div>
+<pre><code>struct Song {
+    string name = ""
+    int dur = 0
+}
+
+main() {
+    Song s = new Song(name = "晴天", dur = 269)
+    print($"{s.name} · {s.dur}s")
+}</code></pre>
+        <div class="out"><b>输出</b>晴天 · 269s</div>
+      </div>
+
+      <p class="facts">147 篇文档，8 个真实项目。最大的一个 27,475 行，是个带逐字歌词的桌面音乐播放器。</p>
+      <div class="actions">
+        <a class="btn primary" href="https://s4.v100.vip:19416/download.html">下载 Leno</a>
+        <a class="btn" href="https://s4.v100.vip:19416/Leno零基础入门.html">读入门教程</a>
+      </div>
+    </section>
+
+    <section class="works" id="apps">
+      <h2>用 Leno 写的软件</h2>
+      <p class="note">八个真实项目，不是示例片段。行数来自对仓库的实际扫描。</p>
+      <ol>
+        <li class="work"><span class="wn">Aria</span><span class="wd">桌面音乐播放器，逐字歌词与多音源搜索</span><span class="wc">27,475 行</span></li>
+        <li class="work"><span class="wn">LenoGame</span><span class="wd">九个图形小游戏，键盘、碰撞、精灵图全在语言层</span><span class="wc">21,217 行</span></li>
+        <li class="work"><span class="wn">LenoMusic</span><span class="wd">音乐搜索与下载，图形与命令行共用一套引擎</span><span class="wc">16,420 行</span></li>
+        <li class="work"><span class="wn">LenoWorkBuddy</span><span class="wd">自动签到与成长中心，可静默跑在计划任务里</span><span class="wc">5,338 行</span></li>
+        <li class="work"><span class="wn">LenoCleaner</span><span class="wd">C 盘清理，扫描规则独立成表</span><span class="wc">4,529 行</span></li>
+        <li class="work"><span class="wn">LenoTrae</span><span class="wd">托盘常驻的定时签到，失败重试</span><span class="wc">3,460 行</span></li>
+        <li class="work"><span class="wn">LenoDumate</span><span class="wd">解 cookies 的协议自动化，编译成单 exe</span><span class="wc">2,011 行</span></li>
+        <li class="work"><span class="wn">AriaDeployd</span><span class="wd">内网部署守护进程，curl 就能传 exe</span><span class="wc">839 行</span></li>
+      </ol>
+    </section>
+
+    <section class="docs">
+      <h2>从这里开始</h2>
+      <div class="docgrid">
+        <a href="#">零基础学 Leno<small>从没写过代码？从这里开始</small></a>
+        <a href="#">装好并跑起来<small>拿 exe，写第一个项目</small></a>
+        <a href="#">抄一段就用<small>读写文件、JSON、线程的现成配方</small></a>
+        <a href="#">学 Leno 全貌<small>语法、类型系统与模块</small></a>
+        <a href="#">看真实项目<small>8 个案例的代码量与写法</small></a>
+      </div>
+    </section>
+  </main>
+
+  <aside class="index" aria-label="分类导航">
+    <h2>按分类导航</h2>
+    <ul>
+      <li><a href="#">入门 · 先读这些 <span class="num">14</span></a></li>
+      <li><a href="#">模块 API 参考 <span class="num">21</span></a></li>
+      <li><a href="#">使用指南 <span class="num">18</span></a></li>
+      <li><a href="#">语言设计与实现 <span class="num">12</span></a></li>
+      <li><a href="#">GUI · 平台 <span class="num">15</span></a></li>
+      <li><a href="#">案例 · 真实项目 <span class="num">9</span></a></li>
+      <li><a href="#">开发台账 <span class="num">7</span></a></li>
+      <li><a href="#">扩展模块 <span class="num">27</span></a></li>
+      <li><a href="#">性能 · 排查 · 历史 <span class="num">32</span></a></li>
+    </ul>
+  </aside>
+</div>
+<footer>设计提案 · 冷纸白底、松绿墨、铁锈红动作色 · 中文无衬线，等宽只用于代码与数字</footer>
+</body></html>

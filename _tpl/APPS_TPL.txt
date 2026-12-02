@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="用 Leno 写的真实软件：桌面应用、图形游戏、系统工具、自动化脚本与服务端守护进程。">
+<title>作品 · {site}</title>
+<script src="{base}assets/theme-init.js"></script>
+<link rel="stylesheet" href="{base}assets/style.css">
+<script charset="utf-8" src="{base}assets/app.js" defer></script>
+</head><body id="top" data-doc="apps.html">
+<header class="topbar">
+  <a class="brand" href="{base}index.html">{site}</a>
+  <div class="searchbox wide">
+    <input id="q" type="search" placeholder="搜索文档：语言特性 / 报错症状 / 模块 API…" autocomplete="off" spellcheck="false">
+    <div id="results" class="results"></div>
+  </div>
+  {tools}
+</header>
+{tutorialbar}
+<div class="wrap">
+  <div class="pagehead">
+    <h1>用 Leno 写的软件</h1>
+    <p>八个真实项目，不是示例片段。行数来自对仓库的实际扫描；点项目名看截图、模块用法和值得借鉴的写法。</p>
+  </div>
+
+  <ol class="works">{works}</ol>
+</div>
+<footer>作品中心 · 每个项目都有独立的案例页与下载地址 · <a href="{base}案例/_总览.html">案例总览</a></footer>
+<a class="totop" href="#top" title="返回顶部">↑</a>
+<div id="toast" class="toast"></div>
+</body></html>

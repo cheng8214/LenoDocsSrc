@@ -36,6 +36,9 @@ var T_SRC = ""
 var T_ARIA = ""
 var T_APPDL = ""
 var T_CASE = ""
+var T_DOCS = ""
+var T_APPS = ""
+var T_UPDATES = ""
 var T_CSS = ""
 var T_JS = ""
 var T_THEME = ""
@@ -190,9 +193,9 @@ func dl_notes():string {
 //   base 用调用方传入（子目录页要 "../"）；当前分类用 cur 标记高亮。
 func tutorialbar(string base, string cur):string {
     Array[string] out = ["<nav class=\"tutorialbar\" aria-label=\"站点导航\">"]
-    Array[string] names = ["首页", "入门教程", "作品", "文档", "案例", "下载", "源码"]
-    Array[string] hrefs = ["index.html", "Leno零基础入门.html", "index.html#apps", "index.html#docs",
-                           "案例/_总览.html", "download.html", "source.html"]
+    Array[string] names = ["首页", "入门教程", "作品", "文档", "案例", "下载", "源码", "更新"]
+    Array[string] hrefs = ["index.html", "Leno零基础入门.html", "apps.html", "docs.html",
+                           "案例/_总览.html", "download.html", "source.html", "updates.html"]
     var i = 0
     while i < names.len() {
         var cls = ""
@@ -855,6 +858,9 @@ main() {
     T_ARIA = read_tpl("APP_ARIA_TPL.txt")
     T_APPDL = read_tpl("APP_DL_TPL.txt")
     T_CASE = read_tpl("APP_CASE_TPL.txt")
+    T_DOCS = read_tpl("DOCS_TPL.txt")
+    T_APPS = read_tpl("APPS_TPL.txt")
+    T_UPDATES = read_tpl("UPDATES_TPL.txt")
     T_CSS = read_tpl("CSS.txt")
     T_JS = read_tpl("APP_JS.txt")
     T_THEME = read_tpl("THEME_JS.txt")
@@ -1038,53 +1044,77 @@ main() {
                            tutorialbar("", "文档"), catnav_html(cats)]
     files.write(dirs.join(OUT, "INDEX_raw.html"), fill(T_PAGE, ikeys, ivals))
 
-    // 首页
-    Array[string] cards0 = []
-    for data.PATHS to p {
-        cards0.add("<a class=\"path-card\" href=\"" + p[2] + "\"><span class=\"pc-tag\">" + p[3]
-                   + "</span><strong>" + p[0] + "</strong><span class=\"pc-desc\">" + p[1] + "</span></a>")
-    }
-    var paths_html = "<section class=\"paths\"><h2>从这里开始</h2><div class=\"path-grid\">"
-                     + strings.join(cards0, "") + "</div></section>"
-
+    // 文档中心数据：分类目录 + 左侧跳转。首页只留入口，目录搬到 docs.html。
     Array[string] sections = []
+    Array[string] rail = []
+    var cat_i = 1
     for cats to c4 {
         if c4.items.len() == 0 { continue }
-        Array[string] cards = []
+        Array[string] links = []
         for c4.items to it4 {
-            var badge = ""
-            if strings.has(it4.file, "archive/") {
-                badge = "<span class=\"badge arch\">归档</span>"
-            } else {
-                badge = status_badge(it4.status)
-            }
-            var desc4 = strings.replace(strings.replace(it4.desc, "`", ""), "*", "")
-            cards.add("<a class=\"card\" href=\"" + strings.replace(it4.file, ".md", ".html")
-                      + "\"><div class=\"f\">" + it4.name + badge + "</div><div class=\"d\">" + desc4 + "</div></a>")
+            links.add("<a href=\"" + strings.replace(it4.file, ".md", ".html") + "\">"
+                      + esc_html(it4.name) + "</a>")
         }
-        var n_items = c4.items.len()
-        if c4.fold {
-            sections.add("<details class=\"cat fold\"><summary><h2>" + c4.name
-                         + "<span class=\"n\">" + _str(n_items) + " 篇 · 点击展开</span></h2>"
-                         + "<p class=\"cat-desc\">" + c4.desc + "</p></summary><div class=\"grid\">"
-                         + strings.join(cards, "") + "</div></details>")
-        } else {
-            sections.add("<section class=\"cat\"><h2>" + c4.name
-                         + "<span class=\"n\">" + _str(n_items) + " 篇</span></h2>"
-                         + "<p class=\"cat-desc\">" + c4.desc + "</p><div class=\"grid\">"
-                         + strings.join(cards, "") + "</div></section>")
-        }
+        string anchor = "c" + _str(cat_i)
+        string short = c4.name
+        int sp = short.find(" ")
+        if sp > 0 { short = short.slice(sp + 1, short.len() - 1) }
+        rail.add("<li><a href=\"#" + anchor + "\">" + esc_html(short)
+                 + "<span class=\"num\">" + _str(c4.items.len()) + "</span></a></li>")
+        sections.add("<section class=\"cat\" id=\"" + anchor + "\"><h2>" + esc_html(short)
+                     + "</h2><p class=\"desc\">" + esc_html(c4.desc) + "</p><div class=\"list\">"
+                     + strings.join(links, "") + "</div></section>")
+        cat_i += 1
     }
 
-    var mb = strings.format("%.1f MB 原文", _float(total_bytes) / 1048576.0)
-    Array[string] hkeys = ["site", "n", "tools", "total", "recent", "paths", "sections",
-                           "downloads", "apps", "updates", "version", "date", "title", "tutorialbar"]
-    Array[string] hvals = [data.SITE_TITLE, _str(docs.len()), T_TOOLS, mb,
-                           "<div class=\"recent\" id=\"recent\"></div>", paths_html,
-                           strings.join(sections, "\n"),
-                           dl_cards(), app_cards(), recent_updates(10),
-                           dl.VERSION, dl.DATE, esc_html(dl.TITLE), tutorialbar("", "首页")]
+    // 首页：主张 + 代码 + 三个入口（目录/作品/更新各有独立页面）
+    Array[string] hkeys = ["site", "n", "tools", "tutorialbar"]
+    Array[string] hvals = [data.SITE_TITLE, _str(docs.len()), T_TOOLS, tutorialbar("", "首页")]
     files.write(dirs.join(OUT, "index.html"), fill(T_HOME, hkeys, hvals))
+
+    // 文档中心 docs.html
+    if T_DOCS != "" {
+        Array[string] kkeys = ["site", "base", "n", "tools", "tutorialbar", "rail", "sections"]
+        Array[string] kvals = [data.SITE_TITLE, "", _str(docs.len()), T_TOOLS,
+                               tutorialbar("", "文档"), strings.join(rail, ""), strings.join(sections, "\n")]
+        files.write(dirs.join(OUT, "docs.html"), fill(T_DOCS, kkeys, kvals))
+    }
+
+    // 作品页 apps.html：八个真实项目的证据墙
+    if T_APPS != "" {
+        Array[string] works = []
+        for data.APPS to a {
+            string page = ""
+            if a.page != "" { page = a.page }
+            else if a.zip != "" { page = a.name.to_lower() + ".html" }
+            else if a.docs != "" { page = a.docs }
+            string label = a.name
+            if page != "" { label = "<a href=\"" + page + "\">" + esc_html(a.name) + "</a>" }
+            else { label = esc_html(a.name) }
+            // 右列是代码行数（来自案例数据 CASES），不是安装包大小
+            string lines = ""
+            var ci2 = case_find("案例/" + a.name + ".md")
+            if ci2 >= 0 {
+                lines = _str(data.CASES[ci2].lines) + " 行"
+            } else if a.zip != "" {
+                lines = dl_size_text(a.zip)
+            }
+            works.add("<li class=\"work\"><span class=\"wn\">" + label + "</span>"
+                      + "<span class=\"wd\">" + esc_html(a.desc) + "</span>"
+                      + "<span class=\"wc\">" + lines + "</span></li>")
+        }
+        Array[string] akeys = ["site", "base", "tools", "tutorialbar", "works"]
+        Array[string] avals = [data.SITE_TITLE, "", T_TOOLS, tutorialbar("", "作品"), strings.join(works, "")]
+        files.write(dirs.join(OUT, "apps.html"), fill(T_APPS, akeys, avals))
+    }
+
+    // 更新页 updates.html
+    if T_UPDATES != "" {
+        Array[string] ukeys = ["site", "base", "tools", "tutorialbar", "updates", "version", "date"]
+        Array[string] uvals = [data.SITE_TITLE, "", T_TOOLS, tutorialbar("", "更新"),
+                               recent_updates(40), dl.VERSION, dl.DATE]
+        files.write(dirs.join(OUT, "updates.html"), fill(T_UPDATES, ukeys, uvals))
+    }
 
     // 下载页（站内自托管：文件在 `<仓>/dl/`，由 lenodocs.leno 以 `/dl/` 提供）
     if T_DL != "" {

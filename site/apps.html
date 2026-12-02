@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="用 Leno 写的真实软件：桌面应用、图形游戏、系统工具、自动化脚本与服务端守护进程。">
+<title>作品 · Leno</title>
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<script charset="utf-8" src="assets/app.js" defer></script>
+</head><body id="top" data-doc="apps.html">
+<header class="topbar">
+  <a class="brand" href="index.html">Leno</a>
+  <div class="searchbox wide">
+    <input id="q" type="search" placeholder="搜索文档：语言特性 / 报错症状 / 模块 API…" autocomplete="off" spellcheck="false">
+    <div id="results" class="results"></div>
+  </div>
+  <span class="tools">
+  <button id="btn-theme" title="切换深浅主题">◐</button>
+  <button id="btn-wide" title="切换阅读宽度">⇔</button>
+  <button id="btn-fs-down" title="缩小字号">A−</button>
+  <button id="btn-fs-up" title="放大字号">A+</button>
+</span>
+</header>
+<nav class="tutorialbar" aria-label="站点导航"><a href="index.html">首页</a><a href="Leno零基础入门.html">入门教程</a><a href="apps.html" class="on">作品</a><a href="docs.html">文档</a><a href="案例/_总览.html">案例</a><a href="download.html">下载</a><a href="source.html">源码</a><a href="updates.html">更新</a></nav>
+<div class="wrap">
+  <div class="pagehead">
+    <h1>用 Leno 写的软件</h1>
+    <p>八个真实项目，不是示例片段。行数来自对仓库的实际扫描；点项目名看截图、模块用法和值得借鉴的写法。</p>
+  </div>
+
+  <ol class="works"><li class="work"><span class="wn"><a href="lenomusic.html">LenoMusic</a></span><span class="wd">音乐搜索 / 试听 / 下载：酷我、网易云多源解析，ID3/FLAC 标签读写，FFT 频谱。</span><span class="wc">16420 行</span></li><li class="work"><span class="wn"><a href="案例/LenoGame.html">LenoGame</a></span><span class="wd">9 个用 LenoSDL3 写的图形小游戏（超级玛丽、飞机大战等），键盘/碰撞/精灵图全在语言层。</span><span class="wc">21217 行</span></li><li class="work"><span class="wn"><a href="aria.html">Aria</a></span><span class="wd">完整的桌面音乐客户端：歌词逐字扫光、频谱、播放列表浮层、桌面歌词小窗。Apache-2.0 开源。</span><span class="wc">27475 行</span></li><li class="work"><span class="wn"><a href="lenocleaner.html">LenoCleaner</a></span><span class="wd">C 盘清理与空间分析：扫描大文件/缓存目录，分类展示可清理项，支持安全删除与回收站。</span><span class="wc">4529 行</span></li><li class="work"><span class="wn"><a href="lenotrae.html">LenoTrae</a></span><span class="wd">Trae 自动签到：内置浏览器/接口两种签到路径，失败重试与登录态维护。</span><span class="wc">3460 行</span></li><li class="work"><span class="wn"><a href="lenoworkbuddy.html">LenoWorkBuddy</a></span><span class="wd">WorkBuddy 自动签到与任务巡检，托盘常驻。</span><span class="wc">5338 行</span></li><li class="work"><span class="wn"><a href="lenodumate.html">LenoDumate</a></span><span class="wd">搭子签到：多账号管理、签到日历与数据看板（dashboard 就是它的界面）。</span><span class="wc">2011 行</span></li><li class="work"><span class="wn"><a href="ariadeployd.html">AriaDeployd</a></span><span class="wd">部署守护进程：进程托管、健康检查、崩溃拉起 —— 用 Leno 写的服务端程序。</span><span class="wc">839 行</span></li></ol>
+</div>
+<footer>作品中心 · 每个项目都有独立的案例页与下载地址 · <a href="案例/_总览.html">案例总览</a></footer>
+<a class="totop" href="#top" title="返回顶部">↑</a>
+<div id="toast" class="toast"></div>
+</body></html>

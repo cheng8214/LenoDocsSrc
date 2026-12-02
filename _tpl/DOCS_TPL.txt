@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Leno 文档中心：{n} 篇文档按主题分类，涵盖入门教程、模块 API、使用指南、语言设计与实现、GUI、案例与排查记录。">
+<title>文档中心 · {site}</title>
+<script src="{base}assets/theme-init.js"></script>
+<link rel="stylesheet" href="{base}assets/style.css">
+<script charset="utf-8" src="{base}assets/doc-titles.js" defer></script>
+<script charset="utf-8" src="{base}assets/app.js" defer></script>
+</head><body id="top" data-doc="docs.html">
+<header class="topbar">
+  <a class="brand" href="{base}index.html">{site}</a>
+  <div class="searchbox wide">
+    <input id="q" type="search" placeholder="搜索 {n} 篇文档：语言特性 / 报错症状 / 模块 API…" autocomplete="off" spellcheck="false">
+    <div id="results" class="results"></div>
+  </div>
+  {tools}
+</header>
+{tutorialbar}
+<div class="wrap">
+  <div class="pagehead">
+    <h1>文档中心</h1>
+    <p>{n} 篇文档按主题分类。先看入门，再按任务查模块；具体函数签名在模块 API 参考里。</p>
+  </div>
+
+  <div class="cols">
+    <nav class="rail" aria-label="分类跳转">
+      <h2>按分类导航</h2>
+      <ul>{rail}</ul>
+    </nav>
+    <main>{sections}</main>
+  </div>
+</div>
+<footer>文档中心 · 全部 {n} 篇按主题分类 · 顶部搜索框可全文检索（按 <kbd>/</kbd> 聚焦）</footer>
+<a class="totop" href="#top" title="返回顶部">↑</a>
+<div id="toast" class="toast"></div>
+</body></html>

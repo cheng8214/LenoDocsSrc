@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark"><title>文档 · Leno</title>
+<link rel="stylesheet" href="style.css">
+</head><body>
+<header class="topbar">
+  <a class="logo" href="index.html">Leno</a>
+  <div class="search"><input type="search" placeholder="搜索文档：语言特性 / 报错症状 / 模块 API"></div>
+  <div class="tools"><button title="切换主题">◐</button><button title="放大字号">A+</button></div>
+</header>
+<nav class="toolbar" aria-label="站点导航">
+  <a href="index.html">首页</a><a href="../Leno零基础入门.html">入门教程</a>
+  <a href="apps.html">作品</a><a class="on" href="docs.html">文档</a>
+  <a href="../案例/_总览.html">案例</a><a href="../download.html">下载</a><a href="../source.html">源码</a>
+</nav>
+
+<div class="wrap">
+  <div class="pagehead">
+    <h1>文档中心</h1>
+    <p>147 篇文档按九类整理。先看入门，再按任务查模块；具体函数签名在模块 API 参考里。</p>
+  </div>
+
+  <div class="cols">
+    <nav class="rail" aria-label="分类跳转">
+      <h2>按分类导航</h2>
+      <ul>
+        <li><a href="#c1">入门 <span class="num">14</span></a></li>
+        <li><a href="#c2">模块 API <span class="num">21</span></a></li>
+        <li><a href="#c3">使用指南 <span class="num">10</span></a></li>
+        <li><a href="#c4">语言设计 <span class="num">12</span></a></li>
+        <li><a href="#c5">GUI 与平台 <span class="num">15</span></a></li>
+        <li><a href="#c6">真实案例 <span class="num">9</span></a></li>
+        <li><a href="#c7">开发台账 <span class="num">7</span></a></li>
+        <li><a href="#c8">扩展模块 <span class="num">27</span></a></li>
+        <li><a href="#c9">性能与排查 <span class="num">32</span></a></li>
+      </ul>
+    </nav>
+
+    <main>
+      <section class="cat" id="c1">
+        <h2>入门 · 先读这些</h2><p class="desc">第一次接触 Leno：从教程到惯用写法，按顺序读</p>
+        <div class="list">
+          <a href="../Leno零基础入门.html">Leno 零基础入门</a><a href="../安装与第一个项目.html">安装与第一个项目</a>
+          <a href="../常见任务cookbook.html">常见任务 cookbook</a><a href="../示例程序导览.html">示例程序导览</a>
+          <a href="../Leno入门教程.html">Leno 入门教程</a><a href="../FAQ.html">常见问题</a>
+          <a href="../idioms.html">惯用写法速查</a><a href="../语言陷阱速查.html">语言陷阱速查</a>
+          <a href="../Leno_规范草稿.html">Leno 规范草稿</a><a href="../区间口径约定.html">区间口径约定</a>
+          <a href="../Leno语法对照_Python_JS_Go.html">Leno 对照 Python / JS / Go</a>
+        </div>
+      </section>
+      <section class="cat" id="c2">
+        <h2>模块 API 参考</h2><p class="desc">标准模块的函数清单，写代码时最常翻的</p>
+        <div class="list">
+          <a href="../module_arrays.html">arrays</a><a href="../module_asyncs.html">asyncs</a><a href="../module_bytes.html">bytes</a>
+          <a href="../module_cstructs.html">cstructs</a><a href="../module_dicts.html">dicts</a><a href="../module_dirs.html">dirs</a>
+          <a href="../module_ffi_api.html">ffi</a><a href="../module_files.html">files</a><a href="../module_io.html">io</a>
+          <a href="../module_jsons.html">jsons</a><a href="../module_maths.html">maths</a><a href="../module_rands.html">rands</a>
+          <a href="../module_reflect.html">reflect</a><a href="../module_regexs.html">regexs</a><a href="../module_sockets.html">sockets</a>
+          <a href="../module_strings.html">strings</a><a href="../module_sys.html">sys</a><a href="../module_threads_api.html">threads</a>
+          <a href="../module_times.html">times</a><a href="../module_types.html">types</a><a href="../module_web.html">web</a>
+        </div>
+      </section>
+      <section class="cat" id="c3">
+        <h2>使用指南</h2><p class="desc">按任务查：import / 打包 / 并发 / FFI / 加密 / GUI 布局</p>
+        <div class="list">
+          <a href="../FFI使用指南.html">FFI 使用指南</a><a href="../frozen使用指南.html">frozen 使用指南</a>
+          <a href="../import使用指南.html">import 使用指南</a><a href="../threads使用指南.html">threads 使用指南</a>
+          <a href="../包管理与安装使用指南.html">包管理与安装</a><a href="../单文件打包使用指南.html">单文件打包</a>
+          <a href="../并发选择指引.html">并发选择指引</a><a href="../布局配方.html">布局配方</a>
+          <a href="../加密算法示例指南.html">加密算法示例</a>
+        </div>
+      </section>
+      <section class="cat" id="c4">
+        <h2>语言设计与实现</h2><p class="desc">类型系统、语法提案、编译器与 VM 的实现细节</p>
+        <div class="list">
+          <a href="../F2_非可空与可空类型设计.html">非可空与可空类型设计</a><a href="../类型收窄与绑定语法改进.html">类型收窄与绑定语法</a>
+          <a href="../解构语法实现文档.html">解构语法实现</a><a href="../enum载荷_设计草案.html">enum 载荷</a>
+          <a href="../注解系统与optkeys设计草案.html">注解系统与 @optkeys</a><a href="../错误与空值契约.html">错误与空值契约</a>
+          <a href="../寄存式与栈式的差异清单.html">寄存式与栈式的差异</a><a href="../错误堆栈追踪改进方案.html">错误堆栈追踪改进</a>
+        </div>
+      </section>
+      <section class="cat" id="c5">
+        <h2>GUI 与平台</h2><p class="desc">LenoSDL3 控件与渲染、Android / Web / LenoNet</p>
+        <div class="list">
+          <a href="../LenoSDL3_控件实战教程.html">LenoSDL3 控件实战教程</a><a href="../LenoSDL3_窗口与控件参考.html">窗口与控件参考</a>
+          <a href="../LenoSDL3像素直写渲染优化.html">像素直写渲染优化</a><a href="../Android正经App路线.html">Android 路线</a>
+          <a href="../LenoWeb能力缺口与修复路线.html">LenoWeb 能力缺口</a>
+        </div>
+      </section>
+      <section class="cat" id="c6">
+        <h2>真实案例</h2><p class="desc">用 Leno 真写出来的项目</p>
+        <div class="list">
+          <a href="../案例/_总览.html">案例总览</a><a href="../案例/Aria.html">Aria 音乐播放器</a>
+          <a href="../案例/LenoGame.html">LenoGame 小游戏</a><a href="../案例/LenoMusic.html">LenoMusic</a>
+        </div>
+      </section>
+      <section class="cat" id="c7">
+        <h2>开发台账</h2><p class="desc">待办、待修、实测评估与改进清单</p>
+        <div class="list">
+          <a href="../待办与路线图.html">待办与路线图</a><a href="../待修_2026-11-17_实测发现.html">实测发现待修</a>
+          <a href="../待修_编译与语义问题.html">编译与语义待修</a><a href="../Leno语言改进建议.html">语言改进建议</a>
+        </div>
+      </section>
+      <section class="cat" id="c8">
+        <h2>扩展模块</h2><p class="desc">按需 import 的独立包：压缩 / 加密 / HTTP / SQLite / GUI</p>
+        <div class="list">
+          <a href="../扩展模块/_总览.html">扩展模块总览</a><a href="../扩展模块/LenoHTTP.html">LenoHTTP</a>
+          <a href="../扩展模块/LenoSqlite.html">LenoSqlite</a><a href="../扩展模块/LenoCrypto.html">LenoCrypto</a>
+          <a href="../扩展模块/LenoSDL3.html">LenoSDL3</a><a href="../扩展模块/LenoWeb.html">LenoWeb</a>
+        </div>
+      </section>
+      <section class="cat" id="c9">
+        <h2>性能与排查</h2><p class="desc">性能数据与已完结的排查记录；部分基于旧版 VM，引用前核对源码</p>
+        <div class="list">
+          <a href="../窥孔优化复盘.html">窥孔优化复盘</a><a href="../编译器崩溃排查手册.html">编译器崩溃排查手册</a>
+          <a href="../性能优化记录.html">性能优化记录</a><a href="../性能测试总结_Leno_vs_Python.html">性能测试总结</a>
+          <a href="../async_await入门指南.html">async / await 入门</a>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+<footer>文档中心 · 全部 147 篇按主题分类 · 顶部搜索框可全文检索</footer>
+</body></html>
