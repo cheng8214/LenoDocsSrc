@@ -24,7 +24,7 @@
     <div id="results" class="results"></div>
   </div>
   {tools}
-  <span class="crumb">{n} 篇 · {total}</span>
+  <span class="crumb">{n} 篇 · {total} · <span class="pv-badge">今日 <span data-pv="today">—</span> · 累计 <span data-pv="total">—</span> 次访问</span></span>
 </header>
 <main class="home">
 
@@ -49,7 +49,7 @@
       <p class="ph-meta">Windows x64 免安装 · 支持单文件打包成 exe · Linux 从源码构建</p>
     </div>
     <div class="intro-code">
-      <div class="ic-bar"><span>hello.leno</span><span class="ic-run">leno hello.leno</span></div>
+      <div class="ic-bar"><span>hello.leno</span><span class="ic-run">$ leno hello.leno</span></div>
       <pre><code class="language-leno">struct Song {{
     string name = ""
     int dur = 0
@@ -59,6 +59,7 @@ main() {{
     Song s = new Song(name = "晴天", dur = 269)
     print($"{{s.name}} · {{s.dur}}s")
 }}</code></pre>
+      <div class="ic-out"><span class="ic-prompt">›</span> 晴天 · 269s<span class="ic-cursor"></span></div>
     </div>
   </section>
 
@@ -68,6 +69,7 @@ main() {{
     <p class="sec-sub">当前 <strong>v{version}</strong>（{date}）· {title} —— 压缩包由<b>本站直接提供</b>；
       校验值、安装步骤与历史版本见 <a href="download.html">下载页</a>。
       解压后把 <code>leno.exe</code> 所在目录加进 PATH，用 <code>leno --check x.leno</code> 验证安装。</p>
+    <div class="quickstart"><span class="qs-prompt">$</span> curl -L <a href="/dl/">下载压缩包</a> · 解压 → PATH → <code>leno --check hello.leno</code></div>
     <div class="dl-grid">{downloads}</div>
   </section>
 

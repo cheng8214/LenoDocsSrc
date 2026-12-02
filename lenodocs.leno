@@ -38,6 +38,9 @@ var g_dl = ""
 // 下载计数（一行一次：`epoch\t文件名`，追加写；/api/stats 按文件名汇总）。
 //   放 exe/site 目录旁边：打包后 = exe 目录，源码运行 = 仓库根。
 var g_counts = ""
+// 网站访问量（一行一次：`epoch\t路径`）。静态资源不记：只在前端对 html 页面上报一次 /api/hit，
+//   避免 css/js/图片把数字灌水；放 downloads.log 同一层，均不进仓库。
+var g_pv = ""
 
 // 解析站点根：返回 "" 表示没找到（main 会打印期望路径并退出）
 func resolve_root(): string {
@@ -94,7 +97,25 @@ func h_dlc(Dict req): Dict {
     return http.redirect("/dl/" + name)
 }
 
-// 下载次数汇总（页面用 data-dl 取）
+// 访问量上报：前端每个 html 页面加载后调一次 /api/hit（只记页面，不记静态资源）。
+//   路径只取一段并限长，防止把查询串/超长 URL 写进日志。
+func h_hit(Dict req): Dict {
+    if g_pv == "" { return http.json({ok: false}) }
+    string path = _str(req.get("path", "/"))
+    if path.len() > 160 { path = path.slice(0, 159) }
+    try {
+        var fp = files.open(g_pv, "ab")
+        if fp != null {
+            fp.write(_str(times.now()) + "\t" + path + "\n")
+            fp.close()
+        }
+    } catch e {
+        print("[pv] 写访问量失败：" + _str(e) + "\n")
+    }
+    return http.json({ok: true})
+}
+
+// 下载次数 + 访问量汇总（页面用 data-dl / data-pv 取）
 func h_stats(Dict req): Dict {
     Dict counts = {}
     if files.exists(g_counts) {
@@ -114,7 +135,31 @@ func h_stats(Dict req): Dict {
             print("[stats] 读计数失败：" + _str(e) + "\n")
         }
     }
-    return http.json({counts: counts})
+    int pv = 0
+    int today = 0
+    if files.exists(g_pv) {
+        try {
+            int nowSec = times.now()
+            int dayStart = nowSec - (nowSec % 86400)          // 当天 00:00 的 epoch 秒
+            var raw = files.read(g_pv)
+            for strings.lines(_str(raw)) to ln {
+                string s = _str(ln).trim()
+                if s == "" { continue }
+                pv += 1
+                int tab = s.find("\t")
+                if tab > 0 {
+                    try {
+                        if _int(s.slice(0, tab - 1)) >= dayStart { today += 1 }
+                    } catch e {
+                        print("[stats] 访问量行解析失败：" + _str(e) + "\n")
+                    }
+                }
+            }
+        } catch e {
+            print("[stats] 读访问量失败：" + _str(e) + "\n")
+        }
+    }
+    return http.json({counts: counts, pv: pv, today: today})
 }
 
 // 统一响应头：安全三件套 + 分级缓存
@@ -157,6 +202,7 @@ func buildApp(): Dict {
     http.get(app, "/robots.txt", h_robots)
     // 下载计次（302 到 /dl/...）与次数汇总
     http.get(app, "/dlc/:name", h_dlc)
+    http.get(app, "/api/hit", h_hit)
     http.get(app, "/api/stats", h_stats)
     // ⚠ `/dl` 必须注册在 `/` **之前**：静态表按顺序前缀匹配、命中即返回，
     //   "/" 先注册会把 /dl/... 也吃掉（然后在 site/ 里找不到 ⇒ 404）✗
@@ -181,6 +227,7 @@ main() {
     if not dirs.is_dir(g_dl) { g_dl = "" }
     // 计数文件放站点目录的上一级（= exe 所在目录 / 仓库根），和 dl/ 同级
     g_counts = dirs.join(dirs.join(root, ".."), "downloads.log")
+    g_pv = dirs.join(dirs.join(root, ".."), "pageviews.log")
 
     var args = _args()
     int port = DEFAULT_PORT

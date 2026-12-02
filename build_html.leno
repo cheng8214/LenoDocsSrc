@@ -141,10 +141,11 @@ func dl_size_text(string name):string {
 func dl_cards():string {
     Array[string] out = []
     for dl.FILES to f {
-        out.add("<a class=\"dl-card\" href=\"/dl/" + f.name + "\">"
+        out.add("<a class=\"dl-card\" href=\"/dlc/" + f.name + "\">"
                 + "<div class=\"dl-os\">" + esc_html(f.os) + "<span class=\"dl-note\">"
                 + dl_size_text(f.name) + "</span></div>"
-                + "<div class=\"dl-desc\">" + esc_html(f.kind) + " · 本站直接下载</div></a>")
+                + "<div class=\"dl-desc\">" + esc_html(f.kind) + " · 本站直接下载 · "
+                + "<span class=\"dl-count\" data-dl=\"" + f.name + "\">—</span></div></a>")
     }
     out.add("<a class=\"dl-card\" href=\"download.html\">"
             + "<div class=\"dl-os\">下载页<span class=\"dl-note\">校验 / 安装</span></div>"
@@ -172,9 +173,10 @@ func dl_files_table():string {
                  + "<td><code>" + f.name + "</code><span class=\"dl-kind\">" + esc_html(f.kind) + "</span>"
                  + sha + "</td>"
                  + "<td class=\"dl-size\">" + dl_size_text(f.name) + "</td>"
-                 + "<td><a class=\"btn primary\" href=\"/dl/" + f.name + "\">下载</a></td></tr>")
+                 + "<td><a class=\"btn primary\" href=\"/dlc/" + f.name + "\">下载</a>"
+                 + "<span class=\"dl-count\" data-dl=\"" + f.name + "\">—</span></td></tr>")
     }
-    return "<table class=\"dl-table\"><thead><tr><th>平台</th><th>文件</th><th>大小</th><th></th></tr></thead>"
+    return "<table class=\"dl-table\"><thead><tr><th>平台</th><th>文件</th><th>大小</th><th>下载</th></tr></thead>"
            + "<tbody>" + strings.join(rows, "") + "</tbody></table>"
 }
 
@@ -195,6 +197,10 @@ func app_cards():string {
         }
         var links = ""
         if dlHref != "" { links = links + "<a class=\"app-link\" href=\"" + dlHref + "\">下载</a>" }
+        // 站内包才显示本站下载量（外链 Releases 的次数本站统计不到）
+        if a.zip != "" {
+            links = links + "<span class=\"dl-count\" data-dl=\"" + a.zip + "\">—</span>"
+        }
         if a.page != "" { links = links + "<a class=\"app-link\" href=\"" + a.page + "\">详情</a>" }
         if a.repo != "" { links = links + "<a class=\"app-link\" href=\"" + a.repo + "\">仓库</a>" }
         if a.docs != "" { links = links + "<a class=\"app-link\" href=\"" + a.docs + "\">案例</a>" }

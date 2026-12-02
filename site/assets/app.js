@@ -183,16 +183,33 @@
     }else recentBox.style.display='none';
   }
 
-  /* ---- 下载次数：页面里写 <span data-dl="文件名">，数字来自 /api/stats ----
+  /* ---- 下载次数 + 网站访问量 ----
      ⚠ 必须放在「搜索」段之前：搜索段开头有 `if(!q)return`（详情页/下载页没有搜索框），
        放后面的话这些页面会**整段跳过**，计数永远显示 "—" */
   (function(){
-    var els=document.querySelectorAll('[data-dl]'); if(!els.length)return;
+    var els=document.querySelectorAll('[data-dl]');
+    var pvEls=document.querySelectorAll('[data-pv]');
+    // 访问量上报：只给 html 页面记一次，用 sessionStorage 去重（同一标签刷新不重复计），
+    //   放在 /api/stats 之前，保证本次访问被统计后立即显示。
+    try{
+      if(!sessionStorage.getItem('lenodocs_hit')){
+        sessionStorage.setItem('lenodocs_hit','1');
+        fetch('/api/hit',{cache:'no-store'}).catch(function(){});
+      }
+    }catch(e){}
+    if(!els.length && !pvEls.length)return;
     fetch('/api/stats',{cache:'no-store'}).then(function(r){return r.json()}).then(function(d){
-      if(!d||!d.counts)return;
-      for(var i=0;i<els.length;i++){
-        var n=d.counts[els[i].getAttribute('data-dl')]||0;
-        els[i].textContent=n+' 次下载';
+      if(!d)return;
+      if(d.counts){
+        for(var i=0;i<els.length;i++){
+          var n=d.counts[els[i].getAttribute('data-dl')]||0;
+          els[i].textContent=n+' 次下载';
+        }
+      }
+      for(var j=0;j<pvEls.length;j++){
+        var kind=pvEls[j].getAttribute('data-pv');
+        var n2=kind==='today'?d.today:d.pv;
+        pvEls[j].textContent=(typeof n2==='number'?n2.toLocaleString('zh-CN'):'—');
       }
     }).catch(function(){});
   })();

@@ -17,7 +17,7 @@
     <div id="results" class="results"></div>
   </div>
   {tools}
-  <span class="crumb">{crumb}</span>
+  <span class="crumb">{crumb} · <span class="pv-badge">累计 <span data-pv="total">—</span> 次访问</span></span>
 </header>
 {banner}
 <div class="layout">
