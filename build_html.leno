@@ -1097,9 +1097,11 @@ main() {
                 // Linux 版（可选）：第 2 张下载卡
                 var lcard = ""
                 if a.lin_zip != "" {
+                    var ltag = "Linux x64"
+                    if a.lin_ver != "" { ltag = ltag + " · v" + a.lin_ver }
                     lcard = "<div class=\"repo-card\" style=\"max-width:620px;margin-top:14px\">"
                           + "<div class=\"repo-head\"><strong>" + esc_html(title) + "</strong>"
-                          + "<span class=\"repo-tag\">Linux x64 · " + dl_size_text(a.lin_zip) + "</span></div>"
+                          + "<span class=\"repo-tag\">" + ltag + " · " + dl_size_text(a.lin_zip) + "</span></div>"
                           + "<code class=\"repo-url\">" + a.lin_zip + "（tar.gz，解压得到可执行文件）</code>"
                           + "<div class=\"repo-links\">"
                           + "<a class=\"btn primary\" href=\"/dlc/" + a.lin_zip + "\">下载 Linux 版</a>"
