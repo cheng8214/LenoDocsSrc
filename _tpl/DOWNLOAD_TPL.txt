@@ -22,6 +22,7 @@
   {tools}
   <span class="crumb">v{version} · {date}</span>
 </header>
+{tutorialbar}
 <main class="home">
   <section class="portal-sec">
     <h1>下载 Leno</h1>

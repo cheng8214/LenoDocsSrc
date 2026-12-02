@@ -26,6 +26,7 @@
   {tools}
   <span class="crumb">{n} 篇 · {total} · <span class="pv-badge">今日 <span data-pv="today">—</span> · 累计 <span data-pv="total">—</span> 次访问</span></span>
 </header>
+{tutorialbar}
 <main class="home">
 
   <!-- ==================== 门面 ==================== -->

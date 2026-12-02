@@ -427,6 +427,30 @@ code,kbd,.tools button,.crumb,.dl-size,.dl-sha,.dl-note,.u-date,
   --shadow-2:0 10px 34px rgba(0,0,0,.46);
 }
 
+/* ===================================================================
+   2026-12-03 教程站布局：顶部横向导航条 + 右侧分类导航
+   参考 runoob 的"顶部课程条 / 左侧章节 / 右侧分类"结构，配色保持 Leno 单色蓝。
+   =================================================================== */
+.tutorialbar{display:flex;flex-wrap:wrap;gap:0;background:var(--brand-a);
+  padding:0 20px;overflow-x:auto;box-shadow:0 2px 8px rgba(16,24,40,.12)}
+.tutorialbar a{color:#fff;font-family:var(--mono);font-size:12.5px;font-weight:600;
+  padding:9px 15px;white-space:nowrap;text-decoration:none;opacity:.88}
+.tutorialbar a:hover{background:rgba(255,255,255,.14);opacity:1;text-decoration:none}
+.tutorialbar a.on{background:rgba(0,0,0,.18);opacity:1;box-shadow:inset 0 -2px 0 #fff}
+@media(max-width:700px){.tutorialbar{padding:0 8px}.tutorialbar a{padding:8px 10px;font-size:11.5px}}
+
+/* 右侧分类导航（教程站常见"按分类导航"卡） */
+.catnav{margin-bottom:20px}
+.catnav .side-title{margin-bottom:8px}
+.cn-list{display:flex;flex-direction:column;background:var(--panel);
+  border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.cn-list a{display:flex;justify-content:space-between;align-items:center;gap:8px;
+  padding:6px 11px;font-size:12.5px;color:var(--ink);border-top:1px solid var(--line)}
+.cn-list a:first-child{border-top:0}
+.cn-list a:hover{background:var(--accent-soft);color:var(--brand-a);text-decoration:none}
+.cn-list a span{font-family:var(--mono);font-size:11px;color:var(--muted);
+  background:var(--code-bg);border-radius:9px;padding:0 7px}
+
 /* 顶部阅读进度条 */
 .readbar{position:fixed;top:0;left:0;height:3px;width:0;z-index:100;
   background:var(--brand-a);transition:width .1s linear}

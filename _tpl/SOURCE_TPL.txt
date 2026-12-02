@@ -21,6 +21,7 @@
   </nav>
   {tools}
 </header>
+{tutorialbar}
 <main class="home">
   <section class="portal-sec">
     <h1>源码</h1>

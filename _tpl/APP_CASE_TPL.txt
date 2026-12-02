@@ -20,6 +20,7 @@
   {tools}
   <span class="crumb"><a href="{base}index.html">首页</a><span class="sep">/</span><a href="{base}案例/_总览.html">真实案例</a><span class="sep">/</span><span class="here">{name}</span></span>
 </header>
+{tutorialbar}
 <main class="home case-home">
   <nav class="nav" id="nav" aria-label="全站文档目录"><div class="side-title">全站目录</div>{nav}</nav>
 

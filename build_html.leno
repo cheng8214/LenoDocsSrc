@@ -186,6 +186,39 @@ func dl_notes():string {
     return strings.join(items, "")
 }
 
+// 教程站顶部导航条（参考 runoob 那种横向分类条）：首页 / 入门教程 / 作品 / 文档 / 源码 / 下载。
+//   base 用调用方传入（子目录页要 "../"）；当前分类用 cur 标记高亮。
+func tutorialbar(string base, string cur):string {
+    Array[string] out = ["<nav class=\"tutorialbar\" aria-label=\"站点导航\">"]
+    Array[string] names = ["首页", "入门教程", "作品", "文档", "案例", "下载", "源码"]
+    Array[string] hrefs = ["index.html", "Leno零基础入门.html", "index.html#apps", "index.html#docs",
+                           "案例/_总览.html", "download.html", "source.html"]
+    var i = 0
+    while i < names.len() {
+        var cls = ""
+        if cur == names[i] { cls = " class=\"on\"" }
+        out.add("<a href=\"" + base + hrefs[i] + "\"" + cls + ">" + names[i] + "</a>")
+        i += 1
+    }
+    out.add("</nav>")
+    return strings.join(out, "")
+}
+
+// 右侧「按分类导航」：把 9 个分类压缩成短标签，点击回到首页对应锚点。
+//   与左侧"全站目录"分工：左=某分类的篇目，右=跨分类跳转。
+func catnav_html(Array[Cat2] cats):string {
+    Array[string] out = ["<div class=\"catnav\"><div class=\"side-title\">按分类导航</div><div class=\"cn-list\">"]
+    for cats to c {
+        if c.items.len() == 0 { continue }
+        string s = c.name
+        int sp = s.find(" ")
+        if sp > 0 { s = s.slice(sp + 1, s.len() - 1) }
+        out.add("<a href=\"index.html#docs\">" + esc_html(s) + "<span>" + _str(c.items.len()) + "</span></a>")
+    }
+    out.add("</div></div>")
+    return strings.join(out, "")
+}
+
 // 作品卡：有公开仓库才给「仓库」；有发行版才给「下载」；「案例」始终给（站内文档页）
 func app_cards():string {
     Array[string] out = []
@@ -956,10 +989,11 @@ main() {
         prehead = prehead + posthead_html(title, cat, rel, text, base)
 
         Array[string] keys = ["title", "site", "base", "crumb", "tools", "nav", "doc",
-                              "banner", "toc", "prehead", "body", "prev", "next"]
+                              "banner", "toc", "prehead", "body", "prev", "next", "tutorialbar", "catnav"]
         Array[string] vals = [title, data.SITE_TITLE, base, breadcrumb(cat, title, base), T_TOOLS,
                               global_nav(cats, rel, base), strings.replace(rel, ".md", ".html"),
-                              banner, toc, prehead, body, prev_link, next_link]
+                              banner, toc, prehead, body, prev_link, next_link,
+                              tutorialbar(base, "文档"), catnav_html(cats)]
         var out_path = dirs.join(OUT, strings.replace(rel, ".md", ".html"))
         dirs.mkdir_p(dirs.dirname(out_path))
 
@@ -969,13 +1003,14 @@ main() {
             CaseInfo c = data.CASES[ci]
             Array[string] ckeys = ["site", "base", "tools", "nav", "doc", "name", "tag",
                                    "tagline", "lead", "files", "lines", "hero_tags", "links",
-                                   "shot_html", "highlights", "takeaways", "body", "related", "file"]
+                                   "shot_html", "highlights", "takeaways", "body", "related", "file",
+                                   "tutorialbar"]
             Array[string] cvals = [data.SITE_TITLE, base, T_TOOLS, global_nav(cats, rel, base),
                                    strings.replace(rel, ".md", ".html"), c.name, c.tag,
                                    c.tagline, c.lead, _str(c.files), _str(c.lines),
                                    case_hero_tags(c), case_links(c, base), case_shot(c, base),
                                    case_highlights(c), case_takeaways(c), body,
-                                   case_related(rel, base), rel]
+                                   case_related(rel, base), rel, tutorialbar(base, "案例")]
             files.write(out_path, fill(T_CASE, ckeys, cvals))
         } else {
             files.write(out_path, fill(T_PAGE, keys, vals))
@@ -1001,12 +1036,13 @@ main() {
         idx_toc = toc_html()
     }
     Array[string] ikeys = ["title", "site", "base", "crumb", "tools", "nav", "doc",
-                           "banner", "toc", "prehead", "body", "prev", "next"]
+                           "banner", "toc", "prehead", "body", "prev", "next", "tutorialbar", "catnav"]
     Array[string] ivals = ["INDEX 原文 · 文档索引", data.SITE_TITLE, "",
                            "<a href=\"index.html\">首页</a><span class=\"sep\">/</span><span class=\"here\">索引原文</span>",
                            T_TOOLS, global_nav(cats, "__INDEX__", ""), "INDEX_raw.html", "",
                            idx_toc, "", idx_body,
-                           "<a href=\"index.html\">← 返回门户</a>", "<span></span>"]
+                           "<a href=\"index.html\">← 返回门户</a>", "<span></span>",
+                           tutorialbar("", "文档"), catnav_html(cats)]
     files.write(dirs.join(OUT, "INDEX_raw.html"), fill(T_PAGE, ikeys, ivals))
 
     // 首页
@@ -1049,19 +1085,19 @@ main() {
 
     var mb = strings.format("%.1f MB 原文", _float(total_bytes) / 1048576.0)
     Array[string] hkeys = ["site", "n", "tools", "total", "recent", "paths", "sections",
-                           "downloads", "apps", "updates", "version", "date", "title"]
+                           "downloads", "apps", "updates", "version", "date", "title", "tutorialbar"]
     Array[string] hvals = [data.SITE_TITLE, _str(docs.len()), T_TOOLS, mb,
                            "<div class=\"recent\" id=\"recent\"></div>", paths_html,
                            strings.join(sections, "\n"),
                            dl_cards(), app_cards(), recent_updates(10),
-                           dl.VERSION, dl.DATE, esc_html(dl.TITLE)]
+                           dl.VERSION, dl.DATE, esc_html(dl.TITLE), tutorialbar("", "首页")]
     files.write(dirs.join(OUT, "index.html"), fill(T_HOME, hkeys, hvals))
 
     // 下载页（站内自托管：文件在 `<仓>/dl/`，由 lenodocs.leno 以 `/dl/` 提供）
     if T_DL != "" {
-        Array[string] dkeys = ["site", "version", "date", "title", "tools", "files", "notes"]
+        Array[string] dkeys = ["site", "version", "date", "title", "tools", "files", "notes", "tutorialbar"]
         Array[string] dvals = [data.SITE_TITLE, dl.VERSION, dl.DATE, esc_html(dl.TITLE), T_TOOLS,
-                               dl_files_table(), dl_notes()]
+                               dl_files_table(), dl_notes(), tutorialbar("", "下载")]
         files.write(dirs.join(OUT, "download.html"), fill(T_DL, dkeys, dvals))
     } else {
         print("⚠ 缺少模板：DOWNLOAD_TPL.txt（没有生成下载页）\n")
@@ -1069,8 +1105,8 @@ main() {
 
     // 源码页（显示 GitHub / gitee 两个地址，不直接跳第三方）
     if T_SRC != "" {
-        Array[string] skeys = ["site", "tools"]
-        Array[string] svals = [data.SITE_TITLE, T_TOOLS]
+        Array[string] skeys = ["site", "tools", "tutorialbar"]
+        Array[string] svals = [data.SITE_TITLE, T_TOOLS, tutorialbar("", "源码")]
         files.write(dirs.join(OUT, "source.html"), fill(T_SRC, skeys, svals))
     } else {
         print("⚠ 缺少模板：SOURCE_TPL.txt（没有生成源码页）\n")
@@ -1078,9 +1114,9 @@ main() {
 
     // Aria 详情/下载页（站内下载包 + 下载次数）
     if T_ARIA != "" {
-        Array[string] akeys = ["site", "tools", "aria_version", "aria_zip", "aria_size", "aria_sha"]
+        Array[string] akeys = ["site", "tools", "aria_version", "aria_zip", "aria_size", "aria_sha", "tutorialbar"]
         Array[string] avals = [data.SITE_TITLE, T_TOOLS, data.ARIA_VERSION, data.ARIA_ZIP,
-                               dl_size_text(data.ARIA_ZIP), data.ARIA_SHA]
+                               dl_size_text(data.ARIA_ZIP), data.ARIA_SHA, tutorialbar("", "作品")]
         files.write(dirs.join(OUT, "aria.html"), fill(T_ARIA, akeys, avals))
     } else {
         print("⚠ 缺少模板：APP_ARIA_TPL.txt（没有生成 Aria 页）\n")
@@ -1116,10 +1152,11 @@ main() {
                           + "<span class=\"dl-sha\">SHA256 " + a.lin_sha + "</span></div>"
                 }
                 Array[string] dk = ["site", "tools", "app_name", "app_tag", "app_desc", "app_title",
-                                    "app_ver", "app_zip", "app_size", "app_sha", "app_links", "app_linux"]
+                                    "app_ver", "app_zip", "app_size", "app_sha", "app_links", "app_linux",
+                                    "tutorialbar"]
                 Array[string] dv = [data.SITE_TITLE, T_TOOLS, esc_html(a.name), esc_html(a.tag),
                                     esc_html(a.desc), esc_html(title), a.ver, a.zip,
-                                    dl_size_text(a.zip), a.sha, lk, lcard]
+                                    dl_size_text(a.zip), a.sha, lk, lcard, tutorialbar("", "作品")]
                 files.write(dirs.join(OUT, a.name.to_lower() + ".html"), fill(T_APPDL, dk, dv))
             }
         }

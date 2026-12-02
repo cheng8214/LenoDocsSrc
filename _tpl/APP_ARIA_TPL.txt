@@ -20,6 +20,7 @@
   {tools}
   <span class="crumb">Aria v{aria_version}</span>
 </header>
+{tutorialbar}
 <main class="home">
   <section class="portal-sec">
     <div class="ph-tags"><span>桌面 · Windows</span><span>单文件分发</span><span>客户端 + 服务端都是 Leno</span></div>
