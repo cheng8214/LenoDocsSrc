@@ -87,10 +87,7 @@ var an = crypto.hex_to_bytes("070000004041424344454647")
 var sealed = crypto.chacha20_poly1305_seal(ak, an, strings.to_bytes("aad"), strings.to_bytes("hello"))
 var opened = crypto.chacha20_poly1305_open(ak, an, strings.to_bytes("aad"), sealed)
 
-// RSA（裸 RSA；模幂走原生 maths.pow_mod，支持任意位长）
-var kp = crypto.rsa_generate(512)                                   // 返回 {n,e,d,p,q}
-var rct2 = crypto.rsa_encrypt(123456789, kp)
-var rpt2 = crypto.rsa_decrypt(rct2, kp)
+// RSA 已移出模块：完整实现（素数生成 / 模幂 / 签名验签）见 examples/crypto/rsa.leno
 
 // 安全随机（OS CSPRNG：Windows BCryptGenRandom / POSIX /dev/urandom；取不到就抛错）
 var rk = crypto.random_bytes(32)                                    // 32 字节密钥
@@ -193,7 +190,7 @@ Python `hashlib` 与 **RFC 8439** 官方向量 ✓
 | Vigenère | `LEMON` + `ATTACKATDAWN` ⇒ `LXFOPVEFRNHR`；大小写/非字母保留、且不消耗密钥位 |
 | Poly1305 | RFC 8439 §2.5.2 ⇒ `a8061dc1305136c6c22b8baf0c0127a9`；空消息 ⇒ 标签等于 `s`（key 后 16 字节）|
 | ChaCha20-Poly1305 | RFC 8439 §2.8.2：114 字节明文 + AAD ⇒ 密文 `d31a8d34…6ec64b6116`、标签 `1ae10b59…d0600691`；改密文或改 AAD 都**抛错** |
-| RSA | 教科书密钥 n=3233/e=17/d=2753：m=65 ⇒ 2790；另测 256 位实时生成密钥的加解密与签名验签自洽 |
+| RSA | **已移出模块**：实现与向量见 `examples/crypto/rsa.leno`（教科书密钥 n=3233 等） |
 | `random_bytes` | 长度正确、两次调用不同、非全零；`random_hex(n).len() == 2n` |
 | HMAC-SHA1 | RFC 2202 用例 1（key `0b`×20、"Hi There" ⇒ `b6173186…46be00`）|
 | HMAC-SHA512 | RFC 4231 用例 1 ⇒ `87aa7cde…3a126854` |
@@ -217,10 +214,13 @@ build\leno.exe leno_module\LenoCrypto\test\test_crypto_vectors.leno
 
 ## 现状 / 待做（2026-12-01 按代码核对）
 
-- ✅ 已收录：MD5、SHA-1、SHA-256、SHA-512、HMAC-SHA1/256/512、PBKDF2（HMAC-SHA1 / HMAC-SHA256）、
+- ✅ 已收录（**算法全部在原生库 crypto_native.dll**，纯 Leno 参考实现见 examples/crypto/）：
+  MD5、SHA-1、SHA-256、SHA-512、HMAC-SHA1/256/512、PBKDF2（HMAC-SHA1 / HMAC-SHA256）、
   **HKDF-SHA256**、**CSPRNG（`random_bytes`）**、ChaCha20、Poly1305、**ChaCha20-Poly1305 AEAD**、
-  TEA / XTEA / XXTEA、RC4、RC5、Speck64/128、Vigenère、RSA（裸 RSA，任意位长）、
+  TEA / XTEA / XXTEA、RC4、RC5、Speck64/128、Vigenère、
   AES-128（ECB/CBC/PKCS7）、**AES-256（ECB 单块 + GCM）**；base64 与文本⇄字节归核心标准库 `strings`
+  - **RSA 不在模块里**（2026-12-02 移出）：它的价值在 OAEP/PKCS#1 + PEM 互通，不在性能；
+    完整实现留在 `examples/crypto/rsa.leno`
   - 2026-12-01 新收录：`sha1`、`pbkdf2_*`、`chacha20_*`、`tea_*` / `xtea_*` / `xxtea_*`、
     `rc4` / `rc5_*`、`speck_*`、`vigenere_*`、`poly1305(_verify)`、
     `chacha20_poly1305_seal/open`、`rsa_*`（密钥生成 / 加解密 / 签名验签）。
