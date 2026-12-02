@@ -26,7 +26,8 @@
 
   <ol class="works">{works}</ol>
 </div>
-<footer>作品中心 · 每个项目都有独立的案例页与下载地址 · <a href="{base}案例/_总览.html">案例总览</a></footer>
+<footer>作品中心 · 每个项目都有独立的案例页与下载地址 · <a href="{base}案例/_总览.html">案例总览</a><br>
+  本站累计 <span data-pv="total">—</span> 次访问</footer>
 <a class="totop" href="#top" title="返回顶部">↑</a>
 <div id="toast" class="toast"></div>
 </body></html>

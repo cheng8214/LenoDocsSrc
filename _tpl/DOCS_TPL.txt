@@ -33,7 +33,8 @@
     <main>{sections}</main>
   </div>
 </div>
-<footer>文档中心 · 全部 {n} 篇按主题分类 · 顶部搜索框可全文检索（按 <kbd>/</kbd> 聚焦）</footer>
+<footer>文档中心 · 全部 {n} 篇按主题分类 · 顶部搜索框可全文检索（按 <kbd>/</kbd> 聚焦）<br>
+  本站累计 <span data-pv="total">—</span> 次访问</footer>
 <a class="totop" href="#top" title="返回顶部">↑</a>
 <div id="toast" class="toast"></div>
 </body></html>

@@ -324,20 +324,34 @@ func case_hero_tags(CaseInfo c):string {
     return strings.join(out, "")
 }
 
+// 按案例名找对应的站内下载包（data.APPS 的 zip），返回 -1 表示没有站内包。
+func app_find_zip(string name):int {
+    var i = 0
+    while i < data.APPS.len() {
+        if data.APPS[i].name == name { return i }
+        i += 1
+    }
+    return -1
+}
+
 func case_links(CaseInfo c, string base):string {
     Array[string] out = []
-    if c.page != "" {
-        out.add("<a class=\"btn primary\" href=\"" + base + c.page + "\"><span class=\"k\"></span>详情 / 下载</a>")
-    }
-    if c.dl != "" {
-        var cls = "btn"
-        if c.page == "" { cls = "btn primary" }
-        out.add("<a class=\"" + cls + "\" href=\"" + c.dl + "\"><span class=\"k\"></span>下载 / Releases</a>")
+    int ai = app_find_zip(c.name)
+    bool has_zip = ai >= 0 and data.APPS[ai].zip != ""
+    // 优先站内下载：链到作品下载页，并显示本站下载次数（/dlc/ 计次）
+    if has_zip {
+        // 直接走本站 /dlc/：记一次下载再 302 到安装包，不跳第三方
+        out.add("<a class=\"btn primary\" href=\"/dlc/" + data.APPS[ai].zip
+                + "\"><span class=\"k\"></span>下载</a>")
+        out.add("<span class=\"dl-count\" data-dl=\"" + data.APPS[ai].zip + "\">—</span>")
+    } else if c.dl != "" {
+        // 没有站内包（如 LenoGame）才走外部 Releases —— 这部分本站统计不到，如实说明
+        out.add("<a class=\"btn primary\" href=\"" + c.dl + "\"><span class=\"k\"></span>下载 / Releases</a>")
     }
     if c.repo != "" {
         out.add("<a class=\"btn\" href=\"" + c.repo + "\"><span class=\"k\"></span>源码仓库</a>")
     }
-    out.add("<a class=\"btn\" href=\"" + base + "index.html#docs\"><span class=\"k\"></span>学 Leno</a>")
+    out.add("<a class=\"btn\" href=\"" + base + "docs.html\"><span class=\"k\"></span>看文档</a>")
     return strings.join(out, "")
 }
 
@@ -1099,8 +1113,13 @@ main() {
             } else if a.zip != "" {
                 lines = dl_size_text(a.zip)
             }
+            // 站内包显示下载次数（/dlc/ 计次），无站内包如实留空
+            string dlcount = ""
+            if a.zip != "" {
+                dlcount = "<span class=\"dl-count\" data-dl=\"" + a.zip + "\">—</span>"
+            }
             works.add("<li class=\"work\"><span class=\"wn\">" + label + "</span>"
-                      + "<span class=\"wd\">" + esc_html(a.desc) + "</span>"
+                      + "<span class=\"wd\">" + esc_html(a.desc) + dlcount + "</span>"
                       + "<span class=\"wc\">" + lines + "</span></li>")
         }
         Array[string] akeys = ["site", "base", "tools", "tutorialbar", "works"]
