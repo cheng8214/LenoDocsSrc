@@ -1094,11 +1094,24 @@ main() {
                 if a.repo != "" {
                     lk = lk + "<li>源码：<a href=\"" + a.repo + "\">" + esc_html(a.repo) + "</a></li>"
                 }
+                // Linux 版（可选）：第 2 张下载卡
+                var lcard = ""
+                if a.lin_zip != "" {
+                    lcard = "<div class=\"repo-card\" style=\"max-width:620px;margin-top:14px\">"
+                          + "<div class=\"repo-head\"><strong>" + esc_html(title) + "</strong>"
+                          + "<span class=\"repo-tag\">Linux x64 · " + dl_size_text(a.lin_zip) + "</span></div>"
+                          + "<code class=\"repo-url\">" + a.lin_zip + "（tar.gz，解压得到可执行文件）</code>"
+                          + "<div class=\"repo-links\">"
+                          + "<a class=\"btn primary\" href=\"/dlc/" + a.lin_zip + "\">下载 Linux 版</a>"
+                          + "<span class=\"dl-count\" data-dl=\"" + a.lin_zip + "\">—</span>"
+                          + "</div>"
+                          + "<span class=\"dl-sha\">SHA256 " + a.lin_sha + "</span></div>"
+                }
                 Array[string] dk = ["site", "tools", "app_name", "app_tag", "app_desc", "app_title",
-                                    "app_ver", "app_zip", "app_size", "app_sha", "app_links"]
+                                    "app_ver", "app_zip", "app_size", "app_sha", "app_links", "app_linux"]
                 Array[string] dv = [data.SITE_TITLE, T_TOOLS, esc_html(a.name), esc_html(a.tag),
                                     esc_html(a.desc), esc_html(title), a.ver, a.zip,
-                                    dl_size_text(a.zip), a.sha, lk]
+                                    dl_size_text(a.zip), a.sha, lk, lcard]
                 files.write(dirs.join(OUT, a.name.to_lower() + ".html"), fill(T_APPDL, dk, dv))
             }
         }

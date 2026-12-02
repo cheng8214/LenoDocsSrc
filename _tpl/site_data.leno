@@ -207,6 +207,8 @@ export struct ShowApp {
     string zip = ""
     string ver = ""       // 版本文字（"" ⇒ 页面不写版本）
     string sha = ""       // zip 的 sha256
+    string lin_zip = ""   // Linux 包（dl/ 下文件名；"" = 没有 Linux 版）
+    string lin_sha = ""
 }
 
 // Aria 的站内下载（文件在 dl/，由 lenodocs 的 /dlc/ 计次后跳转 /dl/）
@@ -220,7 +222,9 @@ export var APPS = [
                 repo = "https://gitee.com/cheng8214/LenoMusic",
                 docs = "案例/LenoMusic.html",
                 zip = "LenoMusic-v0.2.2-win64.zip", ver = "0.2.2",
-                sha = "74de8200d2498cc91c63a0ad9ae244053a3edbc6ee24f6c9bea97e0df8c96258"),
+                sha = "74de8200d2498cc91c63a0ad9ae244053a3edbc6ee24f6c9bea97e0df8c96258",
+                lin_zip = "LenoMusic-v0.2.2-linux-x64.tar.gz",
+                lin_sha = "6e8d5378bc0dd12dc40ec3d6c15773915e8a70b8993408adc2976267c46178ee"),
     new ShowApp(name = "LenoGame", tag = "桌面 · 游戏",
                 desc = "9 个用 LenoSDL3 写的图形小游戏（超级玛丽、飞机大战等），键盘/碰撞/精灵图全在语言层。",
                 repo = "https://gitee.com/cheng8214/LenoGame",

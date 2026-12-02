@@ -36,6 +36,7 @@
       </div>
       <span class="dl-sha">SHA256 {app_sha}</span>
     </div>
+    {app_linux}
   </section>
 
   <section class="portal-sec">
