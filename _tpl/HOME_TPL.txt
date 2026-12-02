@@ -24,7 +24,7 @@
     <div id="results" class="results"></div>
   </div>
   {tools}
-  <span class="crumb">{n} 篇 · {total} · <span class="pv-badge">今日 <span data-pv="today">—</span> · 累计 <span data-pv="total">—</span> 次访问</span></span>
+  <span class="crumb">{n} 篇 · {total}</span>
 </header>
 {tutorialbar}
 <main class="home">
@@ -50,7 +50,7 @@
       <p class="ph-meta">Windows x64 免安装 · 支持单文件打包成 exe · Linux 从源码构建</p>
     </div>
     <div class="intro-code">
-      <div class="ic-bar"><span>hello.leno</span><span class="ic-run">$ leno hello.leno</span></div>
+      <div class="ic-bar"><span>hello.leno</span><span class="ic-run">leno hello.leno</span></div>
       <pre><code class="language-leno">struct Song {{
     string name = ""
     int dur = 0
@@ -60,7 +60,7 @@ main() {{
     Song s = new Song(name = "晴天", dur = 269)
     print($"{{s.name}} · {{s.dur}}s")
 }}</code></pre>
-      <div class="ic-out"><span class="ic-prompt">›</span> 晴天 · 269s<span class="ic-cursor"></span></div>
+      <div class="ic-out"><span class="ic-prompt">输出</span> 晴天 · 269s</div>
     </div>
   </section>
 

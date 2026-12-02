@@ -293,16 +293,13 @@ func posthead_html(string title, string cat, string rel, string text, string bas
         if data.DESC_FALLBACK.has(stem) { lead = _str(data.DESC_FALLBACK.get(stem)) }
     }
     if lead == "" { lead = cat }
-    int chars = text.len()
-    int mins = chars / 900
-    if mins < 1 { mins = 1 }
-    Array[string] meta = []
-    if cat != "" { meta.add("<span class=\"ph-cat\">" + esc_html(cat) + "</span>") }
-    meta.add("<span><i>≈ " + _str(mins) + "</i> 分钟读完</span>")
-    meta.add("<span><i>" + _str(chars) + "</i> 字符原文</span>")
-    if strings.has(rel, "archive/") { meta.add("<span>⛔ 已归档</span>") }
-    return "<div class=\"posthead\">" + "<div class=\"ph-meta\">" + strings.join(meta, "")
-           + "</div><h1>" + esc_html(title) + "</h1><p class=\"ph-lead\">" + esc_html(lead) + "</p></div>"
+    // 参考图那种教程站很干净：文章头只留分类徽章 + 标题 + 一句话导语，
+    // 不显示"几分钟读完 / 多少字符"这类统计（用户 2026-12-03 要求收敛掉花活）
+    string badge = ""
+    if cat != "" { badge = "<span class=\"ph-cat\">" + esc_html(cat) + "</span>" }
+    if strings.has(rel, "archive/") { badge = badge + "<span class=\"ph-cat\">已归档</span>" }
+    return "<div class=\"posthead\">" + badge
+           + "<h1>" + esc_html(title) + "</h1><p class=\"ph-lead\">" + esc_html(lead) + "</p></div>"
 }
 
 // ---------------------------------------------------------------- 案例门户页（2026-11-30）
@@ -981,12 +978,8 @@ main() {
             next_link = "<a href=\"" + base + strings.replace(ordered[pos + 1], ".md", ".html") + "\">下一篇 →</a>"
         }
 
-        // 学习引导只在"入门"分类与三大路径页显示，避免技术参考页被导航条淹没
-        var prehead = ""
-        if strings.starts_with(cat, "01") or rel == "Leno零基础入门.md" or rel == "安装与第一个项目.md" or rel == "常见任务cookbook.md" {
-            prehead = learnbar_html(rel, base)
-        }
-        prehead = prehead + posthead_html(title, cat, rel, text, base)
+        // 参考图的教程站很干净：不要学习路径条，只保留文章头（分类 + 标题 + 导语）
+        var prehead = posthead_html(title, cat, rel, text, base)
 
         Array[string] keys = ["title", "site", "base", "crumb", "tools", "nav", "doc",
                               "banner", "toc", "prehead", "body", "prev", "next", "tutorialbar", "catnav"]
