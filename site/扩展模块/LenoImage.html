@@ -62,7 +62,7 @@ img.encodeAutoFile(d.val, &quot;out.png&quot;)      // 按扩展名：.jpg/.jpeg
 <tbody>
 <tr>
 <td>解码 <code>decodeAuto</code> / <code>decodePNG*</code></td>
-<td><strong>PNG / JPEG / GIF / BMP / TGA / PSD / HDR</strong>（stb_image）+ <strong>WebP</strong>（运行时加载 libwebp）</td>
+<td><strong>PNG / JPEG / GIF / BMP / TGA / PSD / HDR</strong>（stb_image）+ <strong>WebP</strong>（libwebp 解码静态编入）</td>
 </tr>
 <tr>
 <td>编码 <code>encodePNG</code> / <code>encodeJPEG</code></td>
@@ -74,7 +74,7 @@ img.encodeAutoFile(d.val, &quot;out.png&quot;)      // 按扩展名：.jpg/.jpeg
 </tr>
 <tr>
 <td>✅ WebP</td>
-<td>静态解码（<code>libwebp-7.dll</code> 随包分发；缺库 ⇒ 报"不支持 WebP"）</td>
+<td>静态解码（libwebp 解码源码<strong>编进 image_native.dll</strong>，不需要外部 libwebp DLL）</td>
 </tr>
 </tbody>
 </table>
@@ -123,8 +123,8 @@ img.encodeAutoFile(d.val, &quot;out.png&quot;)      // 按扩展名：.jpg/.jpeg
 </table>
 <h2 id="原生层">原生层</h2>
 <ul>
-<li>源码：<code>LenoMoudleSrc/LenoImage/src</code>（<code>image_native.c</code> + 官方 <code>stb_image.h</code> / <code>stb_image_write.h</code>）</li>
-<li>构建：<code>build_dll.bat</code> → <code>lib/win/image_native.dll</code>（~180 KB）</li>
+<li>源码：<code>LenoMoudleSrc/LenoImage/src</code>（<code>image_native.c</code> + <code>gif_decode.c</code> + <code>libwebp/</code> 解码子集 + 官方 stb 头）</li>
+<li>构建：<code>build_dll.bat</code> → <code>lib/win/image_native.dll</code>（~570 KB，含 libwebp 解码）</li>
 <li>缓冲口径：<strong>BGRA8888</strong>、紧凑（pitch = w*4），与 <code>Image.px</code> 一致</li>
 <li>库缺失 ⇒ 直接抛错（无纯 Leno 回退）；纯 Leno 实现归档在 <code>examples/image/pure_impl/</code> 作参考</li>
 </ul>
