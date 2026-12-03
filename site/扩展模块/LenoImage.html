@@ -65,8 +65,8 @@ img.encodeAutoFile(d.val, &quot;out.png&quot;)      // 按扩展名：.jpg/.jpeg
 <td><strong>PNG / JPEG / GIF / BMP / TGA / PSD / HDR</strong>（stb_image）+ <strong>WebP</strong>（libwebp 解码静态编入）</td>
 </tr>
 <tr>
-<td>编码 <code>encodePNG</code> / <code>encodeJPEG</code></td>
-<td>PNG、JPEG（质量 1–100）</td>
+<td>编码 <code>encodePNG</code> / <code>encodeJPEG</code> / <code>encodeBMP</code></td>
+<td>PNG、JPEG（质量 1–100）、BMP（32bpp）</td>
 </tr>
 <tr>
 <td>动画</td>
@@ -81,11 +81,12 @@ img.encodeAutoFile(d.val, &quot;out.png&quot;)      // 按扩展名：.jpg/.jpeg
 <h2 id="api">API</h2>
 <ul>
 <li>构造：<code>newImage(w,h)</code> / <code>fromPixels(w,h,px)</code> / <code>clone</code></li>
-<li>缩放：<code>resize(src,dw,dh,mode)</code>（<code>MODE_NEAREST=2</code>、<code>MODE_BILINEAR=1</code>；<code>MODE_BOX=0</code> 目前按双线性近似）、
+<li>缩放：<code>resize(src,dw,dh,mode)</code>（<code>MODE_BOX=0</code> 面积平均 / <code>MODE_BILINEAR=1</code> / <code>MODE_NEAREST=2</code>）、
   <code>resizeAuto</code> / <code>scaleToLongEdge</code> / <code>scaleToFit</code></li>
 <li>几何：<code>crop</code> / <code>flipH</code> / <code>flipV</code> / <code>rotate90/180/270</code></li>
 <li>绘制：<code>blit</code> / <code>blitAlpha</code> / <code>drawRect</code>（只画边框）/ <code>fillCircle</code> / <code>line</code> / <code>toGray</code> / <code>invert</code></li>
-<li>编解码：<code>decodeAuto</code> / <code>decodeAutoFile</code> / <code>encodePNG</code> / <code>encodePNGFile</code> / <code>encodeJPEG</code> / <code>encodeAutoFile</code></li>
+<li>编解码：<code>decodeAuto</code> / <code>decodeAutoFile</code> / <code>decodeAutoOriented(File)</code>（按 EXIF Orientation 自动转正）/
+  <code>encodePNG</code> / <code>encodePNGFile</code> / <code>encodeJPEG</code> / <code>encodeBMP</code> / <code>encodeAutoFile</code>（.jpg/.bmp/其它⇒png）</li>
 <li>动画：<code>decodeGif</code> / <code>decodeGifFile</code>（多帧 + 每帧延迟 ms）</li>
 <li>诊断：<code>isNativeAvailable()</code></li>
 </ul>
