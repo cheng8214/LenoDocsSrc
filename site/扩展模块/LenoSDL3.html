@@ -60,11 +60,15 @@
 </tbody>
 </table>
 <h2 id="库按平台分目录-2026-11-19-起">库按平台分目录（2026-11-19 起）</h2>
-<pre><code class="language-text">win/SDL3.dll / SDL3_image.dll / SDL3_ttf.dll
-win/libwebp-7.dll / libwebpdemux-2.dll / libwebpmux-3.dll     （可选，默认不打包）
-linux/SDL3.so / SDL3_image.so / SDL3_ttf.so
-linux/libwebp.so.7 / libwebpdemux.so.2 / libwebpmux.so.3      （可选，默认不打包）
+<pre><code class="language-text">win/SDL3.dll / SDL3_ttf.dll
+linux/SDL3.so / SDL3_ttf.so
 </code></pre>
+<blockquote>
+<p><strong>2026-12-03 起不再依赖 SDL3_image</strong>：图像加载/保存与 GIF 动画改走 <strong>LenoImage</strong>
+（<code>image_native.dll</code> 内含 stb_image + 自写 GIF + 静态 libwebp 解码）。
+<code>saveImageBMP</code> / <code>saveImageWEBP</code> 现在返回 false（LenoImage 不提供这两种编码）；
+<code>loadImage</code> / <code>loadImageTexture</code> / <code>loadAnim</code> 行为不变。</p>
+</blockquote>
 <p>原来是平铺在 <code>lib/</code> 下。改成子目录是为了和 <code>LenoSqlite</code> / <code>LenoQR</code> / <code>LenoWeb</code> / <code>LenoMusic</code>
 统一，也为将来可能带的 Android 产物（SDL3 的 Android 产物要走官方 Gradle/CMake 工程，
 不是"丢个 .so 就行"）留位置。</p>
