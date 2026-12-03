@@ -62,15 +62,19 @@ img.encodeAutoFile(d.val, &quot;out.png&quot;)      // 按扩展名：.jpg/.jpeg
 <tbody>
 <tr>
 <td>解码 <code>decodeAuto</code> / <code>decodePNG*</code></td>
-<td><strong>PNG / JPEG / GIF / BMP / TGA / PSD / HDR</strong>（stb_image）</td>
+<td><strong>PNG / JPEG / GIF / BMP / TGA / PSD / HDR</strong>（stb_image）+ <strong>WebP</strong>（运行时加载 libwebp）</td>
 </tr>
 <tr>
 <td>编码 <code>encodePNG</code> / <code>encodeJPEG</code></td>
 <td>PNG、JPEG（质量 1–100）</td>
 </tr>
 <tr>
-<td>❌ 不支持</td>
-<td><strong>WebP</strong>（stb_image 没有 WebP 解码；要支持需接 libwebp）</td>
+<td>动画</td>
+<td><code>decodeGif</code> / <code>decodeGifFile</code> ⇒ <code>[{image, delay}]</code>（自写 GIF 解码：多帧/延迟/处置方式）</td>
+</tr>
+<tr>
+<td>✅ WebP</td>
+<td>静态解码（<code>libwebp-7.dll</code> 随包分发；缺库 ⇒ 报"不支持 WebP"）</td>
 </tr>
 </tbody>
 </table>
@@ -82,6 +86,7 @@ img.encodeAutoFile(d.val, &quot;out.png&quot;)      // 按扩展名：.jpg/.jpeg
 <li>几何：<code>crop</code> / <code>flipH</code> / <code>flipV</code> / <code>rotate90/180/270</code></li>
 <li>绘制：<code>blit</code> / <code>blitAlpha</code> / <code>drawRect</code>（只画边框）/ <code>fillCircle</code> / <code>line</code> / <code>toGray</code> / <code>invert</code></li>
 <li>编解码：<code>decodeAuto</code> / <code>decodeAutoFile</code> / <code>encodePNG</code> / <code>encodePNGFile</code> / <code>encodeJPEG</code> / <code>encodeAutoFile</code></li>
+<li>动画：<code>decodeGif</code> / <code>decodeGifFile</code>（多帧 + 每帧延迟 ms）</li>
 <li>诊断：<code>isNativeAvailable()</code></li>
 </ul>
 <h2 id="性能-1024-768-windows-x64">性能（1024×768，Windows x64）</h2>
