@@ -533,6 +533,11 @@ print(mixed.join(" | "))  // 1 | a | true
 > 多声明的形参运行期恒为 `null`（实测 `map(func(int x, int i, string z) { return z + "!" })`
 > 静默得 `"null!"`）；2026-12-03 起编译期给 `[回调多余形参]` 警告。
 
+> ⚠ 回调**必须有返回值**：没有 `return`（或只 `return null`）时结果元素全是 `null`，
+> 而返回规格会回落成「与接收者同元素类型」⇒ `Array[int] b = a.map(func(int x) { print(x) })`
+> 会编过、`b` 的每个元素却是 null。2026-12-03 起编译期直接报错；
+> 只想遍历副作用请用 `for`，想过滤请用 `filter`。
+
 **返回**: `Array` - 新数组
 
 ```leno
