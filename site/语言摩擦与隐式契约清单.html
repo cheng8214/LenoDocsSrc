@@ -1310,6 +1310,11 @@ A ≠ B 且无显式转换 ⇒ 编错）；至少对 <strong>struct 元素</stro
 <td>字典索引赋值此前只对"接收者是裸变量"查值类型（要 Symbol 锁类型）；新增按接收者静态类型直接判的 <code>type_utils_check_dict_value_write</code>，口径与变量版一致（键类型两条本来就查）</td>
 <td><code>91cb6194</code></td>
 </tr>
+<tr>
+<td><code>_freeze</code> 只看顶层类型：<code>struct H { Ptr[u8] p }</code> 上 <code>_freeze(h)</code>、<code>Array[Inner]</code>（Inner 含 Ptr）都静默通过 —— 冻结图里仍有可写原生内存，跨线程共享绕过只读保证</td>
+<td>新增递归扫描（struct 字段 / Array 元素 / Dict 键值，深度上限 16），命中即编译错误并点名不可冻结类型；纯数据 struct 不误报</td>
+<td><code>56c7aa18</code></td>
+</tr>
 </tbody>
 </table>
 <p><strong>仍保留的宽松（有意，非缺口）</strong>：

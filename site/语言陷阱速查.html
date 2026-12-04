@@ -1823,6 +1823,10 @@ func makeLog(): Dict { ... }
 <td>表达式接收者的字典值写入不查：<code>Array[Dict[string,int]] a; a[0]["k"] = "x"</code> / <code>dd["o"]["k"] = "x"</code> 编译全绿，值槽里真是 string（静态类型说谎）</td>
 <td>✅ 2026-12-04：<strong>编译错误</strong>（新增按接收者静态类型判值类型的检查；键类型两条本来就查；合法写与 int→float 不误报）</td>
 </tr>
+<tr>
+<td><code>_freeze</code> 只看顶层类型：<code>struct H { Ptr[u8] p }</code> 上 <code>_freeze(h)</code>、<code>Array[Inner]</code>（Inner 含 Ptr）静默通过 —— 文档承诺"含 Ptr 的数据编译期拒"实际没做到</td>
+<td>✅ 2026-12-04：<strong>编译错误</strong>（递归扫 struct 字段 / Array 元素 / Dict 键值，点名不可冻结类型；纯数据 struct 不误报）</td>
+</tr>
 </tbody>
 </table>
 <hr>

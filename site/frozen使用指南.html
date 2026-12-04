@@ -47,7 +47,9 @@
 <ul>
 <li>只传一次的小对象 —— <code>_freeze</code> 本身是 O(n)，比直接深拷贝还多一次扫描；</li>
 <li>传过去要<strong>改</strong>的数据 —— frozen 是只读的，要改就传可变值（默认路径）或 <code>_thaw</code> 出副本；</li>
-<li>含 <code>Ptr</code> / <code>cstruct</code> / <code>File</code> / <code>Channel</code> / <code>Atomic</code> / 闭包的数据 —— 编译期就会拒（见 §6）。</li>
+<li>含 <code>Ptr</code> / <code>cstruct</code> / <code>File</code> / <code>Channel</code> / <code>Atomic</code> / 闭包的数据 —— 编译期就会拒（见 §6）。
+  检查是<strong>递归</strong>的（2026-12-04 起）：<code>struct H { Ptr[u8] p }</code>、<code>Array[Inner]</code> 这类
+  「字段/元素里藏着不可冻结成员」也会在 <code>_freeze(h)</code> 处直接报错，不会等到跨线程才暴露。</li>
 </ul>
 <hr>
 <h2 id="2-最小例子">2. 最小例子</h2>
