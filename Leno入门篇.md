@@ -1406,13 +1406,14 @@ main() {
     // and: 两个都为真时返回最后一个值，否则返回第一个假值
     1 and 2               // 2
     1 and 0               // 0
-    "" and "hello"        // ""（空字符串是假值）
+    "" and "hello"        // "hello"（⚠ 空字符串是**真值**，不是假值）
+    0 and "hello"         // 0（0 才是假值）
     null and "hello"      // null
 
     // or: 返回第一个真值，都为假时返回最后一个值
     1 or 0                // 1
     0 or "hello"          // "hello"
-    "" or "default"       // "default"
+    "" or "default"       // ""（⚠ 空串为真，**不会**回退）
     null or "default"     // "default"
 
     // not: 返回 bool
@@ -1427,7 +1428,7 @@ main() {
 >
 ```leno
 var result = 1 and 2    // result 是 2（int），不是 true
-var x = "" or "hi"      // x 是 "hi"（string），不是 true
+var x = 0 or "hi"       // x 是 "hi"（string），不是 true
 ```
 
 **⚠️ 注意：`and`/`or`** **的返回类型由编译器推断**
@@ -1792,7 +1793,7 @@ flag ?? true   // false —— ✅ false 不是 null，保留原值
 > | 场景 | 推荐 | 原因 |
 > |------|------|------|
 > | null fallback（如果为 null 就用默认值） | `??` | 只对 null 生效，0.0/false 不会被误判 |
-> | 真值选择（第一个真值） | `or` | 需要 0/""/false 也触发回退 |
+> | 真值选择（第一个真值） | `or` | 需要 0 / 0.0 / false / null 也触发回退（⚠ 空串 / 空数组 / 空字典是**真值**，不会回退） |
 > | `Dict.get("key", default)` | `get` | 已有内置默认值机制，无需 `??` |
 
 #### 类型推断
