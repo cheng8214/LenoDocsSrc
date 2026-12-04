@@ -1295,6 +1295,11 @@ A ≠ B 且无显式转换 ⇒ 编错）；至少对 <strong>struct 元素</stro
 <td><code>.lenosymc</code> v58 给方法/扩展方法补 <code>type_param_constraints</code>；统一助手：显式 <code>[T]</code> 优先、否则从实参绑定后走约束判据；三个调用点（占位符 / 无占位符 / 同文件方法 AST）全接</td>
 <td><code>855e8307</code></td>
 </tr>
+<tr>
+<td><code>jsons.fill</code> 对泛型字段当"运行时没有具体 T ⇒ 原样"：<code>Box[int]</code> 的 <code>T v</code> 被填进 string、<code>Array[T]</code> 元素不转换（静态类型说 int，静默错值）</td>
+<td>运行期实例本就带 <code>generic_type_args</code>：单类型参数按实参解析成 TypeKind 再走既有转换（标量 / 容器树 / struct 实参）；多类型参数（Pair[K,V]）无法定位字段对应哪个参数 ⇒ 不猜</td>
+<td><code>cb04c4f6</code></td>
+</tr>
 </tbody>
 </table>
 <p><strong>仍保留的宽松（有意，非缺口）</strong>：
