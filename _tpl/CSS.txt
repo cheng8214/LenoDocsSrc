@@ -702,3 +702,7 @@ footer{max-width:1180px;margin:0 auto;padding:18px 24px 40px;border-top:1px soli
 /* 下载次数与访问量：内联文案，不堆徽章 */
 .work .dl-count,.case-hero .dl-count{margin-left:10px;color:var(--tool-dark);font-size:12px}
 footer [data-pv]{color:var(--muted)}
+
+/* 案例总览页的左侧项目列表：文档页的 .nav a 是 inline 的，这里要竖排 */
+.nav a.case-nav-item{display:block;padding:4px 10px;border-radius:4px;color:var(--mute)}
+.nav a.case-nav-item:hover{background:var(--code);color:var(--ink);text-decoration:none}

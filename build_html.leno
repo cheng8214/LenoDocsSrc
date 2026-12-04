@@ -902,7 +902,13 @@ main() {
     for rels to rel {
         classify(rel)
         Item it = new Item()
-        it.name = display_name(stem_of(rel))
+        // 两个目录都有 _总览.md，display_name 只看 stem 会把案例总览误显示成
+        // "扩展模块总览"（链接却是 案例/_总览.html）——这里按目录修正。
+        if rel == "案例/_总览.md" {
+            it.name = "真实项目案例总览"
+        } else {
+            it.name = display_name(stem_of(rel))
+        }
         it.file = rel
         it.desc = ""
         if META_DESC.has(rel) { it.desc = META_DESC.get(rel) }
@@ -1002,11 +1008,11 @@ main() {
         var prehead = posthead_html(title, cat, rel, text, base)
 
         Array[string] keys = ["title", "site", "base", "crumb", "tools", "nav", "doc",
-                              "banner", "toc", "prehead", "body", "prev", "next", "tutorialbar", "catnav"]
+                              "banner", "toc", "prehead", "body", "prev", "next", "tutorialbar", "catnav", "navtitle"]
         Array[string] vals = [title, data.SITE_TITLE, base, breadcrumb(cat, title, base), T_TOOLS,
                               global_nav(cats, rel, base), strings.replace(rel, ".md", ".html"),
                               banner, toc, prehead, body, prev_link, next_link,
-                              tutorialbar(base, "文档"), catnav_html(cats)]
+                              tutorialbar(base, "文档"), catnav_html(cats), "全站目录"]
         var out_path = dirs.join(OUT, strings.replace(rel, ".md", ".html"))
         dirs.mkdir_p(dirs.dirname(out_path))
 
@@ -1025,6 +1031,27 @@ main() {
                                    case_highlights(c), case_takeaways(c), body,
                                    case_related(rel, base), rel, tutorialbar(base, "案例")]
             files.write(out_path, fill(T_CASE, ckeys, cvals))
+        } else if rel == "案例/_总览.md" {
+            // 案例索引页：保留文档三栏（内容就是表格+说明），但归到「案例」板块：
+            //   tutorialbar 高亮"案例"，左侧换成 8 个项目列表，不再冒充"全站目录"。
+            Array[string] nav = []
+            for data.CASES to cc {
+                var on = ""
+                if cc.name == "（总览）" { on = " class=\"active\"" }
+                nav.add("<a class=\"case-nav-item\" href=\"" + base + cc.file.replace(".md", ".html")
+                        + "\"" + on + ">" + esc_html(cc.name) + "</a>")
+            }
+            // 按名字替换填充值（Leno 的 Array 没有 find，手动索引）
+            var ik = 0
+            while ik < keys.len() {
+                string k = keys[ik]
+                if k == "nav" { vals[ik] = strings.join(nav, "") }
+                eif k == "tutorialbar" { vals[ik] = tutorialbar(base, "案例") }
+                eif k == "navtitle" { vals[ik] = "案例项目" }
+                eif k == "catnav" { vals[ik] = "" }   // 案例索引页不需要文档的"按分类导航"
+                ik += 1
+            }
+            files.write(out_path, fill(T_PAGE, keys, vals))
         } else {
             files.write(out_path, fill(T_PAGE, keys, vals))
         }
@@ -1049,13 +1076,13 @@ main() {
         idx_toc = toc_html()
     }
     Array[string] ikeys = ["title", "site", "base", "crumb", "tools", "nav", "doc",
-                           "banner", "toc", "prehead", "body", "prev", "next", "tutorialbar", "catnav"]
+                           "banner", "toc", "prehead", "body", "prev", "next", "tutorialbar", "catnav", "navtitle"]
     Array[string] ivals = ["INDEX 原文 · 文档索引", data.SITE_TITLE, "",
                            "<a href=\"index.html\">首页</a><span class=\"sep\">/</span><span class=\"here\">索引原文</span>",
                            T_TOOLS, global_nav(cats, "__INDEX__", ""), "INDEX_raw.html", "",
                            idx_toc, "", idx_body,
                            "<a href=\"index.html\">← 返回门户</a>", "<span></span>",
-                           tutorialbar("", "文档"), catnav_html(cats)]
+                           tutorialbar("", "文档"), catnav_html(cats), "全站目录"]
     files.write(dirs.join(OUT, "INDEX_raw.html"), fill(T_PAGE, ikeys, ivals))
 
     // 文档中心数据：分类目录 + 左侧跳转。首页只留入口，目录搬到 docs.html。
