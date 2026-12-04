@@ -1290,6 +1290,11 @@ A ≠ B 且无显式转换 ⇒ 编错）；至少对 <strong>struct 元素</stro
 <td>返回类型代入补"从实参推断"（局部数组不写回 AST）；窄口径（不下钻函数类型），参数检查仍只认显式实参，避免误伤 orDefault 类宽松用例</td>
 <td><code>0168e3a8</code></td>
 </tr>
+<tr>
+<td>方法自己的类型形参约束不校验：<code>func id[U: Named](U x)</code> 上 <code>s.id(123)</code> 编译通过，运行期才炸「类型 object 上不存在方法 name」（同文件 / 跨模块 / 链式全静默）</td>
+<td><code>.lenosymc</code> v58 给方法/扩展方法补 <code>type_param_constraints</code>；统一助手：显式 <code>[T]</code> 优先、否则从实参绑定后走约束判据；三个调用点（占位符 / 无占位符 / 同文件方法 AST）全接</td>
+<td><code>855e8307</code></td>
+</tr>
 </tbody>
 </table>
 <p><strong>仍保留的宽松（有意，非缺口）</strong>：
