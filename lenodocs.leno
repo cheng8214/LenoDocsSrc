@@ -70,7 +70,7 @@ func h_health(Dict req): Dict {
 // robots：文档站没有需要隐藏的东西，全放开（没有 sitemap：文章列表由首页 / 搜索索引维护）
 func h_robots(Dict req): Dict {
     return {status: 200,
-            body: "User-agent: *\nAllow: /\n",
+            body: "User-agent: *\nAllow: /\nSitemap: https://s4.v100.vip:19416/sitemap.xml\n",
             contentType: "text/plain; charset=utf-8"}
 }
 
@@ -165,13 +165,25 @@ func h_stats(Dict req): Dict {
 // 统一响应头：安全三件套 + 分级缓存
 //   html 每次走 ETag/Last-Modified 校验（改一篇立刻生效）；其它资源（css/js/图片）缓存 1 小时
 //   ⚠ 不能给 html 长缓存：站点是重新生成的，同 URL 内容会变（浏览器拿旧的 = 文档更新看不到 ✗）
-func add_headers(Dict req, Dict res): Dict {
+func add_headers(Dict req, Dict[string, any] res): Dict[string, any] {
+    // 404 页面：静态资源找不到时返回带样式的 404.html，而不是裸文本。
+    //   只处理浏览器页面请求（.html / ""），/dlc/ 与 /api/ 的 404 保持 API 语义。
+    int st = _int(res.get("status", 200))
+    string path = _str(req.get("path", "/"))
+    if st == 404 and (strings.ends_with(path, ".html") or path == "/" or not strings.has(path, ".")) {
+        string page404 = dirs.join(g_root, "404.html")
+        if files.exists(page404) {
+            string html = _str(files.read(page404))
+            res.set("body", html)
+            res.set("contentType", "text/html; charset=utf-8")
+            res.set("headers", {})
+        }
+    }
     Dict h = {}
     var hv = res.get("headers", null)
     if hv is Dict => old { h = old }
     h.set("X-Content-Type-Options", "nosniff")
     h.set("Referrer-Policy", "strict-origin-when-cross-origin")
-    string path = _str(req.get("path", "/"))
     // 缓存口径（2026-11-30 实测调整）：**只有二进制资源**让浏览器缓存一天；
     //   html / css / js / 搜索索引一律 `no-cache`（带 ETag ⇒ 命中就是 304，成本很低）。
     //   为什么：站点是**重新生成**的，css/js 的 URL 不变 ⇒ 给它们长缓存会出现

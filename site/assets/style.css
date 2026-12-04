@@ -748,3 +748,17 @@ footer [data-pv]{color:var(--muted)}
 .tb-inner a{padding:9px 15px}
 .tb-inner a:last-child{padding-right:15px}
 @media(max-width:760px){.tb-inner{padding-left:0;padding-right:0}.tb-inner a{padding:8px 12px}}
+
+/* 文档元信息：更新时间 / 适用版本，轻量小字 */
+.ph-meta{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;
+  color:var(--mute);font-size:12px}
+.ph-meta span{white-space:nowrap}
+
+/* 首页证据条：唯一用力处。细线分隔、无卡片无阴影，让真实数字自己说话 */
+.facts-strip{display:flex;gap:0;margin:0 0 22px;max-width:640px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.facts-strip>div{flex:1;padding:10px 14px}
+.facts-strip>div+div{border-left:1px solid var(--line)}
+.facts-strip b{display:block;font-family:Consolas,"Courier New",monospace;
+  font-size:22px;font-weight:700;color:var(--ink);line-height:1.2}
+.facts-strip span{display:block;color:var(--mute);font-size:12px;margin-top:2px}
+@media(max-width:760px){.facts-strip b{font-size:18px}.facts-strip>div{padding:8px 10px}}

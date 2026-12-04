@@ -299,13 +299,18 @@ func posthead_html(string title, string cat, string rel, string text, string bas
         if data.DESC_FALLBACK.has(stem) { lead = _str(data.DESC_FALLBACK.get(stem)) }
     }
     if lead == "" { lead = cat }
-    // 参考图那种教程站很干净：文章头只留分类徽章 + 标题 + 一句话导语，
-    // 不显示"几分钟读完 / 多少字符"这类统计（用户 2026-12-03 要求收敛掉花活）
+    // 文章头：分类徽章 + 标题 + 导语 + 元信息（最后更新 / 适用版本）。
+    // 不显示"几分钟读完 / 多少字符"这类无意义统计（用户 2026-12-03 要求收敛花活）。
     string badge = ""
     if cat != "" { badge = "<span class=\"ph-cat\">" + esc_html(cat) + "</span>" }
     if strings.has(rel, "archive/") { badge = badge + "<span class=\"ph-cat\">已归档</span>" }
+    string meta = ""
+    if DOC_DATES.has(rel) { meta = "<span>更新于 " + _str(DOC_DATES.get(rel)) + "</span>" }
+    if dl.VERSION != "" { meta = meta + "<span>适用 v" + dl.VERSION + "</span>" }
+    if meta != "" { meta = "<div class=\"ph-meta\">" + meta + "</div>" }
     return "<div class=\"posthead\">" + badge
-           + "<h1>" + esc_html(title) + "</h1><p class=\"ph-lead\">" + esc_html(lead) + "</p></div>"
+           + "<h1>" + esc_html(title) + "</h1><p class=\"ph-lead\">" + esc_html(lead) + "</p>"
+           + meta + "</div>"
 }
 
 // ---------------------------------------------------------------- 案例门户页（2026-11-30）
@@ -402,6 +407,31 @@ func case_related(string cur_md, string base):string {
                 + "\">看案例</a></div></div>")
     }
     return strings.join(out, "")
+}
+
+// 文档元信息：每个 md 的最后提交日期。一次 git 调用取全量，避免 149 次进程开销。
+//   构建机没 git ⇒ 返回空 Dict，页面自然不显示日期，不影响构建 ✓
+Dict[string, string] DOC_DATES = {}
+func build_doc_dates():Dict[string, string] {
+    // core.quotePath=false：否则中文路径被 git 转义成 \"Leno\\345\\205\\245...\" 匹配不上
+    var r = _exec("git -c core.quotePath=false -C \"" + dirs.abspath(SRC) + "\" log --date=short --name-only --pretty=format:%ad -400", 20000)
+    if r == null { return {} as Dict[string, string] }
+    string txt = ""
+    if r is ExecResult => rr { txt = _str(rr.out) }
+    var dates = {} as Dict[string, string]
+    var cur = ""
+    for strings.lines(txt) to ln {
+        string s = _str(ln).trim()
+        if s == "" { continue }
+        if strings.len(s) == 10 and strings.starts_with(s, "20") {
+            cur = s
+            continue
+        }
+        if strings.ends_with(s, ".md") and cur != "" and not dates.has(s) {
+            dates.set(s, cur)
+        }
+    }
+    return dates
 }
 
 // 最近更新：从同级 Leno 仓的 git log 取。
@@ -892,6 +922,7 @@ main() {
     Array[string] rels = []
     walk_md(SRC, "", rels)
     sort_strings(rels)
+    DOC_DATES = build_doc_dates()
 
     Array[Cat2] cats = []
     for data.CATEGORIES to c0 {
@@ -1112,8 +1143,8 @@ main() {
     }
 
     // 首页：主张 + 代码 + 三个入口（目录/作品/更新各有独立页面）
-    Array[string] hkeys = ["site", "n", "tools", "tutorialbar"]
-    Array[string] hvals = [data.SITE_TITLE, _str(docs.len()), T_TOOLS, tutorialbar("", "首页")]
+    Array[string] hkeys = ["site", "n", "tools", "tutorialbar", "base"]
+    Array[string] hvals = [data.SITE_TITLE, _str(docs.len()), T_TOOLS, tutorialbar("", "首页"), ""]
     files.write(dirs.join(OUT, "index.html"), fill(T_HOME, hkeys, hvals))
 
     // 文档中心 docs.html
@@ -1208,9 +1239,9 @@ main() {
 
     // 下载页（站内自托管：文件在 `<仓>/dl/`，由 lenodocs.leno 以 `/dl/` 提供）
     if T_DL != "" {
-        Array[string] dkeys = ["site", "version", "date", "title", "tools", "files", "notes", "tutorialbar"]
+        Array[string] dkeys = ["site", "version", "date", "title", "tools", "files", "notes", "tutorialbar", "base"]
         Array[string] dvals = [data.SITE_TITLE, dl.VERSION, dl.DATE, esc_html(dl.TITLE), T_TOOLS,
-                               dl_files_table(), dl_notes(), tutorialbar("", "下载")]
+                               dl_files_table(), dl_notes(), tutorialbar("", "下载"), ""]
         files.write(dirs.join(OUT, "download.html"), fill(T_DL, dkeys, dvals))
     } else {
         print("⚠ 缺少模板：DOWNLOAD_TPL.txt（没有生成下载页）\n")
@@ -1218,8 +1249,8 @@ main() {
 
     // 源码页（显示 GitHub / gitee 两个地址，不直接跳第三方）
     if T_SRC != "" {
-        Array[string] skeys = ["site", "tools", "tutorialbar"]
-        Array[string] svals = [data.SITE_TITLE, T_TOOLS, tutorialbar("", "源码")]
+        Array[string] skeys = ["site", "tools", "tutorialbar", "base"]
+        Array[string] svals = [data.SITE_TITLE, T_TOOLS, tutorialbar("", "源码"), ""]
         files.write(dirs.join(OUT, "source.html"), fill(T_SRC, skeys, svals))
     } else {
         print("⚠ 缺少模板：SOURCE_TPL.txt（没有生成源码页）\n")
@@ -1227,9 +1258,9 @@ main() {
 
     // Aria 详情/下载页（站内下载包 + 下载次数）
     if T_ARIA != "" {
-        Array[string] akeys = ["site", "tools", "aria_version", "aria_zip", "aria_size", "aria_sha", "tutorialbar"]
+        Array[string] akeys = ["site", "tools", "aria_version", "aria_zip", "aria_size", "aria_sha", "tutorialbar", "base"]
         Array[string] avals = [data.SITE_TITLE, T_TOOLS, data.ARIA_VERSION, data.ARIA_ZIP,
-                               dl_size_text(data.ARIA_ZIP), data.ARIA_SHA, tutorialbar("", "作品")]
+                               dl_size_text(data.ARIA_ZIP), data.ARIA_SHA, tutorialbar("", "作品"), ""]
         files.write(dirs.join(OUT, "aria.html"), fill(T_ARIA, akeys, avals))
     } else {
         print("⚠ 缺少模板：APP_ARIA_TPL.txt（没有生成 Aria 页）\n")
@@ -1266,10 +1297,10 @@ main() {
                 }
                 Array[string] dk = ["site", "tools", "app_name", "app_tag", "app_desc", "app_title",
                                     "app_ver", "app_zip", "app_size", "app_sha", "app_links", "app_linux",
-                                    "tutorialbar"]
+                                    "tutorialbar", "base"]
                 Array[string] dv = [data.SITE_TITLE, T_TOOLS, esc_html(a.name), esc_html(a.tag),
                                     esc_html(a.desc), esc_html(title), a.ver, a.zip,
-                                    dl_size_text(a.zip), a.sha, lk, lcard, tutorialbar("", "作品")]
+                                    dl_size_text(a.zip), a.sha, lk, lcard, tutorialbar("", "作品"), ""]
                 files.write(dirs.join(OUT, a.name.to_lower() + ".html"), fill(T_APPDL, dk, dv))
             }
         }
@@ -1293,6 +1324,31 @@ main() {
 
     var img_src = dirs.join(SRC, "images")
     if dirs.is_dir(img_src) { copy_tree(img_src, dirs.join(OUT, "images")) }
+
+    // 静态资产（favicon / og 图）：从 _static/ 显式复制，避免整目录覆盖脚本生成的 css/js
+    var static_dir = dirs.join(SRC, "_static")
+    if dirs.is_dir(static_dir) {
+        copy_tree(static_dir, OUT)
+    }
+
+    // sitemap.xml：列出全部 html 页面。基础地址可用 SITE_BASE 环境变量覆盖。
+    string site_base = "https://s4.v100.vip:19416"
+    var eb = _env("SITE_BASE")
+    if eb != null and _str(eb).trim() != "" { site_base = _str(eb).trim() }
+    while strings.ends_with(site_base, "/") { site_base = site_base.slice(0, site_base.len() - 1) }
+    Array[string] sm_urls = ["", "index.html", "docs.html", "apps.html", "updates.html",
+                             "download.html", "source.html", "aria.html", "INDEX_raw.html",
+                             "案例/_总览.html"]
+    for rels to r {
+        sm_urls.add(strings.replace(r, ".md", ".html"))
+    }
+    Array[string] sm = ["<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
+                        "<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">"]
+    for sm_urls to u {
+        sm.add("  <url><loc>" + site_base + "/" + u + "</loc></url>")
+    }
+    sm.add("</urlset>")
+    files.write(dirs.join(OUT, "sitemap.xml"), strings.join(sm, "\n") + "\n")
 
     if dirs.exists(bak) { dirs.delete(bak) }
 

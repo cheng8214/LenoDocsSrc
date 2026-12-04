@@ -4,6 +4,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="description" content="Leno 最近更新：仓库提交与版本发布记录。">
+<link rel="icon" href="{base}favicon.svg" type="image/svg+xml">
+<meta property="og:image" content="{base}assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <title>更新 · {site}</title>
 <script src="{base}assets/theme-init.js"></script>
 <link rel="stylesheet" href="{base}assets/style.css">

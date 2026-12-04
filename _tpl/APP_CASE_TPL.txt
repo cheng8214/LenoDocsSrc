@@ -4,6 +4,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="description" content="{tagline} —— 用 Leno 编写的真实项目：{files} 个 .leno 文件 / {lines} 行代码。看截图、规模、用到的模块与值得借鉴的写法。">
+<link rel="icon" href="{base}favicon.svg" type="image/svg+xml">
+<meta property="og:image" content="{base}assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <title>{name} · 真实项目案例 · {site}</title>
 <script src="{base}assets/theme-init.js"></script>
 <link rel="stylesheet" href="{base}assets/style.css">
