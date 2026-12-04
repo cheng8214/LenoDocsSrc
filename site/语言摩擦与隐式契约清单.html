@@ -1315,6 +1315,11 @@ A ≠ B 且无显式转换 ⇒ 编错）；至少对 <strong>struct 元素</stro
 <td><code>0ed70fab</code></td>
 </tr>
 <tr>
+<td>同款但类型形参是<strong>方法自己的</strong>（<code>func merge[T](T a, T b)</code> 上 <code>u.merge(1, "x")</code>）：同文件 / 跨模块（use / 限定名 / 链式）四条路径都把未写的类型实参填成 any，检查整类跳过</td>
+<td><code>semantic_check_method_generic_conflict</code>：裸泛型形参用 <code>param_generic_names</code> 定位、结构化形参用完整类型树；接入四条路径，口径与函数版一致</td>
+<td><code>e800e61a</code></td>
+</tr>
+<tr>
 <td>泛型形参的具体值：<code>func z[T](T x = 0)</code> / <code>func f[T](T x): T { return 0 }</code> / 泛型体里 <code>self.v = 0</code>，实例化成 string 后形参/返回值/字段真的装着 int（零诊断）</td>
 <td>默认值是"对所有实例化都成立"的契约 ⇒ <strong>编译错误</strong>；函数体里的 return / 字段写定义处判不了 ⇒ 新增 <code>WARN_GENERIC_CONCRETE_VALUE</code> <strong>警告</strong>。安全值（null/any/泛型形参/空容器）与约束匹配（<code>[T: int]</code> + 0）不报</td>
 <td><code>b277f8e5</code></td>

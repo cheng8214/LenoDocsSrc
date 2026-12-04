@@ -1831,6 +1831,10 @@ func makeLog(): Dict { ... }
 <td>✅ 2026-12-04：<strong>编译错误</strong>（只报确定矛盾：两侧都具体且双向都不兼容；any / int↔float / 可空差异放行；有显式 <code>[T]</code> 时不参与）</td>
 </tr>
 <tr>
+<td>同款但类型形参是<strong>方法自己的</strong>（<code>func merge[T](T a, T b)</code> 上 <code>u.merge(1, "x")</code>）：同文件 / 跨模块（use、限定名、链式）四条路径都把未写的类型实参填成 any ⇒ 整类跳过</td>
+<td>✅ 2026-12-04：<code>semantic_check_method_generic_conflict</code> 接入四条路径，口径与函数版一致（只报确定矛盾）</td>
+</tr>
+<tr>
 <td>泛型形参的具体值：<code>func z[T](T x = 0)</code> 实例化成 string 后默认 0 进形参；<code>func f[T](T x): T { return 0 }</code> 返回 int；泛型体里 <code>self.v = 0</code> 字段装 int（全零诊断）</td>
 <td>✅ 2026-12-04：默认值 <strong>编译错误</strong>；函数体里的 return / 字段写 <code>[具体值流入类型形参]</code> <strong>警告</strong>（null/any/泛型形参/空容器与 <code>[T: int]</code> 等约束匹配不报）</td>
 </tr>
