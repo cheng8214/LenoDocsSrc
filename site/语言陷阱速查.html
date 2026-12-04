@@ -1815,6 +1815,14 @@ func makeLog(): Dict { ... }
 <td><code>jsons.fill</code> 把泛型字段当"运行时没有具体 T"原样塞：<code>Box[int]</code> 的 <code>T v</code> 填 <code>{"v":"abc"}</code> 后字段里真是 string，<code>Array[T]</code> 元素也不转（静态类型说谎）</td>
 <td>✅ 2026-12-04：<strong>已修复</strong>（单类型参数按实例 <code>generic_type_args</code> 解析成 TypeKind 再走既有转换：标量 / <code>Array[T]</code> / <code>Dict[K,T]</code> / struct 实参；多类型参数 <code>Pair[K,V]</code> 不猜，保持原样）</td>
 </tr>
+<tr>
+<td>泛型形参的具体值：<code>func z[T](T x = 0)</code> 实例化成 string 后默认 0 进形参；<code>func f[T](T x): T { return 0 }</code> 返回 int；泛型体里 <code>self.v = 0</code> 字段装 int（全零诊断）</td>
+<td>✅ 2026-12-04：默认值 <strong>编译错误</strong>；函数体里的 return / 字段写 <code>[具体值流入类型形参]</code> <strong>警告</strong>（null/any/泛型形参/空容器与 <code>[T: int]</code> 等约束匹配不报）</td>
+</tr>
+<tr>
+<td>表达式接收者的字典值写入不查：<code>Array[Dict[string,int]] a; a[0]["k"] = "x"</code> / <code>dd["o"]["k"] = "x"</code> 编译全绿，值槽里真是 string（静态类型说谎）</td>
+<td>✅ 2026-12-04：<strong>编译错误</strong>（新增按接收者静态类型判值类型的检查；键类型两条本来就查；合法写与 int→float 不误报）</td>
+</tr>
 </tbody>
 </table>
 <hr>
