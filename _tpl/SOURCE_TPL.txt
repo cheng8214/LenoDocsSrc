@@ -18,11 +18,6 @@
 </head><body id="top" data-doc="">
 <header class="topbar">
   <a class="brand" href="index.html">{site}</a>
-  <nav class="topnav">
-    <a href="index.html#download">下载</a><a href="index.html#apps">作品</a>
-    <a href="index.html#docs">文档</a><a href="index.html#updates">更新</a>
-    <a href="source.html">源码</a>
-  </nav>
   {tools}
 </header>
 {tutorialbar}
