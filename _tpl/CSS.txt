@@ -730,3 +730,11 @@ footer [data-pv]{color:var(--muted)}
 .ac-link:hover{text-decoration:none}
 .ac-body{padding-bottom:10px}
 .app-card .ac-foot{margin:0 14px;padding:9px 0;border-top:1px solid var(--line)}
+
+/* 导航条内容器：与 .wrap 同宽同内边距，让首项文字和正文左边缘对齐 */
+.tutorialbar{padding:0}
+.tb-inner{max-width:1180px;margin:0 auto;padding:0 24px;display:flex;flex-wrap:wrap;gap:0}
+.tb-inner a{padding-left:0;padding-right:30px}
+.tb-inner a:last-child{padding-right:0}
+@media(max-width:760px){.tb-inner{padding:0 14px}.tb-inner a{padding-right:18px}}
+.tb-inner{width:100%}
