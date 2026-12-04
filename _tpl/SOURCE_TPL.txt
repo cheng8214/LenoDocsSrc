@@ -6,7 +6,7 @@
 <meta name="description" content="Leno 源码地址：GitHub 与 Gitee 两个远程仓库，含克隆与构建说明。">
 <meta property="og:title" content="源码 · Leno">
 <meta property="og:type" content="website">
-<link rel="icon" href="{base}favicon.svg" type="image/svg+xml">
+<link rel="icon" href="{base}favicon.png" type="image/png">
 <meta property="og:image" content="{base}assets/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">

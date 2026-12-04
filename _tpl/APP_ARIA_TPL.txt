@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="description" content="Aria —— 用 Leno 编写的桌面音乐播放器：搜索试听下载、歌单广场、逐字桌面歌词、自定义背景。Windows 单文件分发。">
-<link rel="icon" href="{base}favicon.svg" type="image/svg+xml">
+<link rel="icon" href="{base}favicon.png" type="image/png">
 <meta property="og:image" content="{base}assets/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
