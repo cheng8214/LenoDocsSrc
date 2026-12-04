@@ -1319,6 +1319,26 @@ A ≠ B 且无显式转换 ⇒ 编错）；至少对 <strong>struct 元素</stro
 <td>新增递归扫描（struct 字段 / Array 元素 / Dict 键值，深度上限 16），命中即编译错误并点名不可冻结类型；纯数据 struct 不误报</td>
 <td><code>56c7aa18</code></td>
 </tr>
+<tr>
+<td>字典遍历变量类型写死 string：<code>Dict[int,string] d</code> 上 <code>for d to k</code> 的 k 静态类型是 string、运行期是 int ⇒ <code>int n = k</code> 误报、<code>string s = k</code> 静默装 int</td>
+<td>第一个变量改取 <code>Dict[K,V]</code> 的 <strong>key_type</strong>（缺失才退化 any）；第二变量本来就是 value_type</td>
+<td><code>0c4f528e</code></td>
+</tr>
+<tr>
+<td>反方向「泛型值流入具体类型」：<code>func f[T](T x) { string s = x }</code>、<code>func name(): string { return self.v }</code>（v 是 T）、<code>n = x</code> / <code>self.x = self.v</code> 都零诊断，实例化成 int 后变量/字段/返回值里真的装着 int</td>
+<td>新增 <code>WARN_GENERIC_TO_CONCRETE</code>（「泛型值流入具体类型」）与判据 <code>semantic_generic_to_concrete</code>，接入变量声明 / 普通赋值 / 字段赋值（INDEX + FIELD_ACCESS）/ return；约束匹配（<code>[T: int]</code>）不报</td>
+<td><code>18434097</code></td>
+</tr>
+<tr>
+<td>同上但发生在<strong>实参</strong>位置：<code>func f[T](T x) { take(x) }</code>（take(int)）/ <code>s.take(x)</code> 在 <code>f("a")</code> 下把 string 静默交给 int 形参</td>
+<td>三条实参检查的兼容分支加同一判据（同文件函数、变量接收者方法、同文件方法 AST）；被调方自身是泛型时跳过</td>
+<td><code>2085f5f9</code></td>
+</tr>
+<tr>
+<td>同上但实参是<strong>跨模块</strong>方法/函数（<code>m.takeInt(x)</code>、<code>s.setVal(x)</code>）：两条跨模块分支（占位符 / 符号表，各含完整类型与裸 Kind）此前只查"类型不匹配"</td>
+<td>四处兼容分支再补同一判据 <code>semantic_generic_to_concrete</code>；文案带 <code>Struct.method</code> / <code>module.func</code> 属主</td>
+<td><code>dc77a5d4</code></td>
+</tr>
 </tbody>
 </table>
 <p><strong>仍保留的宽松（有意，非缺口）</strong>：
