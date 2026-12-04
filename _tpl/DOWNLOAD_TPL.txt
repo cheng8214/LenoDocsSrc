@@ -19,7 +19,6 @@
 <header class="topbar">
   <a class="brand" href="index.html">{site}</a>
   {tools}
-  <span class="crumb">v{version} · {date}</span>
 </header>
 {tutorialbar}
 <main class="home">
