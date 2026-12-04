@@ -1824,6 +1824,10 @@ func makeLog(): Dict { ... }
 <td>✅ 2026-12-04：<strong>已修复</strong>（类型名字符串还原成声明类型树再递归转：<code>Array</code> / <code>Dict</code> / 标量 / 已定义 struct；<code>any</code> 与未定义名按"原样"不丢数据；解析不了的泛型 struct 实参保持原样）</td>
 </tr>
 <tr>
+<td>跨模块泛型函数未写显式 <code>[T]</code> 时，同一 T 从多个实参推出互不兼容的具体类型（<code>m.pick([1,2], "x")</code>）仍静默：返回类型按第一个绑定成 int，运行期可能真返回 string</td>
+<td>✅ 2026-12-04：<strong>编译错误</strong>（只报确定矛盾：两侧都具体且双向都不兼容；any / int↔float / 可空差异放行；有显式 <code>[T]</code> 时不参与）</td>
+</tr>
+<tr>
 <td>泛型形参的具体值：<code>func z[T](T x = 0)</code> 实例化成 string 后默认 0 进形参；<code>func f[T](T x): T { return 0 }</code> 返回 int；泛型体里 <code>self.v = 0</code> 字段装 int（全零诊断）</td>
 <td>✅ 2026-12-04：默认值 <strong>编译错误</strong>；函数体里的 return / 字段写 <code>[具体值流入类型形参]</code> <strong>警告</strong>（null/any/泛型形参/空容器与 <code>[T: int]</code> 等约束匹配不报）</td>
 </tr>

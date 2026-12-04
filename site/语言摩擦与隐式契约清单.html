@@ -1310,6 +1310,11 @@ A ≠ B 且无显式转换 ⇒ 编错）；至少对 <strong>struct 元素</stro
 <td><code>3f5e04a9</code></td>
 </tr>
 <tr>
+<td>跨模块泛型函数未写显式 <code>[T]</code> 时，同一类型形参从多实参推出矛盾类型（<code>m.pick([1,2], "x")</code>）仍静默：返回类型按第一个绑定 int，运行期可能返回 string</td>
+<td><code>semantic_check_module_call_generic_conflict</code>：按 <code>param_type_infos</code>（v51+）逐参推断，只报确定矛盾（两侧具体且双向不兼容）；any / int↔float / 可空放行；显式 <code>[T]</code> 时不参与</td>
+<td><code>0ed70fab</code></td>
+</tr>
+<tr>
 <td>泛型形参的具体值：<code>func z[T](T x = 0)</code> / <code>func f[T](T x): T { return 0 }</code> / 泛型体里 <code>self.v = 0</code>，实例化成 string 后形参/返回值/字段真的装着 int（零诊断）</td>
 <td>默认值是"对所有实例化都成立"的契约 ⇒ <strong>编译错误</strong>；函数体里的 return / 字段写定义处判不了 ⇒ 新增 <code>WARN_GENERIC_CONCRETE_VALUE</code> <strong>警告</strong>。安全值（null/any/泛型形参/空容器）与约束匹配（<code>[T: int]</code> + 0）不报</td>
 <td><code>b277f8e5</code></td>
@@ -1348,9 +1353,10 @@ A ≠ B 且无显式转换 ⇒ 编错）；至少对 <strong>struct 元素</stro
 </table>
 <p><strong>仍保留的宽松（有意，非缺口）</strong>：
 - 用户手写 <code>obj["方法名"](...)</code> 是<strong>运行期按名分发</strong>，v1 口径不拦（链式修复特意跳过裸变量接收者以保持它）。
-- 跨模块泛型<strong>函数</strong>仅靠实参推断（不写 <code>[T]</code>）时，多类型形参的实参冲突仍不拦：模块函数符号表只有
-声明顺序的 <code>type_param_names</code>，缺"每个参数用哪个泛型名"的逐参映射，按位置猜会误伤，故不处理
-（本地调用有 AST，能拦）。要根治需给函数符号补逐参泛型名（<code>.lenosymc</code> 再升一版）。
+- 跨模块泛型<strong>函数</strong>仅靠实参推断（不写 <code>[T]</code>）时：<strong>确定矛盾</strong>（同一 T 被推成两个互相不兼容的
+具体类型）现在编译报错（<code>0ed70fab</code>，逐参完整类型 <code>param_type_infos</code> 已够用、无需再升
+<code>.lenosymc</code>）；只在"方向可通"的数值混用（int 先绑、float 后传）与可空差异上仍放行 —— 这是
+"宁漏不误报"的取舍，不是缺信息。
 - <code>face</code> 方法级泛型仍<strong>不支持</strong>（语法层面直接报错）；同一需求用 face 级泛型 <code>face Boxer[T]</code>。</p>
 <hr>
 <h2 id="与现有文档的分工">与现有文档的分工</h2>
