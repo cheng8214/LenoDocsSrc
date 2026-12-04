@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="favicon.png" type="image/png">
+<meta property="og:image" content="assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<title>cstruct 内存布局与 ABI 对齐 · Leno</title>
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<script charset="utf-8" src="assets/doc-titles.js" defer></script>
+<script charset="utf-8" src="assets/app.js" defer></script>
+</head><body data-doc="cstruct内存布局与ABI对齐.html">
+<header class="topbar">
+  <button id="btn-menu" class="menu-btn" title="打开全站目录" aria-label="打开全站目录">☰</button>
+  <a class="brand" href="index.html"><img class="brand-logo" src="favicon.png" alt="">Leno</a>
+  <div class="searchbox">
+    <input id="q" type="search" placeholder="搜索全部文档（/ 聚焦）…" autocomplete="off" spellcheck="false">
+    <div id="results" class="results"></div>
+  </div>
+  <span class="tools">
+  <button id="btn-theme" title="切换深浅主题">◐</button>
+  <button id="btn-wide" title="切换阅读宽度">⇔</button>
+  <button id="btn-fs-down" title="缩小字号">A−</button>
+  <button id="btn-fs-up" title="放大字号">A+</button>
+</span>
+  <span class="crumb"><a href="index.html">首页</a><span class="sep">/</span><a href="index.html">03 使用指南</a><span class="sep">/</span><span class="here">cstruct 内存布局与 ABI 对齐</span></span>
+</header>
+<nav class="tutorialbar" aria-label="站点导航"><div class="tb-inner"><a href="index.html">首页</a><a href="apps.html">作品</a><a href="docs.html" class="on">文档</a><a href="download.html">下载</a><a href="source.html">源码</a><a href="updates.html">更新</a></div></nav>
+
+<div class="layout">
+  <nav class="nav" id="nav" aria-label="全站文档目录"><div class="side-title">全站目录</div><details><summary>01 入门 · 先读这些 <span style="color:var(--muted);font-weight:400">14</span></summary><div class="nv-group"><a href="Leno零基础入门.html">Leno零基础入门</a><a href="安装与第一个项目.html">安装与第一个项目</a><a href="常见任务cookbook.html">常见任务cookbook</a><a href="示例程序导览.html">示例程序导览</a><a href="Leno入门篇.html">Leno入门篇</a><a href="Leno进阶篇.html">Leno进阶篇</a><a href="Leno参考篇.html">Leno参考篇</a><a href="Leno入门教程.html">Leno入门教程</a><a href="FAQ.html">常见问题</a><a href="idioms.html">惯用写法速查</a><a href="语言陷阱速查.html">语言陷阱速查</a><a href="Leno_规范草稿.html">Leno_规范草稿</a><a href="区间口径约定.html">区间口径约定</a><a href="Leno语法对照_Python_JS_Go.html">Leno 对照 Python / JS / Go</a></div></details><details><summary>02 模块 API 参考 <span style="color:var(--muted);font-weight:400">21</span></summary><div class="nv-group"><a href="module_arrays.html">arrays 模块 API</a><a href="module_asyncs.html">asyncs 模块 API</a><a href="module_bytes.html">bytes 模块 API</a><a href="module_cstructs.html">cstructs 模块 API</a><a href="module_dicts.html">dicts 模块 API</a><a href="module_dirs.html">dirs 模块 API</a><a href="module_ffi_api.html">ffi 模块 API</a><a href="module_files.html">files 模块 API</a><a href="module_io.html">io 模块 API</a><a href="module_jsons.html">jsons 模块 API</a><a href="module_maths.html">maths 模块 API</a><a href="module_rands.html">rands 模块 API</a><a href="module_reflect.html">reflect 模块 API</a><a href="module_regexs.html">regexs 模块 API</a><a href="module_sockets.html">sockets 模块 API</a><a href="module_strings.html">strings 模块 API</a><a href="module_sys.html">sys 模块 API</a><a href="module_threads_api.html">threads 模块 API</a><a href="module_times.html">times 模块 API</a><a href="module_types.html">types 模块 API</a><a href="module_web.html">web 模块 API</a></div></details><details open><summary>03 使用指南 <span style="color:var(--muted);font-weight:400">11</span></summary><div class="nv-group"><a href="FFI使用指南.html">FFI使用指南</a><a href="frozen使用指南.html">frozen使用指南</a><a href="import使用指南.html">import 使用指南</a><a href="threads使用指南.html">threads使用指南</a><a href="包管理与安装使用指南.html">包管理与安装使用指南</a><a href="单文件打包使用指南.html">单文件打包使用指南</a><a href="并发选择指引.html">并发选择指引</a><a href="布局配方.html">布局配方</a><a href="Leno跨模块clib开发经验.html">Leno跨模块clib开发经验</a><a href="加密算法示例指南.html">加密算法示例指南</a><a href="cstruct内存布局与ABI对齐.html" class="active" aria-current="page">C 结构体布局与 ABI 对齐（进阶）</a></div></details><details><summary>04 语言设计与实现 <span style="color:var(--muted);font-weight:400">12</span></summary><div class="nv-group"><a href="F2_非可空与可空类型设计.html">非可空与可空类型设计（F2）</a><a href="类型收窄与绑定语法改进.html">类型收窄与绑定语法改进</a><a href="解构语法实现文档.html">解构语法实现文档</a><a href="enum载荷_设计草案.html">enum 载荷（已实现）</a><a href="注解系统与optkeys设计草案.html">注解系统与 @optkeys（已实现）</a><a href="struct 里const可行性.html">struct 中 const 的可行性</a><a href="struct_extend_设计草案.html">struct 继承设计草案</a><a href="cstruct_packed_align_设计文档.html">C 结构体对齐与 packed 设计</a><a href="错误与空值契约.html">错误与空值契约</a><a href="单一事实来源与重复实现收敛.html">单一事实来源与重复实现收敛</a><a href="寄存式与栈式的差异清单.html">寄存式与栈式的差异清单</a><a href="错误堆栈追踪改进方案.html">错误堆栈追踪改进方案</a></div></details><details><summary>05 GUI · 平台 <span style="color:var(--muted);font-weight:400">15</span></summary><div class="nv-group"><a href="LenoSDL3_Card卡片控件设计文档.html">LenoSDL3_Card卡片控件设计文档</a><a href="archive/LenoSDL3_Table方法表断裂编译器bug排查记录.html">LenoSDL3_Table方法表断裂编译器bug排查记录</a><a href="LenoSDL3_三个疑难排查复盘.html">LenoSDL3_三个疑难排查复盘</a><a href="扩展模块/LenoSDL3_常用API与易踩坑速查.html">LenoSDL3_常用API与易踩坑速查</a><a href="archive/LenoSDL3_打包后窗口句柄下发静默失效排查记录.html">LenoSDL3_打包后窗口句柄下发静默失效排查记录</a><a href="扩展模块/LenoSDL3_控件优化清单.html">LenoSDL3_控件优化清单</a><a href="LenoSDL3_控件实战教程.html">LenoSDL3_控件实战教程</a><a href="LenoSDL3_窗口与控件参考.html">LenoSDL3_窗口与控件参考</a><a href="archive/LenoSDL3_裁剪过多导致闪烁排查记录.html">LenoSDL3_裁剪过多导致闪烁排查记录</a><a href="LenoSDL3像素直写渲染优化.html">LenoSDL3像素直写渲染优化</a><a href="Android正经App路线.html">Android正经App路线</a><a href="archive/Android能力实测_2026-11-18.html">Android能力实测_2026-11-18</a><a href="LenoWeb能力缺口与修复路线.html">LenoWeb能力缺口与修复路线</a><a href="扩展模块/LenoWeb.html">Web · HTTP/HTML/爬虫</a><a href="archive/LenoNet_崩溃问题排查记录.html">LenoNet_崩溃问题排查记录</a></div></details><details><summary>06 案例 · 真实项目 <span style="color:var(--muted);font-weight:400">9</span></summary><div class="nv-group"><a href="案例/Aria.html">Aria</a><a href="案例/AriaDeployd.html">AriaDeployd</a><a href="案例/LenoCleaner.html">LenoCleaner</a><a href="案例/LenoDumate.html">LenoDumate</a><a href="案例/LenoGame.html">LenoGame</a><a href="案例/LenoMusic.html">LenoMusic</a><a href="案例/LenoTrae.html">LenoTrae</a><a href="案例/LenoWorkBuddy.html">LenoWorkBuddy</a><a href="案例/_总览.html">真实项目案例总览</a></div></details><details><summary>07 开发台账 <span style="color:var(--muted);font-weight:400">7</span></summary><div class="nv-group"><a href="待办与路线图.html">待办与路线图</a><a href="待修_2026-11-17_实测发现.html">待修_2026-11-17_实测发现</a><a href="待修_编译与语义问题.html">待修_编译与语义问题</a><a href="类型可见性与use逃生阀修复追踪.html">类型可见性与use逃生阀修复追踪</a><a href="线程并发能力修复追踪.html">线程并发能力修复追踪</a><a href="Leno语言改进建议.html">Leno语言改进建议</a><a href="语言摩擦与隐式契约清单.html">语言摩擦与隐式契约清单</a></div></details><details><summary>08 扩展模块（独立包） <span style="color:var(--muted);font-weight:400">29</span></summary><div class="nv-group"><a href="扩展模块/LenoCLI.html">CLI · 命令行解析</a><a href="扩展模块/LenoCSV.html">CSV · 表格读写</a><a href="扩展模块/LenoCompress.html">Compress · 压缩</a><a href="扩展模块/LenoConfig.html">Config · 配置读取</a><a href="扩展模块/LenoContainers.html">Containers · 栈/队列/LRU</a><a href="扩展模块/LenoCrypto.html">Crypto · 加密</a><a href="扩展模块/LenoFS.html">FS · 文件系统/目录监控</a><a href="扩展模块/LenoGlob.html">Glob · 通配匹配</a><a href="扩展模块/LenoHTTP.html">HTTP · 服务端</a><a href="扩展模块/LenoImage.html">LenoImage</a><a href="扩展模块/LenoMarkdown.html">LenoMarkdown</a><a href="扩展模块/LenoMusic.html">LenoMusic</a><a href="扩展模块/LenoTar.html">LenoTar</a><a href="扩展模块/LenoTemplate.html">LenoTemplate</a><a href="扩展模块/LenoValidate.html">LenoValidate</a><a href="扩展模块/LenoZlib.html">LenoZlib</a><a href="扩展模块/LenoLog.html">Log · 日志</a><a href="扩展模块/LenoMIME.html">MIME · 文件类型识别</a><a href="扩展模块/LenoQR.html">QR · 二维码</a><a href="扩展模块/LenoResult.html">Result · 错误与空值</a><a href="扩展模块/LenoSDL3.html">SDL3 · GUI 渲染</a><a href="扩展模块/LenoStats.html">Stats · 统计</a><a href="扩展模块/LenoSys.html">Sys · 系统/磁盘/进程</a><a href="扩展模块/LenoTUI.html">TUI · 终端输出</a><a href="扩展模块/LenoUUID.html">UUID · 唯一 ID</a><a href="扩展模块/LenoXLSX.html">XLSX · Excel</a><a href="扩展模块/LenoZip.html">Zip · 归档</a><a href="扩展模块/LenoSqlite.html">sqlite3 · 数据库</a><a href="扩展模块/_总览.html">扩展模块总览</a></div></details><details><summary>09 性能 · 排查 · 历史 <span style="color:var(--muted);font-weight:400">32</span></summary><div class="nv-group"><a href="archive/FFI优化方案.html">FFI优化方案</a><a href="archive/GC与分配优化.html">GC与分配优化</a><a href="archive/JIT安全点与去优化_参考实现调研.html">JIT安全点与去优化_参考实现调研</a><a href="archive/JIT实现与调试记录.html">JIT实现与调试记录</a><a href="archive/JIT模块调用优化与bailout排查记录.html">JIT模块调用优化与bailout排查记录</a><a href="archive/JIT闭包与upvalue设计_R5.html">JIT闭包与upvalue设计_R5</a><a href="LENB-format-reverse-notes.html">LENB 格式逆向笔记</a><a href="archive/leno对比.html">Leno vs Python（早期对比 · 已归档）</a><a href="archive/Leno报错提示改进计划.html">Leno报错提示改进计划</a><a href="archive/Leno真实项目可用性评估_2026-11-08.html">Leno真实项目可用性评估_2026-11-08</a><a href="archive/VM字节码校验与崩溃防护设计方案.html">VM字节码校验与崩溃防护设计方案</a><a href="VM自证与语言债_路线_2026-11.html">VM自证与语言债_路线_2026-11</a><a href="async_await入门指南.html">async / await 入门指南</a><a href="archive/代码生成性能排查记录.html">代码生成性能排查记录</a><a href="archive/优化方案_内存态序列化运行.html">优化方案_内存态序列化运行</a><a href="archive/内联器崩溃排查记录.html">内联器崩溃排查记录</a><a href="archive/函数调用性能优化_调用帧与多返回值解构.html">函数调用性能优化_调用帧与多返回值解构</a><a href="archive/多线程struct与模块全局变量问题记录.html">多线程struct与模块全局变量问题记录</a><a href="大对象零拷贝共享设计.html">大对象零拷贝共享设计</a><a href="archive/字节码优化分析.html">字节码优化分析</a><a href="archive/字节码融合指令优化_光线追踪对象版.html">字节码融合指令优化_光线追踪对象版</a><a href="archive/密集数据与FFI能力评估_2026-11-11.html">密集数据与FFI能力评估_2026-11-11</a><a href="archive/性能_分支与枚举.html">性能_分支与枚举</a><a href="archive/性能优化记录.html">性能优化记录</a><a href="archive/性能测试总结_Leno_vs_Python.html">性能测试总结_Leno_vs_Python</a><a href="archive/易用性痛点（TraeSign 移植实录）.html">易用性痛点（TraeSign 移植实录）</a><a href="archive/枚举求值与模块符号表问题.html">枚举求值与模块符号表问题</a><a href="archive/移植音乐下载器实录与待办.html">移植音乐下载器实录与待办</a><a href="窥孔优化复盘.html">窥孔优化复盘</a><a href="编译器崩溃排查手册.html">编译器崩溃排查手册</a><a href="语法改进建议_2026-11-02.html">语法改进建议_2026-11-02</a><a href="archive/语言与框架问题_Aria实战_2026-10-31.html">语言与框架问题_Aria实战_2026-10-31</a></div></details></nav>
+  <main class="content" id="top"><div class="posthead"><span class="ph-cat">03 使用指南</span><h1>cstruct 内存布局与 ABI 对齐</h1><p class="ph-lead">读这篇的前提 ：你要把 cstruct 交给 C 库，或者按二进制格式读写字节约。</p><div class="ph-meta"><span>适用 v0.3.1</span></div></div><h1 id="cstruct-内存布局与-abi-对齐">cstruct 内存布局与 ABI 对齐</h1>
+<blockquote>
+<p><strong>读这篇的前提</strong>：你要把 cstruct 交给 C 库，或者按二进制格式读写字节约。
+只写纯 Leno 代码的话，用普通 <code>struct</code> 就行，<strong>不需要</strong>关心这些。</p>
+<p>本文只讲判断与验证；函数清单见 <a href="module_cstructs.html">cstruct 模块文档</a>。
+实测环境：Windows x64，<code>build/leno.exe</code>（2026-12）。</p>
+</blockquote>
+<hr>
+<h2 id="1-什么时候真的需要它">1. 什么时候真的需要它</h2>
+<p><strong>需要</strong>
+- 绑定 C 库：结构体要按对方的布局传进去（<code>PROCESSENTRY32W</code>、<code>WSADATA</code>、<code>SDL_*</code> 之类）
+- 解析二进制格式：PNG / BMP / ELF / IP 头这类“字节就是契约”的东西
+- 共享内存 / DMA / 驱动交互：对字段偏移和总大小有硬要求</p>
+<p><strong>不需要</strong>
+- 纯 Leno 的数据建模 → 用 <code>struct</code>（字段顺序随便改，没有 padding 概念）
+- JSON / 数据库行 → 用 <code>struct</code> + <code>jsons.fill</code>
+- “只是想要紧凑内存” → cstruct 不是省内存的工具，<code>packed</code> 反而更慢</p>
+<p>一句话：<strong>只有“另一端有既定二进制布局”时才用 cstruct 的对齐控制。</strong></p>
+<hr>
+<h2 id="2-三种写法">2. 三种写法</h2>
+<p>修饰符写在 <strong><code>cstruct</code> 关键字前面</strong>（不是名字后面）：</p>
+<table>
+<thead>
+<tr>
+<th>写法</th>
+<th>等价物</th>
+<th>效果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>packed cstruct X { … }</code></td>
+<td>取消所有字段 padding</td>
+<td>字段紧挨，整体对齐 = 1</td>
+</tr>
+<tr>
+<td><code>align(16) cstruct X { … }</code></td>
+<td>指定整体对齐</td>
+<td>字段仍自然对齐，整体对齐与总大小抬到 16</td>
+</tr>
+<tr>
+<td><code>packed align(16) cstruct X { … }</code></td>
+<td>两者组合</td>
+<td>字段紧凑，整体按 16 对齐（尾部补到 16）</td>
+</tr>
+</tbody>
+</table>
+<p><code>align(N)</code> 的 N 必须是 2 的幂（1/2/4/8/16/32/64）。</p>
+<h3 id="2-1-实测对照-可以照抄验证">2.1 实测对照（可以照抄验证）</h3>
+<pre><code class="language-leno">cstruct Plain { u8 a; i32 b; u8 c }            // size=12 align=4   a@0 b@4 c@8
+packed cstruct Packed { u8 a; i32 b; u8 c }    // size=6  align=1   a@0 b@1 c@5
+
+align(16) cstruct A16 { u8 a; u32 b }          // size=16 align=16  a@0 b@4
+packed align(16) cstruct P3 { u8 a; u16 b }    // size=16 align=16  a@0 b@1
+</code></pre>
+<p>读法：
+- <code>Plain</code> 里 <code>b</code> 前补 3 字节、尾部补 3 字节 → 12
+- <code>Packed</code> 没有 padding，<code>b</code> 从 <strong>1</strong> 开始 → 6
+- <code>A16</code> <strong>字段偏移没变</strong>（b 仍在 4），只是总大小/对齐抬到 16
+- <code>P3</code> 先紧凑（数据 3 字节），再整体补到 16</p>
+<hr>
+<h2 id="3-布局规则">3. 布局规则</h2>
+<p>默认（无修饰符）按自然对齐：</p>
+<ol>
+<li>字段偏移 = 当前偏移向上对齐到该字段的对齐要求</li>
+<li>结构体对齐 = 所有字段对齐要求的最大值</li>
+<li>总大小 = 向上对齐到结构体对齐</li>
+</ol>
+<p><code>u8 a; i32 b; u8 c</code>：</p>
+<pre><code class="language-text">偏移 0      a
+偏移 1..3   padding（把 b 对齐到 4）
+偏移 4..7   b
+偏移 8      c
+偏移 9..11  padding（总大小对齐到 4）
+</code></pre>
+<ul>
+<li><code>packed</code> 让<strong>所有字段按 1 对齐</strong> ⇒ 无 padding，结构体对齐 = 1</li>
+<li><code>align(N)</code> 让<strong>结构体对齐 = max(自然对齐, N)</strong>，总大小按它向上取整</li>
+</ul>
+<h3 id="3-1-packed-对嵌套结构体-不递归">3.1 packed 对嵌套结构体“不递归”</h3>
+<pre><code class="language-leno">cstruct Inner { u8 a; u32 b }             // size=8  align=4
+packed cstruct PInner { u8 a; u32 b }     // size=5  align=1
+
+packed cstruct OuterP { u8 x; Inner inner; u8 y }
+// size=10  inner@1  y@9   ← 外层不再给 Inner 插对齐，但 Inner 内部仍是 8 字节布局
+
+cstruct OuterN { u8 x; PInner inner; u8 y }
+// size=7   inner@1  y@6   ← packed 的 Inner 自身对齐=1，外层也不用补
+</code></pre>
+<p>结论：<code>packed</code> <strong>只影响“怎么摆放字段的起点”</strong>，不会改写内层结构体自己的字段布局。
+两边都要紧凑时，内外都要加 <code>packed</code>。</p>
+<hr>
+<h2 id="4-怎么验证-只靠-leno-就能做完">4. 怎么验证（只靠 Leno 就能做完）</h2>
+<p><strong>别手算偏移，也别写常量。</strong> 全部走类型属性：</p>
+<pre><code class="language-leno">packed cstruct PackedData {
+    u8  a
+    u32 b
+}
+
+main() {
+    print(PackedData.size())            // 5
+    print(PackedData.alignment())       // 1
+    print(PackedData.offset_of(&quot;a&quot;))    // 0
+    print(PackedData.offset_of(&quot;b&quot;))    // 1
+    PackedData.debug()                  // 文本布局（字段名/偏移/大小）
+}
+</code></pre>
+<p>要点：
+- <code>size()</code> / <code>alignment()</code> / <code>offset_of()</code> 是<strong>类型属性</strong>，不需要实例，<code>free</code> 之后也照样能查
+- 程序里访问偏移一律 <code>X.offset_of("字段")</code>，<strong>不要</strong>把 4、8 这类常量写死
+- 字段顺序一改，偏移断言（自己用 <code>_str(...) == "1"</code> 之类写死期望值也行）就会立刻暴露</p>
+<h3 id="4-1-字节级抽查-可疑时">4.1 字节级抽查（可疑时）</h3>
+<pre><code class="language-leno">import ffi
+
+packed cstruct P { u8 a; u32 b }
+
+main() {
+    var p = P.malloc()
+    p.a = 0x11
+    p.b = 0x11223344
+    var base = p.to_ptr()
+    // 小端：44 33 22 11 紧跟在 a 后面
+    print(_str(ffi.read_byte(base, 1)))   // 68（0x44）
+    print(_str(ffi.read_int(base, 1)))    // 287454020 = 0x11223344
+    p.free()
+}
+</code></pre>
+<hr>
+<h2 id="5-真实样例">5. 真实样例</h2>
+<h3 id="5-1-ip-头-20-字节-packed-典型">5.1 IP 头（20 字节，packed 典型）</h3>
+<pre><code class="language-leno">packed cstruct IpHeader {
+    u8  ver_ihl
+    u8  tos
+    u16 total_len
+    u16 id
+    u16 frag
+    u8  ttl
+    u8  proto
+    u16 checksum
+    u32 src
+    u32 dst
+}
+// size=20  align=1；src@12、dst@16
+</code></pre>
+<h3 id="5-2-bmp-文件头-54-字节">5.2 BMP 文件头（54 字节）</h3>
+<p><code>BITMAPFILEHEADER</code>(14) + <code>BITMAPINFOHEADER</code>(40) 是<strong>连续 54 字节、不能有 padding</strong> 的，
+用 <code>packed cstruct</code> 一次声明，比按偏移 <code>write_u16/u32</code> 好读得多。
+（LenoImage 的 BMP 编码就是按这个布局输出的。）</p>
+<h3 id="5-3-png-chunk">5.3 PNG chunk</h3>
+<p>每个 chunk = <code>u32 length</code> + 4 字节 type + 数据 + <code>u32 crc</code>，长度与 CRC 都是<strong>大端</strong>。
+结构体用 <code>packed</code>；字段解析走 <code>bytes.read_u32_be</code> 一类按字节序读的函数——
+<strong>结构体只保证偏移，不负责字节序</strong>。</p>
+<h3 id="5-4-windows-api-结构体">5.4 Windows API 结构体</h3>
+<p><code>PROCESSENTRY32W</code> 这类是<strong>自然对齐</strong>（不要加 packed），但内部有 <code>str16 szExeFile[260]</code>
+和 <code>u64</code> 字段，offset 很容易算错。做法同样是：声明后用 <code>size()</code> / <code>offset_of()</code> 与对方的
+头文件对一遍，别凭记忆写。</p>
+<hr>
+<h2 id="6-踩坑清单">6. 踩坑清单</h2>
+<ol>
+<li><strong>修饰符位置</strong>：<code>packed cstruct X {}</code> ✓；<code>cstruct packed X {}</code> ✗（解析报错）。</li>
+<li><strong>packed 里 <code>i64</code> / <code>f64</code> 的地址不是自然对齐的</strong>。x86 能跑，ARM 上把它当 <code>int64*</code> 交给
+   对方的 C 函数可能异常或明显变慢。跨平台二进制格式用 packed；CPU 侧结构体优先自然对齐。</li>
+<li><strong>嵌套不传染</strong>：外层 <code>packed</code> 只取消“外层给内层插的对齐”，内层自己的 padding 还在（见 3.1）。</li>
+<li><strong>别写死偏移</strong>：字段顺序一改，常量全错且不报错；一律 <code>offset_of</code>。</li>
+<li><strong>字段名不能是关键字</strong>：<code>in</code>、<code>for</code>、<code>is</code> 这类会直接解析失败（实测 <code>u8 in</code> 报「期望字段名」），
+   用 <code>inner</code> / <code>src</code> 这类名字。</li>
+<li><strong>位域宽度</strong>：写 0 或超出底层类型宽度，<strong>编译期报错</strong>（不是静默截断）。</li>
+<li><strong><code>align(N)</code> 不改变字段偏移</strong>，只改总大小/起始地址；别指望它给某个字段单独加对齐。</li>
+<li><strong>数组字段</strong>：<code>u8 data[1024]</code> 的 size 就是 1024（元素个数 × 元素大小），不额外补 padding。</li>
+</ol>
+<hr>
+<h2 id="7-跨平台注意">7. 跨平台注意</h2>
+<table>
+<thead>
+<tr>
+<th>事项</th>
+<th>要点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>指针宽度</td>
+<td><code>Ptr</code> 在 32/64 位不同；跨平台协议不要直接塞指针</td>
+</tr>
+<tr>
+<td><code>i64</code> / <code>f64</code></td>
+<td>32 位平台上可能只保证 4 字节对齐，跨平台结构体避免依赖 8 对齐</td>
+</tr>
+<tr>
+<td>字节序</td>
+<td>cstruct 只排布局，<strong>不转字节序</strong>；网络序用 <code>bytes.read_u32_be</code> / <code>write_u32_be</code></td>
+</tr>
+<tr>
+<td>字符串</td>
+<td>Windows 侧多为 <code>str16</code>（UTF-16LE）；协议里的字符串要自己定长度字段</td>
+</tr>
+<tr>
+<td>位域</td>
+<td>不同编译器/平台的打包顺序不保证一致，跨平台协议别用位域</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="8-发布前检查清单">8. 发布前检查清单</h2>
+<ul>
+<li><input type="checkbox" disabled> <code>X.size()</code> 与对方头文件声明的大小一致</li>
+<li><input type="checkbox" disabled> 每个关键字段的 <code>offset_of</code> 与对方一致</li>
+<li><input type="checkbox" disabled> <code>alignment()</code> 符合预期（尤其 <code>align(N)</code> 的结构体）</li>
+<li><input type="checkbox" disabled> 字节序：协议/文件格式字段用 <code>*_be</code> / <code>*_le</code> 读，而不是直接读结构体字段</li>
+<li><input type="checkbox" disabled> packed 结构体没有把 <code>i64/f64</code> 地址直接交出去（或确认目标平台支持非对齐访问）</li>
+<li><input type="checkbox" disabled> 偏移全部来自 <code>offset_of</code>，代码里搜不到魔法数字</li>
+<li><input type="checkbox" disabled> 加一条“改字段顺序就会失败”的断言，防止以后有人顺手调换字段</li>
+</ul>
+<hr>
+<h2 id="相关文档">相关文档</h2>
+<ul>
+<li><a href="module_cstructs.html">cstruct 模块 API</a>：类型表、<code>size()</code> / <code>offset_of()</code> / <code>to_ptr()</code> 等</li>
+<li><a href="FFI使用指南.html">FFI 使用指南</a>：调用 C 函数、字符串与指针、错误处理</li>
+<li><a href="语言陷阱速查.html">语言陷阱速查</a>：<code>packed</code> / <code>align</code> 的实测尺寸表与常见误写</li>
+<li><a href="cstruct_packed_align_设计文档.html">cstruct packed / align 设计文档</a>：实现细节与验证规则（维护者视角）</li>
+</ul>
+</main>
+  <aside class="side"><div class="catnav"><div class="side-title">按分类导航</div><div class="cn-list"><a href="index.html#docs">入门 · 先读这些<span>14</span></a><a href="index.html#docs">模块 API 参考<span>21</span></a><a href="index.html#docs">使用指南<span>11</span></a><a href="index.html#docs">语言设计与实现<span>12</span></a><a href="index.html#docs">GUI · 平台<span>15</span></a><a href="index.html#docs">案例 · 真实项目<span>9</span></a><a href="index.html#docs">开发台账<span>7</span></a><a href="index.html#docs">扩展模块（独立包）<span>29</span></a><a href="index.html#docs">性能 · 排查 · 历史<span>32</span></a></div></div><div class="side-title">本页目录</div><ul><li><a href="#1-什么时候真的需要它">1. 什么时候真的需要它</a></li><li><a href="#2-三种写法">2. 三种写法</a></li><ul class="lv3"><li><a href="#2-1-实测对照-可以照抄验证">2.1 实测对照（可以照抄验证）</a></li></ul><li><a href="#3-布局规则">3. 布局规则</a></li><ul class="lv3"><li><a href="#3-1-packed-对嵌套结构体-不递归">3.1 packed 对嵌套结构体“不递归”</a></li></ul><li><a href="#4-怎么验证-只靠-leno-就能做完">4. 怎么验证（只靠 Leno 就能做完）</a></li><ul class="lv3"><li><a href="#4-1-字节级抽查-可疑时">4.1 字节级抽查（可疑时）</a></li></ul><li><a href="#5-真实样例">5. 真实样例</a></li><ul class="lv3"><li><a href="#5-1-ip-头-20-字节-packed-典型">5.1 IP 头（20 字节，packed 典型）</a></li><li><a href="#5-2-bmp-文件头-54-字节">5.2 BMP 文件头（54 字节）</a></li><li><a href="#5-3-png-chunk">5.3 PNG chunk</a></li><li><a href="#5-4-windows-api-结构体">5.4 Windows API 结构体</a></li></ul><li><a href="#6-踩坑清单">6. 踩坑清单</a></li><li><a href="#7-跨平台注意">7. 跨平台注意</a></li><li><a href="#8-发布前检查清单">8. 发布前检查清单</a></li><li><a href="#相关文档">相关文档</a></li></ul></aside>
+</div>
+<nav class="pager"><a href="加密算法示例指南.html">← 上一篇</a><a href="F2_非可空与可空类型设计.html">下一篇 →</a></nav>
+<a class="totop" href="#top" title="返回顶部">↑</a>
+<div id="toast" class="toast"></div>
+</body></html>

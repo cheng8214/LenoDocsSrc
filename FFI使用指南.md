@@ -2124,26 +2124,49 @@ main() {
 
 > **提示**：`debug()` 方法会打印结构体的完整布局信息（字段名、偏移、大小），方便与 C 头文件的 `offsetof` 结果对照验证。也可以用 `hex()` 以十六进制转储结构体内存。
 
-#### packed 结构体
+#### packed / align(N)（支持 ✅）
 
-Leno cstruct 目前**不支持** `#pragma pack` 等价物——所有 cstruct 都按自然对齐。如果 C 库使用了 `#pragma pack(1)` 或 `__attribute__((packed))`，需要在 Leno 侧手动添加 padding 字段来对齐：
+需要 C 的 `#pragma pack(1)` / `__attribute__((packed))` / `alignas` 时，把修饰符写在
+**`cstruct` 关键字前面**（不是名字后面）：
+
+| 写法 | 等价 C | 效果 |
+|---|---|---|
+| `packed cstruct X` | `#pragma pack(1)` | 字段紧挨，整体对齐 = 1 |
+| `align(16) cstruct X` | `alignas(16)` | 字段仍按自然对齐排列，整体对齐/总大小抬到 16 |
+| `packed align(16) cstruct X` | `pack(1)` + `alignas(16)` | 字段紧凑，整体按 16 对齐（尾部补到 16） |
 
 ```leno
-// C: #pragma pack(1) 的 packed 结构体
-// struct __attribute__((packed)) PackedData {
-//     uint8_t  a;    // 偏移 0
-//     uint32_t b;    // 偏移 1 (无 padding!)
-// };
+packed cstruct PackedData {
+    u8  a        // offset 0
+    u32 b        // offset 1（无 padding）
+}                // size=5, alignment=1
 
-// Leno 无法直接声明 packed，需手动补 padding 模拟：
-cstruct PackedData {
-    u8 a           // 偏移 0
-    u8 _pad0[3]    // 手动占位（但这样会有 padding）
-    // 注意：Leno 无法完美模拟 packed，建议避免使用 packed 结构体
-}
+align(16) cstruct CacheLine {
+    i64 a
+    i64 b
+}                // size=16, alignment=16
+
+packed align(16) cstruct Packet {
+    u8  magic
+    u16 length
+}                // packed 后 3 字节 → 16 对齐后 size=16
 ```
 
-> **建议**：如果 C 库使用了 packed 结构体，考虑用 `ffi.malloc` + 手动 `write_*`/`read_*` 按偏移操作，而非 cstruct。
+布局一律用编译期属性核对（不依赖实例，`free` 后仍可用）：
+
+```leno
+print(PackedData.size())              // 5
+print(PackedData.alignment())         // 1
+print(PackedData.offset_of("b"))      // 1
+print(CacheLine.alignment())          // 16
+```
+
+> ⚠ `packed` 结构里 `i64/f64` 字段的地址**不是自然对齐**的：x86 能跑，ARM 上直接把它
+> 当 `int64*` 传给 C 可能异常或变慢。跨平台二进制格式用 `packed`，CPU 侧结构体优先自然对齐。
+>
+> 完整对照（含字段偏移/大小实测表）见 [cstruct 模块文档](module_cstructs.html) 的
+> 「packed / align(N)」小节；判断与验证流程见专题
+> [cstruct 内存布局与 ABI 对齐](cstruct内存布局与ABI对齐.html)。
 
 ### 8.6 字节序（Endianness）
 

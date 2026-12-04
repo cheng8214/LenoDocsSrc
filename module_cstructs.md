@@ -101,6 +101,8 @@ cstruct 结构体名 {
 
 默认情况下，cstruct 遵循 C 语言的对齐规则：每个字段按其类型的自然对齐要求排列，中间可能插入填充字节。使用 `packed` 关键字可以取消所有 padding，使字段紧挨排列。
 
+> 什么时候该用、怎么和 C 头文件对拍、跨平台哪些坑：见专题 [cstruct 内存布局与 ABI 对齐](cstruct内存布局与ABI对齐.html)。
+
 ```leno
 // 默认布局（有 padding）
 cstruct Normal {
