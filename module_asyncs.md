@@ -332,6 +332,12 @@ async func fetch_all_users() {
 - 成功: Future 的结果
 - 超时: `null`
 
+> ★ 2026-12-05：**函数本身返回的是 Future**，要写 `await asyncs.timeout(f, ms)` 才拿到结果/超时 null。
+> 修复了一个时序竞态：目标 Future **在调用时就已经完成**的情况下，旧实现直接返回裸结果
+> （int / null）而不是 Future ⇒ `await` 收到非 Future，报「await 只能等待 Future 对象」；
+> 若目标是**失败**的 Future，真正的错误还会被这条误报盖掉。任务跑得快时必现。
+> 现在已完成路径也返回 Future 本身，由 `await` 立即取结果 / **重抛原错误** ✓
+
 ```leno
 async func slow_operation():string {
     await asyncs.sleep(2000)  // 2秒
