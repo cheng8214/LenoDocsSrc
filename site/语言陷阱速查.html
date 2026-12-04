@@ -1767,6 +1767,46 @@ func makeLog(): Dict { ... }
 <td>face 方法<strong>少传实参</strong>（<code>f.run()</code> 而 <code>run(int x)</code>）编译全绿、运行期竟把<strong>接收者对象</strong>当返回值（静态却标 int）</td>
 <td>✅ 2026-12-03：<strong>编译错误</strong>（face 声明不支持默认值 ⇒ 参数个数必须精确；同文件 / 跨模块 / 表达式位置都查）</td>
 </tr>
+<tr>
+<td>限定名 <code>new m.S(); s.set()</code>（<strong>不</strong> <code>use m.S</code>）少传必填实参编译全绿、运行期形参是 null</td>
+<td>✅ 2026-12-04：<strong>编译错误</strong>（"无占位符"备用分支补"参数不足"；<code>use</code> 与限定名两条路径口径统一）</td>
+</tr>
+<tr>
+<td>face 声明非空返回 <code>func run(): int</code>，实现却写 <code>func run(): int?</code> 编译全绿、调用方当非空用</td>
+<td>✅ 2026-12-04：<strong>编译错误</strong>（face/impl 返回类型补可空性检查；face 非空 + 实现可空才报，反向安全不误报）</td>
+</tr>
+<tr>
+<td>cstruct 位域写 <code>u32 a : 0</code> —— 0 与"非位域"无法区分，被当普通字段（<code>u32 a:0; u32 b:3</code> 的 <code>size()</code> 静默变 8，正确应 4）</td>
+<td>✅ 2026-12-04：<strong>编译错误</strong>（显式位域宽度必须 1..64 的整数；也挡住 <code>:4294967296</code> 这类 <code>(int)double</code> 截断成 0 的写法）</td>
+</tr>
+<tr>
+<td><code>var raw = p.to_ptr(); p.free(); ffi.read_int(raw, 0)</code> 先取指针后释放 ⇒ <strong>静默读到已释放内存</strong>（字段地址 <code>&amp;f</code> 同理）</td>
+<td>✅ 2026-12-04：<strong>运行期抛错</strong>（<code>ObjFFIPointer</code> 回指宿主 cstruct/数组并由 GC 保活，读写前校验宿主存活）</td>
+</tr>
+<tr>
+<td><code>jsons.encode(Dict[int, ...])</code> 多个整数键 ⇒ 键值对之间<strong>缺逗号</strong>，产出 <code>{"1":"a""2":"b"}</code> 这种非法 JSON（自己 decode 回来是 null）</td>
+<td>✅ 2026-12-04：<strong>已修复</strong>（整数键在 ObjDict 数组部分、不计入 <code>count</code>；逗号判据改按 order 实际非空键计数）</td>
+</tr>
+<tr>
+<td>impl 泛型 face 时：<code>impl Cmp</code>（漏实参）/ <code>impl Cmp[int,string]</code>（多给）/ <code>impl Cmp[Nope]</code>（未定义）编译全绿；<code>impl Cmp[int]</code> 却写 <code>func cmp(string)</code> 也不报（<code>T</code> 被当通配）</td>
+<td>✅ 2026-12-04：<strong>编译错误</strong>（校验类型实参个数 + 逐个 <code>check_undefined_type</code>；本地 face 形参先按 <code>T→实参</code> 替换 <code>T</code>/<code>Array[T]</code> 再比对）</td>
+</tr>
+<tr>
+<td><code>Ptr[int] p; p[0] = "s"</code>（或赋 struct）编译全绿、运行期<strong>静默写 0</strong>（值丢失）；<code>Ptr[f32] p; p[0] = "x"</code> 静默写 0.0</td>
+<td>✅ 2026-12-04：<strong>编译错误</strong>（Typed Ptr 下标写补元素类型检查；<strong>数字之间按 C 隐式转换放行</strong>，<code>Ptr[f32]; p[0]=1</code> 不误报）</td>
+</tr>
+<tr>
+<td>face impl 只比最外层：<code>impl Cmp[Box[int]]</code> 写 <code>cmp(Box[string])</code>、<code>impl Conv[int]</code> 返回 <code>Array[string]</code>（face 是 <code>Array[T]</code>）都漏检</td>
+<td>✅ 2026-12-04：<strong>编译错误</strong>（形参/返回先按 <code>T→实参</code> 完整替换，Array/Dict 元素、同名泛型 struct 实参用 <code>type_equals</code> 逐层比；普通 struct 允许协变返回不误报）</td>
+</tr>
+<tr>
+<td>泛型字段带具体默认值：<code>struct Box[T] { T v = 0 }</code> 定义处检查走 <code>type_is_compatible(T, int)</code>（泛型形参什么都收）⇒ 零诊断；<code>new Box[string]()</code> 后字段里装 int 0，<code>string s = b.v</code> 仍按 string 静态通过（实测打出 <code>"0"</code> ✗ 静默错值）；<code>Array[T] items = [1, 2]</code> 同理</td>
+<td>✅ 2026-12-04：<strong>编译错误</strong>（声明类型含类型参数时，默认值只允许 <code>null</code> / 空容器 <code>[]</code> / <code>{}</code>，其它具体值请在 <code>new</code> 时按字段赋；null / 空容器不误报）</td>
+</tr>
+<tr>
+<td>跨模块泛型函数<strong>未写显式 <code>[T]</code></strong> 时返回类型不代入推断结果：<code>m.wrap(1)</code>（<code>wrap[T](T v): Wrap[T]</code>）的静态类型停在 <code>Wrap[T]</code>，而 T 什么都收 ⇒ <code>Wrap[string] w = m.wrap(1)</code> 编译全绿、运行期字段里装 int（<code>string s = w.v</code> 打出 <code>"1"</code> ✗ 静默错值）</td>
+<td>✅ 2026-12-04：<strong>编译错误</strong>（返回类型代入补"从实参推断"，局部数组不写回 AST）。口径窄：裸泛型槽位仅单类型参数时兜底、Array/Dict/Ptr/同形 struct 逐层绑定，<strong>不下钻函数类型</strong>（回调推断会误伤依赖"泛型未定⇒宽松"的既有代码）；参数类型检查仍只认显式实参</td>
+</tr>
 </tbody>
 </table>
 <hr>

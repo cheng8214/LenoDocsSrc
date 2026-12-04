@@ -1240,6 +1240,56 @@ A ≠ B 且无显式转换 ⇒ 编错）；至少对 <strong>struct 元素</stro
 <td>同文件 / 跨模块补"参数不足"；表达式位置补 face 检查调用</td>
 <td><code>6dbe868b</code></td>
 </tr>
+<tr>
+<td>限定名 <code>new m.S(); s.set()</code>（<strong>不</strong> <code>use m.S</code>）少传必填实参仍静默</td>
+<td>"无占位符"备用分支补"参数不足"（此前只查过多）</td>
+<td><code>a8acf8e2</code></td>
+</tr>
+<tr>
+<td>face 声明非空返回 <code>: int</code>，实现却 <code>: int?</code> —— 只比 TypeKind 不比 nullable ⇒ 静默</td>
+<td>face/impl 返回类型补可空性检查（face 非空 + 实现可空才报）</td>
+<td><code>023f8470</code></td>
+</tr>
+<tr>
+<td>cstruct 位域 <code>:0</code> 与非位域都存成 0 ⇒ <code>u32 a:0; u32 b:3</code> 布局错（size 8 而非 4），<code>:0</code> 字段还能读写</td>
+<td>解析层拒绝显式宽度 &lt;1 或 &gt;64（含 <code>(int)double</code> 截断）</td>
+<td><code>aa758aa3</code></td>
+</tr>
+<tr>
+<td><code>to_ptr()</code> 早于 <code>free()</code> 取得、释放后再用 ⇒ 静默读已释放内存（字段地址 <code>&amp;f</code> 同理）</td>
+<td>Ptr 回指宿主并 GC 保活，读写前校验 cstruct/数组存活</td>
+<td><code>a409dd7e</code></td>
+</tr>
+<tr>
+<td>整数键字典 <code>jsons.encode</code> 键值对间缺逗号（数组部分不计入 dict-&gt;count）⇒ 非法 JSON，decode 回 null</td>
+<td>逗号判据改按 order 实际非空键计数</td>
+<td><code>92a33f2b</code></td>
+</tr>
+<tr>
+<td>impl 泛型 face 漏/多/未定义类型实参，及方法形参未按 <code>T</code> 替换（<code>impl Cmp[int]</code> 写 <code>cmp(string)</code>）均静默</td>
+<td>校验实参个数 + <code>check_undefined_type</code>；本地 face 形参按 <code>T→实参</code> 替换后比对</td>
+<td><code>22cbe228</code></td>
+</tr>
+<tr>
+<td><code>Ptr[int] p; p[0] = "s"</code>（或 struct）静默写 0；<code>Ptr[f32]; p[0]="x"</code> 静默写 0.0（下标写只查 Array/Dict，Ptr 落空）</td>
+<td>下标写门加 <code>TYPE_PTR_GENERIC</code>；Ptr 只拦非数字写入，数字按 C 隐式转换放行</td>
+<td><code>431e9474</code></td>
+</tr>
+<tr>
+<td>泛型 face impl 只比最外层：<code>impl Cmp[Box[int]]</code> 写 <code>cmp(Box[string])</code>、返回 <code>Array[T]</code> 实现成 <code>Array[string]</code> 漏检</td>
+<td>形参/返回按 <code>T→实参</code> 完整替换后，Array/Dict 元素与同名泛型 struct 实参用 <code>type_equals</code> 逐层比</td>
+<td><code>fcd9bcfc</code></td>
+</tr>
+<tr>
+<td>泛型字段的具体默认值：<code>T v = 0</code> / <code>Array[T] items = [1,2]</code> 定义处被 <code>TYPE_GENERIC_PARAM</code> 的"什么都收"放行 ⇒ 实例化成别的类型后字段里静默装着不匹配的值（<code>string s = b.v</code> 打出 <code>"0"</code>）</td>
+<td>声明类型含类型参数时默认值只允许 null / 空容器（<code>[]</code> / <code>{}</code>），其它具体值编译期拒绝并提示在 <code>new</code> 时赋值</td>
+<td><code>d64ef3a0</code></td>
+</tr>
+<tr>
+<td>跨模块泛型函数未写显式 <code>[T]</code> 时返回类型不代入推断结果：<code>Wrap[string] w = m.wrap(1)</code> 编译全绿，静态类型却是 <code>Wrap[T]</code>（T 什么都收）⇒ 运行期字段里装 int</td>
+<td>返回类型代入补"从实参推断"（局部数组不写回 AST）；窄口径（不下钻函数类型），参数检查仍只认显式实参，避免误伤 orDefault 类宽松用例</td>
+<td><code>0168e3a8</code></td>
+</tr>
 </tbody>
 </table>
 <p><strong>仍保留的宽松（有意，非缺口）</strong>：
