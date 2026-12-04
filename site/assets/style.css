@@ -738,3 +738,13 @@ footer [data-pv]{color:var(--muted)}
 .tb-inner a:last-child{padding-right:0}
 @media(max-width:760px){.tb-inner{padding:0 14px}.tb-inner a{padding-right:18px}}
 .tb-inner{width:100%}
+
+/* 导航项：当前页深绿实心；hover 用半透明白，两者明确区分 */
+.tutorialbar a:hover{background:rgba(255,255,255,.18);text-decoration:none}
+.tutorialbar a.on{background:var(--tool-dark);text-decoration:none}
+/* 文字在高亮块里居中：左右 padding 对称 15px；
+   容器左 padding 减到 9px，9+15=24，首项文字仍与 .wrap 标题对齐 */
+.tb-inner{padding-left:9px;padding-right:9px}
+.tb-inner a{padding:9px 15px}
+.tb-inner a:last-child{padding-right:15px}
+@media(max-width:760px){.tb-inner{padding-left:0;padding-right:0}.tb-inner a{padding:8px 12px}}
