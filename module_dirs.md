@@ -99,6 +99,12 @@ dirs.cwd()  // "D:\\CLeno\\Leno" (Windows)
 
 **返回**: `string` - 绝对路径
 
+> ★ 2026-12-05：**路径不存在时也会做词法规范化**（与 Windows `_wfullpath` / Python `os.path.abspath`
+> 同口径）：消掉 `.` / `..`、收拢重复分隔符、空串 ⇒ `cwd`（不带多余尾随分隔符）。
+> 此前 POSIX 在 `realpath` 失败时直接拼 `cwd + "/" + path` ⇒ `abspath("./x")` 得 `/cwd/./x`、
+> `abspath("a/../x")` 不消解、`abspath("")` 多一个尾随 `/`，而 Windows 是规范的 ⇒ 两平台不一致 ✗
+> （"先 abspath 拼输出路径、再创建文件"正是路径**还不存在**的常见用法）。
+
 ```leno
 dirs.abspath("src/module/io")     // "D:\\CLeno\\Leno\\src\\module\\io"
 dirs.abspath("./test.txt")        // "D:\\CLeno\\Leno\\test.txt"
