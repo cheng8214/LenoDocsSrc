@@ -611,8 +611,11 @@ body{background:var(--paper);color:var(--ink);font-size:14px;line-height:1.75;
   font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 :focus-visible{outline:2px solid var(--signal);outline-offset:2px;border-radius:2px}
 code,pre,.num{font-family:Consolas,"Courier New",monospace}
-/* 顶栏品牌：纯色，不用等宽 */
-.brand{font-family:inherit;font-weight:800;letter-spacing:-.5px;font-size:19px}
+/* 顶栏品牌：纯色，不用等宽
+   ⚠ 首页用的是 class="logo"（不是 brand），必须显式给 color，
+     否则继承 a{color:var(--accent)} 变蓝色，和其它页面的深绿 logo 不一致 */
+.brand,.logo{font-family:inherit;font-weight:800;letter-spacing:-.5px;font-size:19px;color:var(--ink)}
+.brand:hover,.logo:hover{color:var(--ink);text-decoration:none}
 
 /* 绿色工具栏：覆盖之前任意配色，扁平无阴影 */
 .tutorialbar{display:flex;flex-wrap:wrap;gap:0;background:var(--tool);padding:0 24px;box-shadow:none}
