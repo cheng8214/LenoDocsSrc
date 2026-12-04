@@ -193,9 +193,10 @@ func dl_notes():string {
 //   base 用调用方传入（子目录页要 "../"）；当前分类用 cur 标记高亮。
 func tutorialbar(string base, string cur):string {
     Array[string] out = ["<nav class=\"tutorialbar\" aria-label=\"站点导航\">"]
-    Array[string] names = ["首页", "入门教程", "作品", "文档", "案例", "下载", "源码", "更新"]
+    // 案例不单列导航项：作品页是总入口，案例详情页是它的下一层（点卡片进入）
+    Array[string] names = ["首页", "入门教程", "作品", "文档", "下载", "源码", "更新"]
     Array[string] hrefs = ["index.html", "Leno零基础入门.html", "apps.html", "docs.html",
-                           "案例/_总览.html", "download.html", "source.html", "updates.html"]
+                           "download.html", "source.html", "updates.html"]
     var i = 0
     while i < names.len() {
         var cls = ""
@@ -1029,7 +1030,7 @@ main() {
                                    c.tagline, c.lead, _str(c.files), _str(c.lines),
                                    case_hero_tags(c), case_links(c, base), case_shot(c, base),
                                    case_highlights(c), case_takeaways(c), body,
-                                   case_related(rel, base), rel, tutorialbar(base, "案例")]
+                                   case_related(rel, base), rel, tutorialbar(base, "作品")]
             files.write(out_path, fill(T_CASE, ckeys, cvals))
         } else if rel == "案例/_总览.md" {
             // 案例索引页：保留文档三栏（内容就是表格+说明），但归到「案例」板块：
@@ -1046,7 +1047,7 @@ main() {
             while ik < keys.len() {
                 string k = keys[ik]
                 if k == "nav" { vals[ik] = strings.join(nav, "") }
-                eif k == "tutorialbar" { vals[ik] = tutorialbar(base, "案例") }
+                eif k == "tutorialbar" { vals[ik] = tutorialbar(base, "作品") }
                 eif k == "navtitle" { vals[ik] = "案例项目" }
                 eif k == "catnav" { vals[ik] = "" }   // 案例索引页不需要文档的"按分类导航"
                 ik += 1

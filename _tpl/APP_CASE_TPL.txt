@@ -18,7 +18,7 @@
     <div id="results" class="results"></div>
   </div>
   {tools}
-  <span class="crumb"><a href="{base}index.html">首页</a><span class="sep">/</span><a href="{base}案例/_总览.html">真实案例</a><span class="sep">/</span><span class="here">{name}</span></span>
+  <span class="crumb"><a href="{base}index.html">首页</a><span class="sep">/</span><a href="{base}apps.html">作品</a><span class="sep">/</span><span class="here">{name}</span></span>
 </header>
 {tutorialbar}
 <main class="home case-home">
@@ -67,7 +67,7 @@
     </section>
 
     <div class="footnote">页面由 <code>build_html.leno</code> 从 <code>{file}</code> + <code>_tpl/APP_CASE_TPL.txt</code> 生成 ·
-      <a href="{base}案例/_总览.html">案例总览</a> · <a href="{base}index.html">返回首页</a></div>
+      <a href="{base}apps.html">全部作品</a> · <a href="{base}index.html">返回首页</a></div>
   </div>
 </main>
 <a class="totop" href="#top" title="返回顶部">↑</a>
