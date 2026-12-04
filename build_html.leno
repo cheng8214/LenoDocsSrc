@@ -1121,36 +1121,72 @@ main() {
         files.write(dirs.join(OUT, "docs.html"), fill(T_DOCS, kkeys, kvals))
     }
 
-    // 作品页 apps.html：八个真实项目的证据墙
+    // 作品页 apps.html：按类型分组的卡片墙（图片 + 介绍 + 下载次数）
     if T_APPS != "" {
-        Array[string] works = []
-        for data.APPS to a {
-            string page = ""
-            if a.page != "" { page = a.page }
-            else if a.zip != "" { page = a.name.to_lower() + ".html" }
-            else if a.docs != "" { page = a.docs }
-            string label = a.name
-            if page != "" { label = "<a href=\"" + page + "\">" + esc_html(a.name) + "</a>" }
-            else { label = esc_html(a.name) }
-            // 右列是代码行数（来自案例数据 CASES），不是安装包大小
-            string lines = ""
-            var ci2 = case_find("案例/" + a.name + ".md")
-            if ci2 >= 0 {
-                lines = _str(data.CASES[ci2].lines) + " 行"
-            } else if a.zip != "" {
-                lines = dl_size_text(a.zip)
+        // 取 tag 的第二段（"桌面 · 音乐" → "音乐"）作分类；固定顺序避免散列乱序
+        Array[string] cat_order = ["音乐", "游戏", "系统工具", "自动化", "签到", "运维"]
+        Array[string] rails = []
+        Array[string] groups = []
+        var gi = 0
+        while gi < cat_order.len() {
+            string cat = cat_order[gi]
+            Array[string] cards = []
+            int count = 0
+            for data.APPS to a {
+                // 只取 tag 中 "·" 之后的部分做匹配
+                string sub = a.tag
+                int dot = sub.find("·")
+                if dot >= 0 { sub = sub.slice(dot + 1, sub.len() - 1).trim() }
+                if sub != cat { continue }
+                count += 1
+
+                string page = ""
+                if a.page != "" { page = a.page }
+                eif a.zip != "" { page = a.name.to_lower() + ".html" }
+                eif a.docs != "" { page = a.docs }
+
+                // 卡片图：优先用案例页的实测截图（CASES.shot），没有则给出占位文字
+                string shot = ""
+                var ci2 = case_find("案例/" + a.name + ".md")
+                string lines = ""
+                if ci2 >= 0 {
+                    if data.CASES[ci2].shot != "" {
+                        shot = "<img src=\"" + data.CASES[ci2].shot + "\" alt=\""
+                               + esc_html(a.name) + " 运行截图\" loading=\"lazy\" decoding=\"async\">"
+                    }
+                    lines = _str(data.CASES[ci2].lines) + " 行"
+                }
+                if shot == "" { shot = "<span class=\"no-shot\">无截图</span>" }
+
+                // 下载次数：站内包才有（/dlc/ 计次），并用 /dlc/ 直链下载
+                string dlcount = ""
+                string dlbtn = ""
+                if a.zip != "" {
+                    dlcount = "<span class=\"dl-count\" data-dl=\"" + a.zip + "\">—</span>"
+                    dlbtn = "<a class=\"btn small\" href=\"/dlc/" + a.zip + "\">下载</a>"
+                }
+
+                string title = esc_html(a.name)
+                if page != "" { title = "<a href=\"" + page + "\">" + title + "</a>" }
+                cards.add("<article class=\"app-card\"><div class=\"ac-shot\">" + shot + "</div>"
+                          + "<div class=\"ac-body\"><h3>" + title + "</h3>"
+                          + "<p>" + esc_html(a.desc) + "</p>"
+                          + "<div class=\"ac-foot\"><span>" + lines + "</span>" + dlcount + dlbtn
+                          + "</div></div></article>")
             }
-            // 站内包显示下载次数（/dlc/ 计次），无站内包如实留空
-            string dlcount = ""
-            if a.zip != "" {
-                dlcount = "<span class=\"dl-count\" data-dl=\"" + a.zip + "\">—</span>"
+            if count > 0 {
+                string anchor = "cat-" + cat
+                rails.add("<li><a href=\"#" + anchor + "\">" + esc_html(cat)
+                          + "<span class=\"num\">" + _str(count) + "</span></a></li>")
+                groups.add("<section class=\"cat\" id=\"" + anchor + "\"><h2>" + esc_html(cat)
+                           + "</h2><div class=\"app-grid\">" + strings.join(cards, "")
+                           + "</div></section>")
             }
-            works.add("<li class=\"work\"><span class=\"wn\">" + label + "</span>"
-                      + "<span class=\"wd\">" + esc_html(a.desc) + dlcount + "</span>"
-                      + "<span class=\"wc\">" + lines + "</span></li>")
+            gi += 1
         }
-        Array[string] akeys = ["site", "base", "tools", "tutorialbar", "works"]
-        Array[string] avals = [data.SITE_TITLE, "", T_TOOLS, tutorialbar("", "作品"), strings.join(works, "")]
+        Array[string] akeys = ["site", "base", "tools", "tutorialbar", "rails", "groups"]
+        Array[string] avals = [data.SITE_TITLE, "", T_TOOLS, tutorialbar("", "作品"),
+                               strings.join(rails, ""), strings.join(groups, "\n")]
         files.write(dirs.join(OUT, "apps.html"), fill(T_APPS, akeys, avals))
     }
 
