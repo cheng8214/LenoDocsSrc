@@ -1167,13 +1167,18 @@ main() {
                     dlbtn = "<a class=\"btn small\" href=\"/dlc/" + a.zip + "\">下载</a>"
                 }
 
-                string title = esc_html(a.name)
-                if page != "" { title = "<a href=\"" + page + "\">" + title + "</a>" }
-                cards.add("<article class=\"app-card\"><div class=\"ac-shot\">" + shot + "</div>"
-                          + "<div class=\"ac-body\"><h3>" + title + "</h3>"
-                          + "<p>" + esc_html(a.desc) + "</p>"
+                // 整张卡片可点进详情：图片/标题/介绍都包在同一个 <a> 里；
+                //   下载按钮放在 <a> 外面，避免嵌套可点元素（点按钮只下载，不进详情）
+                string inner = "<div class=\"ac-shot\">" + shot + "</div>"
+                               + "<div class=\"ac-body\"><h3>" + esc_html(a.name) + "</h3>"
+                               + "<p>" + esc_html(a.desc) + "</p></div>"
+                string link = inner
+                if page != "" {
+                    link = "<a class=\"ac-link\" href=\"" + page + "\">" + inner + "</a>"
+                }
+                cards.add("<article class=\"app-card\">" + link
                           + "<div class=\"ac-foot\"><span>" + lines + "</span>" + dlcount + dlbtn
-                          + "</div></div></article>")
+                          + "</div></article>")
             }
             if count > 0 {
                 string anchor = "cat-" + cat
