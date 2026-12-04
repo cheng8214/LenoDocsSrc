@@ -762,3 +762,7 @@ footer [data-pv]{color:var(--muted)}
   font-size:22px;font-weight:700;color:var(--ink);line-height:1.2}
 .facts-strip span{display:block;color:var(--mute);font-size:12px;margin-top:2px}
 @media(max-width:760px){.facts-strip b{font-size:18px}.facts-strip>div{padding:8px 10px}}
+
+/* 顶栏品牌 logo：真 Leno 标志，尺寸贴合顶栏高度 */
+.brand{display:inline-flex;align-items:center;gap:8px}
+.brand-logo{width:28px;height:28px;display:block;border-radius:6px}
