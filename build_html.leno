@@ -194,9 +194,10 @@ func dl_notes():string {
 func tutorialbar(string base, string cur):string {
     // 内层容器和 .wrap 用同一套 max-width + padding，保证导航首项与正文标题左边缘对齐
     Array[string] out = ["<nav class=\"tutorialbar\" aria-label=\"站点导航\"><div class=\"tb-inner\">"]
-    // 案例不单列导航项：作品页是总入口，案例详情页是它的下一层（点卡片进入）
-    Array[string] names = ["首页", "入门教程", "作品", "文档", "下载", "源码", "更新"]
-    Array[string] hrefs = ["index.html", "Leno零基础入门.html", "apps.html", "docs.html",
+    // 案例与入门教程都不单列：案例是作品的下一层，入门教程是文档的一篇，
+    //   两者都在各自总入口里可达，避免导航重复且永远不高亮的空项。
+    Array[string] names = ["首页", "作品", "文档", "下载", "源码", "更新"]
+    Array[string] hrefs = ["index.html", "apps.html", "docs.html",
                            "download.html", "source.html", "updates.html"]
     var i = 0
     while i < names.len() {
