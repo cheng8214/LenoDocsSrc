@@ -65,6 +65,68 @@ main() {
     </div>
   </section>
 
+  <!-- 语言特性：每条给一段真实可跑的短代码，不写形容词堆砌 -->
+  <section class="home-sec">
+    <h2>语言能提供什么</h2>
+    <p class="sec-sub">不是特性清单，是四段能直接跑的代码。语法细节都在文档里。</p>
+    <div class="feat-grid">
+      <div class="feat">
+        <h3>静态类型 + 可空收窄</h3>
+        <pre><code>string? name = null
+if name != null {
+    print("有名字：" + name) // 已收窄
+}</code></pre>
+        <a href="Leno零基础入门.html#5-变量的类型">看文档 →</a>
+      </div>
+      <div class="feat">
+        <h3>模块系统</h3>
+        <pre><code>import maths
+import "mylib.leno" as lib
+
+int r = maths.sqrt(16)</code></pre>
+        <a href="Leno零基础入门.html#14-模块">看文档 →</a>
+      </div>
+      <div class="feat">
+        <h3>FFI 直达系统</h3>
+        <pre><code>int libc = ffi.load("msvcrt")
+int len = ffi.call_int(libc, "strlen", "Leno")</code></pre>
+        <a href="FFI使用指南.html">看文档 →</a>
+      </div>
+      <div class="feat">
+        <h3>线程与 async</h3>
+        <pre><code>async work() {
+    asyncs.yield()
+    print("done")
+}</code></pre>
+        <a href="module_asyncs.html">看文档 →</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 三步上手：把"下载"这个动作之后的路径写清楚 -->
+  <section class="home-sec">
+    <h2>三步跑起来</h2>
+    <p class="sec-sub">从下载到第一个程序，不需要配置环境。</p>
+    <ol class="steps">
+      <li><b>1</b><div><strong>下载 leno.exe</strong><span>Windows / Linux 单文件，解压即用</span></div></li>
+      <li><b>2</b><div><strong>写 hello.leno</strong><span>记事本就行，扩展名是 .leno</span></div></li>
+      <li><b>3</b><div><strong>命令行运行</strong><span><code>leno hello.leno</code> —— 编译和运行一步完成</span></div></li>
+    </ol>
+    <a class="btn primary" href="download.html">下载 Leno</a>
+  </section>
+
+  <!-- 真实项目：一张带截图的代表作品，把"能用什么做"落到看得见的证据 -->
+  <section class="home-sec">
+    <h2>它在真实项目里</h2>
+    <p class="sec-sub">Aria 是一个带逐字歌词、频谱和桌面歌词小窗的音乐客户端，27,475 行 Leno 代码。</p>
+    <a class="spotlight" href="案例/Aria.html">
+      <img src="images/案例/aria-1-app.png" alt="Aria 音乐播放器运行截图" loading="lazy">
+      <div><strong>Aria · 桌面音乐客户端</strong>
+        <span>79 个 .leno 文件 · 逐字歌词 / 多音源 / 频谱 · Apache-2.0 开源</span>
+        <em>看它怎么写的 →</em></div>
+    </a>
+  </section>
+
   <section class="entries" aria-label="站点入口">
     <a class="entry" href="docs.html"><strong>文档中心</strong><span>149 篇，按九类整理，可全文检索</span></a>
     <a class="entry" href="apps.html"><strong>用 Leno 写的软件</strong><span>八个真实项目，含代码量与写法</span></a>

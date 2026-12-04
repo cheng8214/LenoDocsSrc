@@ -766,3 +766,37 @@ footer [data-pv]{color:var(--muted)}
 /* 顶栏品牌 logo：真 Leno 标志，尺寸贴合顶栏高度 */
 .brand{display:inline-flex;align-items:center;gap:8px}
 .brand-logo{width:28px;height:28px;display:block;border-radius:6px}
+
+/* 首页内容区：与 GitHub/Gitee 项目页同层次（特性 / 上手 / 证据），但无卡片阴影 */
+.home-sec{margin-top:46px}
+.home-sec>h2{font-size:19px;margin:0 0 4px;letter-spacing:-.2px}
+.home-sec .sec-sub{color:var(--mute);font-size:13px;margin:0 0 18px}
+.feat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+@media(max-width:1000px){.feat-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:600px){.feat-grid{grid-template-columns:1fr}}
+.feat{border:1px solid var(--line);border-radius:6px;padding:14px 16px;background:var(--panel)}
+.feat h3{margin:0 0 10px;font-size:14px}
+.feat pre{margin:0 0 10px;padding:10px 12px;background:var(--code);border-radius:4px;
+  overflow:auto;font:12px/1.6 Consolas,"Courier New",monospace;color:var(--ink)}
+.feat pre code{background:none;padding:0}
+.feat a{font-size:12px}
+.steps{list-style:none;margin:0 0 20px;padding:0;display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.steps li{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);
+  border-radius:6px;padding:14px 16px;background:var(--panel)}
+.steps li>b{flex:none;width:26px;height:26px;border-radius:4px;background:var(--tool);
+  color:#fff;text-align:center;line-height:26px;font-size:13px}
+.steps li strong{display:block;font-size:14px}
+.steps li span{display:block;color:var(--mute);font-size:12.5px;margin-top:2px}
+.steps li code{font-size:12px}
+.spotlight{display:grid;grid-template-columns:280px 1fr;gap:0;border:1px solid var(--line);
+  border-radius:6px;overflow:hidden;background:var(--panel);color:var(--ink)}
+.spotlight:hover{border-color:var(--tool);text-decoration:none}
+.spotlight img{width:100%;height:170px;object-fit:cover;object-position:top center;
+  border-right:1px solid var(--line)}
+.spotlight div{padding:20px 22px;display:flex;flex-direction:column;justify-content:center}
+.spotlight strong{font-size:17px;margin-bottom:8px}
+.spotlight span{color:var(--mute);font-size:13px}
+.spotlight em{color:var(--tool-dark);font-style:normal;font-size:13px;margin-top:14px}
+@media(max-width:760px){.spotlight{grid-template-columns:1fr}
+  .spotlight img{height:150px;border-right:0;border-bottom:1px solid var(--line)}}
