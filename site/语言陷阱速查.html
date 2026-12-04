@@ -1820,6 +1820,10 @@ func makeLog(): Dict { ... }
 <td>✅ 2026-12-04：<strong>已修复</strong>（单类型参数按实例 <code>generic_type_args</code> 解析成 TypeKind 再走既有转换：标量 / <code>Array[T]</code> / <code>Dict[K,T]</code> / struct 实参；多类型参数 <code>Pair[K,V]</code> 不猜，保持原样）</td>
 </tr>
 <tr>
+<td><code>jsons.fill</code> 遇泛型实参<strong>本身是容器</strong>：<code>Box[Array[int]]</code> 的 <code>T v</code> 填 <code>{"v":["1",2.9]}</code> 后槽位里是 string/float；<code>Box[any]</code> / 未解析的 <code>Box[T]</code> 更糟——被当成 struct 名造实例失败 ⇒ 字段被置 null（原值丢失）</td>
+<td>✅ 2026-12-04：<strong>已修复</strong>（类型名字符串还原成声明类型树再递归转：<code>Array</code> / <code>Dict</code> / 标量 / 已定义 struct；<code>any</code> 与未定义名按"原样"不丢数据；解析不了的泛型 struct 实参保持原样）</td>
+</tr>
+<tr>
 <td>泛型形参的具体值：<code>func z[T](T x = 0)</code> 实例化成 string 后默认 0 进形参；<code>func f[T](T x): T { return 0 }</code> 返回 int；泛型体里 <code>self.v = 0</code> 字段装 int（全零诊断）</td>
 <td>✅ 2026-12-04：默认值 <strong>编译错误</strong>；函数体里的 return / 字段写 <code>[具体值流入类型形参]</code> <strong>警告</strong>（null/any/泛型形参/空容器与 <code>[T: int]</code> 等约束匹配不报）</td>
 </tr>

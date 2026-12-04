@@ -1305,6 +1305,11 @@ A ≠ B 且无显式转换 ⇒ 编错）；至少对 <strong>struct 元素</stro
 <td><code>cb04c4f6</code></td>
 </tr>
 <tr>
+<td><code>jsons.fill</code> 泛型实参本身是容器/any：<code>Box[Array[int]]</code> 的 <code>T v</code> 原样塞 string/float；<code>Box[any]</code> 或未解析 <code>Box[T]</code> 被当 struct 名（造实例失败 ⇒ 字段置 null，原值丢失）</td>
+<td>新增类型名 → 声明类型树解析（Array/Dict/标量/已定义 struct），TYPE_GENERIC_PARAM 走该树递归转换；<code>any</code> 与未定义名字不再当 struct（按原样保留）</td>
+<td><code>3f5e04a9</code></td>
+</tr>
+<tr>
 <td>泛型形参的具体值：<code>func z[T](T x = 0)</code> / <code>func f[T](T x): T { return 0 }</code> / 泛型体里 <code>self.v = 0</code>，实例化成 string 后形参/返回值/字段真的装着 int（零诊断）</td>
 <td>默认值是"对所有实例化都成立"的契约 ⇒ <strong>编译错误</strong>；函数体里的 return / 字段写定义处判不了 ⇒ 新增 <code>WARN_GENERIC_CONCRETE_VALUE</code> <strong>警告</strong>。安全值（null/any/泛型形参/空容器）与约束匹配（<code>[T: int]</code> + 0）不报</td>
 <td><code>b277f8e5</code></td>
