@@ -16,21 +16,22 @@ export struct DlFile {
     string sha256 = ""    // 小写十六进制；"" = 不显示校验值
 }
 
-export var VERSION = "0.3.1"
-export var DATE = "2026-12-01"
-export var TITLE = "数值正确性与模块修补（无破坏性变更）"
+export var VERSION = "0.4.0"
+export var DATE = "2026-12-05"
+export var TITLE = "LenoTar 新模块 + 原生压缩 / 图像 / 加密核"
 
 // 这一版的关键点（下载页与首页都用它；写 4~6 条就够，细节留给 Releases 页）
 export var NOTES = [
-    "无语言语义变更（patch）：重点是 int48/int64 大值的静默截断修复——切片/数组下标、字典 int 键、strings、FFI 指针、>2GB 文件",
-    "字节码 / 模块缓存升级（v3.2.44 / v60）—— 旧产物自动失效重编译，打包产物需重打",
-    "LenoHTTP：修慢链路/隧道下大文件发送被截断、并发时请求头被判 400 两个缺陷",
-    "LenoHw 新增硬件信息应用（磁盘 SMART / SIO / 单盘身份）；LenoMarkdown 同名锚点去重",
-    "语义检查升级为错误：use 同名类型冲突、别名遮蔽、非导出 face 跨模块；缓存依赖校验补传递闭包",
+    "新模块 LenoTar（tar / tar.gz）；LenoZip 新增 list()：只读中央目录，不解压就能列包内清单",
+    "原生压缩 / 图像：LenoZlib 接入 zlib 1.3.1（Zip 大包提速 10 倍+）；LenoImage 切 stb_image，补 GIF / WebP / JPEG(EXIF) / BMP",
+    "LenoCrypto 算法下沉 crypto_native.dll：CSPRNG / HKDF / ChaCha20-Poly1305 / RSA / TEA / Speck 等",
+    "LenoSDL3 去掉 SDL3_image 依赖（纹理直传 + 动画走 LenoImage）；UI 字号缩放、缺字回退、msgBoxIn 浮层确认框",
+    "100+ 静默错误修复：ffi / io / files / rands / regexs / sqlite / asyncs / dirs / 泛型校验 / 顶层循环变量赋值导致的编译器崩溃",
+    "字节码与模块缓存版本未变（v3.2.44 / v60）—— 旧 .lenb 仍可直接跑；-p 打包内嵌 VM 换了，需重打",
 ]
 
 export var FILES = [
-    new DlFile(os = "Windows x64", name = "LenoLang-v0.3.1-win64.zip",
+    new DlFile(os = "Windows x64", name = "LenoLang-v0.4.0-win64.zip",
                kind = "免安装压缩包",
-               sha256 = "15324fee65427fcbd7740b1402c89ac766964272df286d5356e14336ee1e6223"),
+               sha256 = "38e106decf7cb3daeda2c13f00a9c33e53d83f8bf9966575e368371cd8b5b59f"),
 ]
