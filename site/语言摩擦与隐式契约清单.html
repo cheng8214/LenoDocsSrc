@@ -1320,6 +1320,26 @@ A ≠ B 且无显式转换 ⇒ 编错）；至少对 <strong>struct 元素</stro
 <td><code>e800e61a</code></td>
 </tr>
 <tr>
+<td>struct 的 <code>copy()</code> 只拷字段值、丢 <code>generic_type_args</code> / <code>declared_face</code>：<code>Box[int].copy()</code> 后 <code>jsons.fill</code> 把 <code>T</code> 当未知（原样塞 string），<code>reflect.field_type</code> 退化；<code>Array</code>/<code>Dict.copy</code> 的 struct 元素同受影响</td>
+<td><code>struct_copy_recursive</code> 补拷 <code>generic_type_args</code>（<code>strdup</code>）与 <code>declared_face</code>（<code>str_copy</code>），与跨线程克隆 <code>object_thread.c</code> 同一口径</td>
+<td><code>2e1c70d1</code></td>
+</tr>
+<tr>
+<td>泛型实例的运行期类型实参丢失（寄存器式改造漏填）：<code>type(res.ok(5))</code> 是 <code>Result[T]</code>；<code>new Holder[T]</code> 的实参反推整段失效 ⇒ <code>jsons.fill</code> / <code>reflect</code> 退化；同一函数内第二次实例化沿用第一次的类型</td>
+<td>codegen 恢复 <code>type_param_names</code> / <code>type_param_constraints</code> / <code>param_generic_names</code>；VM 的 self 推断加"方法帧（形参 0 是 struct）"判据，避免把调用方局部变量当 self</td>
+<td><code>c31fad54</code></td>
+</tr>
+<tr>
+<td><code>export func ident[T]</code> 同文件调用 <code>ident[int]("s")</code> 不检查形参、返回类型停在 <code>T</code>（导出符号是 <code>SYM_MODULE</code>，同文件函数检查只认 <code>SYM_GLOBAL_FUNC</code>/<code>SYM_LOCAL</code>）</td>
+<td>同文件函数检查补 <code>SYM_MODULE</code>；连带修掉 <code>return err[T](…)</code> 的「具体值流入类型形参」误报（历史 <code>TYPE_STRUCT("T")</code> 也按泛型处理）</td>
+<td><code>c31fad54</code></td>
+</tr>
+<tr>
+<td>⚠ 仍保留（已知摩擦）：跨模块泛型 struct 接收者未 <code>use</code> 时，<code>var v = m.mkW(2); v.get()</code> 返回静态类型退化成 <code>T</code>（一条泛型警告，非零诊断）</td>
+<td>与 <code>Result[X]</code> 需 <code>use</code> 同一根因；显式 <code>m.W[int] v</code> 或 <code>use m.W</code> 即正确。后续可考虑在 var 推断时保留模块限定类型实参</td>
+<td>待办</td>
+</tr>
+<tr>
 <td>泛型形参的具体值：<code>func z[T](T x = 0)</code> / <code>func f[T](T x): T { return 0 }</code> / 泛型体里 <code>self.v = 0</code>，实例化成 string 后形参/返回值/字段真的装着 int（零诊断）</td>
 <td>默认值是"对所有实例化都成立"的契约 ⇒ <strong>编译错误</strong>；函数体里的 return / 字段写定义处判不了 ⇒ 新增 <code>WARN_GENERIC_CONCRETE_VALUE</code> <strong>警告</strong>。安全值（null/any/泛型形参/空容器）与约束匹配（<code>[T: int]</code> + 0）不报</td>
 <td><code>b277f8e5</code></td>
@@ -1354,6 +1374,91 @@ A ≠ B 且无显式转换 ⇒ 编错）；至少对 <strong>struct 元素</stro
 <td>四处兼容分支再补同一判据 <code>semantic_generic_to_concrete</code>；文案带 <code>Struct.method</code> / <code>module.func</code> 属主</td>
 <td><code>dc77a5d4</code></td>
 </tr>
+<tr>
+<td>bool 隐式加宽（true→1）只在赋值/返回生效：形参、数组·字典字面量、struct 字段、索引写、容器方法都把 bool 原样存进声明为 int 的槽位（静态类型说谎；<code>gtI(true)</code> / <code>negI(true)</code> 运行期报错、<code>:int</code> 函数 <code>return x</code> 返回 bool）</td>
+<td>① VM 两条建帧转换补 bool→int/float；② codegen 在字面量 / 字段(new+赋值) / 索引写 / <code>add</code>·<code>insert</code>·<code>set</code> 按声明类型补 CAST；③ <code>CodeGen.decl_local_type[]</code> 记录每槽位声明类型（infer 对局部数组有时只给裸 <code>Array</code>）；回归 <code>assert/test_bool_int_widen.leno</code></td>
+<td><code>948280f1</code></td>
+</tr>
+<tr>
+<td>跨模块 cstruct 数组字段维度丢失：<code>u8 data[32]</code> 跨模块导入后 <code>buf.data[0]</code> 被当标量 int（「int 不支持下标赋值」编译错），同模块正常</td>
+<td>AST 侧有 <code>field_array_dims</code>、符号表没有 ⇒ 新增 <code>ModuleStructField.array_dim</code>（扫描器填充 + <code>add_struct</code> 深拷贝 + <code>.lenosymc</code> v59 序列化）；<code>sem_cstruct_array_field</code> 本地 AST 未命中时回退 <code>imported_modules</code> 的符号表</td>
+<td><code>599c76b8</code></td>
+</tr>
+<tr>
+<td>嵌套容器字面量的内层不转换：<code>Dict[string, Array[int]] = {"x": [true]}</code> 的 <code>m["x"][0]</code> 是 bool；<code>Array[Dict[string,int]]</code> 同理（只有数组元素递归，字典值只做标量 CAST）</td>
+<td>统一成 <code>gen_typed_value_to</code>：数组元素与字典键/值都按声明类型递归进容器字面量；回归 <code>test_bool_int_widen</code> 第 7 组</td>
+<td><code>aaabaf07</code></td>
+</tr>
+<tr>
+<td>容器字面量只在 var/global/module 声明处带声明类型：<code>return [true]</code>、<code>take([true])</code>、<code>b = [true]</code>、<code>s.arr = [true]</code>、<code>new S(arr = [true])</code>、<code>a.add([true])</code> 的内层都是 bool（跨模块返回同样携带 bool）</td>
+<td>return（<code>current_return_type</code>）/ 函数实参（按 <code>param_types</code>）/ 赋值（<code>decl_local_type</code> 或 <code>cg_decl_type_of</code>）/ 字段赋值 / 索引写 / struct 初始化 / <code>add</code> 全部改走 <code>cg_gen_typed_initializer</code>；回归 <code>test_bool_int_widen</code> 第 8 组</td>
+<td><code>53c3e4db</code></td>
+</tr>
+<tr>
+<td>复合赋值绕过 bool 算术检查：<code>int e=10; e += true</code> 通用 OP_ADD 把 int+bool 退化成字符串拼接 ⇒ e 变成 <code>"10true"</code>（int 槽里躺字符串）；<code>e -= true</code> / <code>e *= true</code> 编译过、运行期才报「操作数必须是数字」；<code>float f += true</code> 静默丢弃 bool；<strong>索引/字典形态</strong> <code>a[0] += true</code> / <code>d["k"] += true</code> 同理变 <code>"5true"</code>、<code>a[0] -= true</code> 运行期才炸。而 <code>e = e + true</code> 一直是编译错误</td>
+<td>① <code>AST_COMPOUND_ASSIGN</code>（变量）语义检查补「一侧 bool 且目标为数值/bool/enum ⇒ 编译错误」；② <code>AST_INDEX_ASSIGN</code>（数组/字典下标，带独立 <code>op</code>）两个分支同样补判据。普通赋值 <code>a[0] = true</code> / <code>d.set(k,true)</code>（op==TOK_EQ）仍按元素/值类型 CAST；<code>??=</code> 豁免；<code>float += int</code>、<code>int += _int(flag)</code> 照常。回归 <code>assert/test_diag_compound_bool.leno</code>（12 组）</td>
+<td><code>fd4345a7</code> <code>3de9e468</code></td>
+</tr>
+<tr>
+<td><strong>单槽</strong>解构多返回值崩溃：<code>var[](x) = f()</code>（<code>f</code> 返回多值）→ 运行期「下标访问: 对象不支持索引」；两槽 <code>var[](a,b)=f()</code> 正常</td>
+<td><code>gen_destruct_decl</code> 两个多返回值分支判据 <code>n &gt; 1</code> → <code>n &gt; 0</code>（顶层已保证 n≥1），单槽也走 <code>gen_call_multi</code>/<code>gen_module_call_prep</code>；回归 <code>test_destruct</code> 第 7 组（单槽/取少于/取多于补 null）</td>
+<td><code>e032d66e</code></td>
+</tr>
+<tr>
+<td>逻辑右移 <code>x &gt;&gt;&gt; 64</code> 返回原值：<code>USHR_BODY</code> 快路径 <code>uva &gt;&gt; sh</code> 无守卫，<code>sh&gt;=64</code> 是 C UB、x86 掩码成 <code>sh&amp;63</code> ⇒ <code>5 &gt;&gt;&gt; 64</code>=5、<code>-1 &gt;&gt;&gt; 64</code>=原值；<code>&gt;&gt;</code> 因 <code>shi&gt;47</code> 走 bigint 路径正确 ⇒ 三条移位不一致</td>
+<td>USHR 快路径补 <code>sh &gt;= 48 ⇒ 0</code>（48 位有效，避开 <code>sh&gt;=64</code> UB）；常量 <code>5 &gt;&gt;&gt; 64</code>（fold 对 rv&gt;63 不折）也落 VM，同一处修好。回归 <code>test_shift_negative</code> 边界组（64/128/负值/变量）</td>
+<td><code>dc861521</code></td>
+</tr>
+<tr>
+<td><code>in</code> 对数值/bool 跨类型静默 false：<code>OP_IN</code> 数组分支先 <code>val_get_type</code> 守卫跳过不同型 ⇒ <code>1.0 in [1,2]</code>、<code>true in [1]</code> 为 false，而 <code>1 == 1.0</code> / <code>true == 1</code> / <code>Array[int].has(true)</code> 都为 true（同一"相等"三口径不一致；且 <code>value_to_double</code> 跨比较成死代码）</td>
+<td>数组成员比较改为「int/float/bigint 与 bool 跨类型按值比较」（与 <code>==</code> 的 <code>value_eq_stdlib</code> 同口径）；struct 按引用、string 内容、dict 键不变。回归 <code>assert/test_in_membership.leno</code></td>
+<td><code>7c05bd95</code></td>
+</tr>
+<tr>
+<td>十六进制/二进制字面量在 (2^47, 2^53] 静默按 48 位截断：<code>0x800000000000</code>→-2^47、<code>0xFFFFFFFFFFFF</code>→-1、<code>0x1000000000000</code>→0；同值十进制正确升 bigint（进制不同结果不同）。根因：lexer 十六进制/二进制分支升 bigint 阈值用 2^53 而非 INT48_MAX</td>
+<td>阈值统一改为 INT48_MAX(2^47-1)（与十进制一致）；小值不受影响。回归 <code>assert/test_literal_int48_boundary.leno</code>（十/十六/二 三进制在边界同值）</td>
+<td><code>848d7108</code></td>
+</tr>
+<tr>
+<td>正则里非 ASCII 字面量 + 量词只绑末字节：解析期把多字节字符拆成逐字节 <code>RE_CHAR</code> 链，<code>中+</code> 编成 <code>E4 B8 AD+</code>（只有 AD 可重复）⇒ <code>extract("中中","中+")</code> 静默得 <code>"中"</code>、<code>extract("中中中","中{2}")</code> 静默得 <code>null</code>、<code>中?</code> 匹配空串失败；而 <code>中</code> 单用 / <code>[一-龥]+</code> 都正常，看不出是量词问题</td>
+<td>新增 <code>RE_CHAR_UTF8</code>：非 ASCII 字面量按<strong>整字符</strong>一个节点（<code>u8[4]</code>+<code>u8len</code>），量词绑定整个字符；非法/截断 UTF-8 退回单字节口径。<code>中+</code>/<code>中{2}</code>/<code>😀{2}</code> 均正确。回归 <code>assert/test_regex.leno</code> 新增 15 条</td>
+<td><code>ddd89c07</code></td>
+</tr>
+<tr>
+<td>跨线程克隆失败不传导：① <code>send([cstruct])</code> / <code>send({k:cstruct})</code> 抛异常后仍把 <code>[null]</code> / <code>{k:null}</code> 入队（后续消息错位）；② 自引用 Array/Dict（<code>a.add(a)</code>）克隆无限递归 ⇒ SIGSEGV（<code>struct</code>/闭包早有 64 层保护，Array/Dict 漏了）；③ <code>threads.start(f, 含环参数)</code> 抛错却仍启动线程、带 null 参数跑（实测 worker 照常打印）</td>
+<td>① 新增 <code>channel_clone_child_failed</code>，容器/struct/闭包在子值克隆失败时<strong>返回 null 向上传导</strong>（顶层拒绝判据因此生效，不入队）；② Array/Dict 补 64 层深度上限；③ <code>thread_new_with_args</code> / <code>thread_new_pool_task</code> 检测参数克隆失败即不建/不提交任务，<code>threads_start</code> 不再覆盖已登记的真因。回归 <code>assert/test_channel_reject_no_ghost.leno</code> ⑥⑦⑧</td>
+<td><code>bba4c1e4</code></td>
+</tr>
+<tr>
+<td>files 模块四处静默错值：① <code>f.seek(2,"END")</code> 大小写写错 / <code>"bogus"</code> 静默按 <code>"set"</code>（返回 0、<code>tell()=2</code>）；② <code>files.open(p,"a").read()</code> 的 <code>fread</code> 返回 0 ⇒ 静默空串；③ <code>readlines()</code> 用 <code>char[4096]</code>+<code>fgets</code> ⇒ 超 4095 字符的行被切成多段各算一行（5000 字符 ⇒ 3 个元素）；④ <code>readline()</code> 只去 <code>\n</code>，CRLF 得 <code>"a\r"</code>，与 readlines（剥 <code>\r</code>）不一致</td>
+<td>① seek 严格校验 whence（只认小写 set/cur/end），未知值抛错且不动位置；② read 的模式检查补 <code>'a'</code>（无 <code>'+'</code> 的写模式一律拒绝）；③ readlines 改可增长缓冲 + <code>fgetc</code> 逐字符（无 4096 上限、正确处理 NUL、末尾无换行也收）；④ readline 同样剥掉行尾 <code>\r</code>。回归 <code>assert/test_files.leno</code></td>
+<td><code>68e79cd4</code></td>
+</tr>
+<tr>
+<td><code>dirs.abspath</code> 对<strong>不存在</strong>的路径不做规范化（POSIX）：<code>realpath</code> 要求存在 ⇒ 回退直接拼 <code>cwd + "/" + path</code>，<code>abspath("./x")</code> = <code>/cwd/./x</code>、<code>abspath("a/../x")</code> 保留 <code>a/../</code>、<code>abspath("")</code> 多尾随 <code>/</code>；Windows <code>_wfullpath</code> / Python <code>os.path.abspath</code> 都会规范化 ⇒ 跨平台不一致（"先 abspath 拼输出路径再创建"是常见用法）。注：路径<strong>存在</strong>时两平台都走规范路径（POSIX 还会解析符号链接）</td>
+<td>POSIX 回退改用与 relpath 同一份纯词法规范化 <code>dirs_norm_abs</code>（消 <code>.</code>/<code>..</code>、收拢重复分隔符、空串 = cwd、无尾随分隔符）；规范化不了（UNC / 段数超限）才退回旧拼接。回归 <code>assert/test_dirs.leno</code>（<code>abspath("./x")==abspath("x")</code> 等 5 条）</td>
+<td><code>85eaa74e</code></td>
+</tr>
+<tr>
+<td>rands 两处静默错值：① <code>rands.str(8,"中文")</code> 从字符集<strong>字节</strong>随机取 ⇒ 切出半个汉字（非法 UTF-8，<code>len</code>/下标/正则都是字符口径）；② <code>rands.array(n, INT_MIN, INT_MAX)</code> 的 <code>(uint32_t)(max-min+1)</code> 按 int 溢出成 0 ⇒ <code>random_bounded(0)</code> 恒 0 ⇒ 每个元素都是 INT_MIN；<code>int_array</code> 同款溢出还能绕过 1000 万上限检查</td>
+<td>① <code>str</code> 先拆"每字符字节区间"再随机挑字符整段拷贝（ASCII 行为与随机序列不变）；② <code>array</code> 范围用 int64、满 32 位直接取 uint32，<code>int_array</code> 范围也用 int64 并明确报「范围太大」。回归 <code>assert/test_rands.leno</code>（多字节/emoji 字符集、满 int32 范围、int_array 报错）</td>
+<td><code>df47e3cb</code></td>
+</tr>
+<tr>
+<td><code>asyncs.timeout</code> 对<strong>已完成</strong>的 Future 返回裸结果（int/null）而非 Future：<code>await asyncs.timeout(f, ms)</code> 收到非 Future ⇒ 报「await 只能等待 Future 对象」；失败 Future 的真错误也被这条误报盖掉。目标在调用时已完成（任务跑得快 / 已 await 过）必现，属时序竞态</td>
+<td>已完成分支改为返回 <strong>Future 本身</strong>，由 await 立即取结果 / 重抛原错误（错误消费与 <code>asyncs.all</code> 同口径，不会重复抛）。回归 <code>assert/test_async.leno</code> 测试10（已完成成功 / 已完成失败两条）</td>
+<td><code>3e685dcc</code></td>
+</tr>
+<tr>
+<td>LenoSqlite 绑定失败静默存 NULL：<code>Statement.bind(any)</code> 无 bool 分支（返回 MISMATCH=20），而 <code>queryWithParams</code> 忽略绑定返回码 ⇒ 占位符未绑定，SQLite 按 NULL 处理 ⇒ <code>queryWithParams("INSERT … VALUES (?)", [true])</code> 静默写 NULL；struct/Array/Ptr 实参同理</td>
+<td><code>bind</code> 补 <code>bool → 1/0</code>；<code>queryWithParams</code> 检查每次绑定的 rc，非 OK 即 finalize 并抛错（带参数序号 + <code>type()</code> + 支持类型清单）。回归 <code>LenoSqlite/test/test_sqlite.leno</code>（bool 落库 1/0、Array 实参抛错）</td>
+<td><code>b6cac623</code></td>
+</tr>
+<tr>
+<td>LenoValidate 的 <code>Rule.sub</code> / <code>Rule.item</code> 配在类型不匹配的值上静默跳过：<code>sub</code> 配在 int、<code>item</code> 配在 string ⇒ <code>validate</code> 返回 0 条错误（整段子校验未执行，坏数据照过）。同「minNum 配在 string 上静默跳过」一类</td>
+<td><code>_chk</code> 在 <code>val</code> 不是 Dict / Array 时补一条 <code>kind=type</code> 错误（文案说明 sub 只用于 Dict、item 只用于 Array）；<code>typ</code> 已报类型错会提前 return，不叠加。回归 <code>test_validate.leno</code> ⑮（sub 误配 / item 误配 / typ 已报不叠加）</td>
+<td><code>abf81483</code></td>
+</tr>
 </tbody>
 </table>
 <p><strong>仍保留的宽松（有意，非缺口）</strong>：
@@ -1363,6 +1468,14 @@ A ≠ B 且无显式转换 ⇒ 编错）；至少对 <strong>struct 元素</stro
 <code>.lenosymc</code>）；只在"方向可通"的数值混用（int 先绑、float 后传）与可空差异上仍放行 —— 这是
 "宁漏不误报"的取舍，不是缺信息。
 - <code>face</code> 方法级泛型仍<strong>不支持</strong>（语法层面直接报错）；同一需求用 face 级泛型 <code>face Boxer[T]</code>。</p>
+<p><strong>已知编译期严格性（非静默，2026-12-04 压测记录，本轮未改）</strong>：
+- <strong>字典字面量没有数值/布尔提升</strong>（数组有）：<code>Dict[string,float] d = {"a":1,"b":2.5}</code>、
+<code>Dict[string,int] d = {"a":true,"b":2}</code>、<code>Dict[string,Array[int]] d = {"a":[1],"b":[]}</code> 都被推成
+<code>Dict[string,any]</code> ⇒ 与显式声明不匹配而<strong>编译报错</strong>（而 <code>var c = [1, 2.5]</code> 会正确推 <code>Array[float]</code>）。
+若照搬数组的提升规则会改变 <code>var d = {...}</code> 的推断结果（可能影响既有代码"先声明后换类型"的写法），
+故按"宁缺不误"保留；写显式 <code>Dict[string, any]</code> 或让值同质即可。
+- <strong>嵌套字面量含空内层 <code>[]</code> 时整体退化为 <code>Array[any]</code></strong>：<code>Array[Array[int]] a = [[1,2],[],[4,5]]</code>
+报「实际类型 Array[any]」；把空层先赋给已声明类型的变量（<code>Array[int] e=[]; a=[…, e, …]</code>）即可绕过。</p>
 <hr>
 <h2 id="与现有文档的分工">与现有文档的分工</h2>
 <table>

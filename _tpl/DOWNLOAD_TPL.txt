@@ -34,6 +34,13 @@
   </section>
 
   <section class="portal-sec">
+    <h2>压缩包里有什么</h2>
+    <p class="sec-sub">清单由构建时读取下载包的 zip 目录生成（不重新解压），与上面的文件一一对应；
+       根文件逐个列出，目录可展开看下一层。</p>
+    {manifest}
+  </section>
+
+  <section class="portal-sec">
     <h2>这一版有什么</h2>
     <ul class="dl-notes">{notes}</ul>
     <p class="sec-sub">完整说明见 <a href="https://gitee.com/cheng8214/LenoLang/releases">gitee Releases</a>

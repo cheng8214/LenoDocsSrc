@@ -285,6 +285,23 @@ details.cat[open] summary h2:before{content:'▾ '}
 .dl-hash{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;
   padding:12px 14px;font-size:13px;overflow:auto;margin:0}
 .dl-hash code{background:none;padding:0}
+/* 压缩包清单（2026-12-05）：构建时读 zip 中央目录生成 */
+.dl-tree{background:var(--panel);border:1px solid var(--line);border-radius:10px;
+  padding:14px 18px;margin:0 0 14px}
+.dl-tree:last-child{margin-bottom:0}
+.dl-tree-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px;
+  padding-bottom:8px;margin-bottom:6px;border-bottom:1px solid var(--line)}
+.dl-tree-head code{font-size:13.5px;font-weight:600}
+.dl-tree .sz{color:var(--muted);font-family:Consolas,monospace;font-size:12px;white-space:nowrap;
+  margin-left:8px}
+.dl-ul{margin:0;padding-left:18px;line-height:2;font-size:13px}
+.dl-ul details{margin:2px 0}
+.dl-ul summary{cursor:pointer}
+.dl-ul summary::marker{color:var(--muted)}
+.dl-ul summary code{font-weight:600}
+.dl-sub{margin:4px 0 6px;padding-left:18px;line-height:1.95;font-size:12.5px;color:var(--ink)}
+.dl-sub li::marker{color:var(--muted)}
+.dl-err{color:var(--muted);font-size:13px}
 /* ---- 源码页 ---- */
 .repo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
 .repo-card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;

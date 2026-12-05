@@ -19,6 +19,7 @@ import files
 import jsons
 import strings
 import "Markdown" as md
+import "Zip" as zip
 import "_tpl/site_data.leno" as data
 use data.CaseInfo
 import "_tpl/dl_data.leno" as dl
@@ -187,6 +188,164 @@ func dl_notes():string {
     Array[string] items = []
     for dl.NOTES to n { items.add("<li>" + esc_html(n) + "</li>") }
     return strings.join(items, "")
+}
+
+// ============================================================================
+// 「压缩包里有什么」：清单从下载包的 zip 中央目录**现读**（Zip.list，不解压）
+// ----------------------------------------------------------------------------
+// 为什么不用手写清单：发布包 1900+ 条、每版都会变，手抄一定过期；而 Zip.load 会把
+//   每个条目 inflate + 校验 CRC（16MB 包要几百 MB 内存）—— 列清单只需要 CD 里的
+//   名字 / 解压后大小，所以给 LenoZip 加了 list()（只读中央目录）。
+// 展示口径：根文件逐个列出；一级目录折叠成 <details>，展开后给二级子目录的条数。
+// ============================================================================
+struct DlSub {
+    string name = ""       // 完整路径（examples/import/）
+    string label = ""      // 显示名（import/）
+    int count = 0
+    int bytes = 0
+}
+
+struct DlTop {
+    string name = ""       // 根文件名 / 一级目录名（带 /）
+    bool is_dir = false
+    int count = 0          // 含子目录的全部文件数
+    int bytes = 0
+    int direct = 0         // 直属文件数（xxx/yyy.md，不再分层）
+    int direct_bytes = 0
+    Array[DlSub] subs = []
+}
+
+func dl_top_index(Array[DlTop] tops, string name):int {
+    var i = 0
+    while i < tops.len() {
+        if tops[i].name == name { return i }
+        i += 1
+    }
+    return -1
+}
+
+func dl_sub_index(Array[DlSub] subs, string name):int {
+    var i = 0
+    while i < subs.len() {
+        if subs[i].name == name { return i }
+        i += 1
+    }
+    return -1
+}
+
+// 展示用大小：小文件保留 KB 一位小数（fmt_size 的 KB/MB 取整，清单里 1.1MB 会变 1MB）
+func dl_bytes_text(int b):string {
+    if b < 1024 { return _str(b) + " B" }
+    if b < 1048576 { return strings.format("%.1f KB", _float(b) / 1024.0) }
+    if b < 1073741824 { return strings.format("%.1f MB", _float(b) / 1048576.0) }
+    return strings.format("%.1f GB", _float(b) / 1073741824.0)
+}
+
+func dl_manifest():string {
+    Array[string] out = []
+    for dl.FILES to f {
+        var p = dirs.join(dirs.join(SRC, "dl"), f.name)
+        if not files.exists(p) { continue }      // 缺文件时 dl_files_table() 已警告过
+        var z = zip.list(p)
+        if not (z["ok"] as bool) {
+            out.add("<p class=\"dl-err\"><code>" + esc_html(f.name) + "</code> 无法列出清单："
+                    + esc_html(z["err"] as string) + "</p>")
+            continue
+        }
+        Array[Dict] ent = z["entries"] as Array[Dict]
+
+        Array[DlTop] tops = []
+        int total_files = 0
+        int total_bytes = 0
+        for ent to e {
+            if (e["isDir"] as bool) { continue }     // 打包器带的空目录条目，不进统计
+            var nm = e["name"] as string
+            var sz = e["size"] as int
+            total_files = total_files + 1
+            total_bytes = total_bytes + sz
+
+            var segs = strings.split(nm, "/")
+            var top = nm
+            var is_dir = false
+            if segs.len() > 1 { top = segs[0] + "/"; is_dir = true }
+
+            var ti = dl_top_index(tops, top)
+            if ti < 0 {
+                tops.add(new DlTop(name = top, is_dir = is_dir))
+                ti = tops.len() - 1
+            }
+            tops[ti].count = tops[ti].count + 1
+            tops[ti].bytes = tops[ti].bytes + sz
+            if segs.len() == 2 {
+                tops[ti].direct = tops[ti].direct + 1
+                tops[ti].direct_bytes = tops[ti].direct_bytes + sz
+            } else if segs.len() >= 3 {
+                var sub = segs[0] + "/" + segs[1] + "/"
+                var si = dl_sub_index(tops[ti].subs, sub)
+                if si < 0 {
+                    tops[ti].subs.add(new DlSub(name = sub, label = segs[1] + "/"))
+                    si = tops[ti].subs.len() - 1
+                }
+                tops[ti].subs[si].count = tops[ti].subs[si].count + 1
+                tops[ti].subs[si].bytes = tops[ti].subs[si].bytes + sz
+            }
+        }
+
+        // 根文件在前、目录按名字在后
+        tops.sort(func(DlTop a, DlTop b) {
+            if a.is_dir != b.is_dir {
+                if a.is_dir { return 1 }
+                return -1
+            }
+            if a.name < b.name { return -1 }
+            if a.name > b.name { return 1 }
+            return 0
+        })
+
+        Array[string] rows = []
+        for tops to t {
+            if t.subs.len() > 0 {
+                t.subs.sort(func(DlSub a, DlSub b) {
+                    if a.label < b.label { return -1 }
+                    if a.label > b.label { return 1 }
+                    return 0
+                })
+            }
+            if not t.is_dir {
+                rows.add("<li><code>" + esc_html(t.name) + "</code>"
+                         + "<span class=\"sz\">" + dl_bytes_text(t.bytes) + "</span></li>")
+                continue
+            }
+            string subs_html = ""
+            if t.subs.len() > 0 or t.direct > 0 {
+                Array[string] sl = []
+                if t.direct > 0 {
+                    sl.add("<li>直属文件 " + _str(t.direct) + " 个"
+                           + "<span class=\"sz\">" + dl_bytes_text(t.direct_bytes) + "</span></li>")
+                }
+                for t.subs to s {
+                    sl.add("<li><code>" + esc_html(s.label) + "</code> " + _str(s.count) + " 个文件"
+                           + "<span class=\"sz\">" + dl_bytes_text(s.bytes) + "</span></li>")
+                }
+                subs_html = "<ul class=\"dl-sub\">" + strings.join(sl, "") + "</ul>"
+            }
+            string head = "<code>" + esc_html(t.name) + "</code> " + _str(t.count) + " 个文件"
+                          + "<span class=\"sz\">" + dl_bytes_text(t.bytes) + "</span>"
+            if subs_html == "" {
+                rows.add("<li>" + head + "</li>")
+            } else {
+                rows.add("<li><details><summary>" + head + "</summary>" + subs_html + "</details></li>")
+            }
+        }
+
+        out.add("<div class=\"dl-tree\"><div class=\"dl-tree-head\">"
+                + "<code>" + esc_html(f.name) + "</code>"
+                + "<span class=\"sz\">" + _str(total_files) + " 个文件 · 解压后 "
+                + dl_bytes_text(total_bytes) + "</span></div>"
+                + "<ul class=\"dl-ul\">" + strings.join(rows, "") + "</ul></div>")
+    }
+    if out.len() == 0 { return "<p class=\"dl-err\">（没有可列清单的下载包）</p>" }
+    return strings.join(out, "\n")
 }
 
 // 教程站顶部导航条（参考 runoob 那种横向分类条）：首页 / 入门教程 / 作品 / 文档 / 源码 / 下载。
@@ -1239,9 +1398,9 @@ main() {
 
     // 下载页（站内自托管：文件在 `<仓>/dl/`，由 lenodocs.leno 以 `/dl/` 提供）
     if T_DL != "" {
-        Array[string] dkeys = ["site", "version", "date", "title", "tools", "files", "notes", "tutorialbar", "base"]
+        Array[string] dkeys = ["site", "version", "date", "title", "tools", "files", "notes", "manifest", "tutorialbar", "base"]
         Array[string] dvals = [data.SITE_TITLE, dl.VERSION, dl.DATE, esc_html(dl.TITLE), T_TOOLS,
-                               dl_files_table(), dl_notes(), tutorialbar("", "下载"), ""]
+                               dl_files_table(), dl_notes(), dl_manifest(), tutorialbar("", "下载"), ""]
         files.write(dirs.join(OUT, "download.html"), fill(T_DL, dkeys, dvals))
     } else {
         print("⚠ 缺少模板：DOWNLOAD_TPL.txt（没有生成下载页）\n")

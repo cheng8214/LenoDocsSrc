@@ -438,6 +438,17 @@ _int(&quot;3.7&quot;)    // ✗ 运行时错误（要小数串先 _float 再 _in
 _float(&quot;1e3&quot;)  // 1000.0 ✓（科学计数法认 ✓）
 </code></pre>
 <p>⇒ 解析用户输入/配置的固定套路：<code>_int(strings.trim(s))</code> ✓（整数）或 <code>_int(_float(strings.trim(s)))</code> ✓</p>
+<blockquote>
+<p>⚠ <strong>实测细节（2026-12-05）——"前导 vs 尾随"不对称</strong>：<code>_int</code> / <code>_float</code> / <code>_int_or</code> /
+<code>_float_or</code> 底层都是 <code>strtoll</code> / <code>strtod</code>，它们会<strong>跳过前导空白</strong>，但要求转换后 <code>*end == '\0'</code>：</p>
+<pre><code class="language-leno">_int(&quot; 5&quot;)        // 5    ← 前导空格被 strtoll 跳过（**能过**）
+_int(&quot;5 &quot;)        // ✗ 尾随空格使 *end != '\0' ⇒ 报错
+_int(&quot; 5 &quot;)       // ✗ 同上（是&quot;尾随&quot;导致的，不是&quot;前导&quot;）
+_int_or(&quot;5 &quot;, 42) // 42   ← 尾随 ⇒ 回默认
+</code></pre>
+<p>所以 <code>" 5 "</code> 报错只是碰巧有尾随空格；前缀垃圾（<code>"12abc"</code>）/ hex（<code>"0x10"</code>）一律不取前缀。
+要<strong>完全确定</strong>（不管前导尾随）就先 <code>strings.trim</code> —— 这是唯一稳妥口径 ✓。</p>
+</blockquote>
 <p>⚠ 源码里的浮点字面量<strong>现在支持科学计数法</strong>（2026-11-02 实测：<code>1e3</code> / <code>1.5e-2</code> / <code>1.5e17</code> 都通过），
 <strong>也支持前导小数点</strong>（2026-11-02 起：<code>.5</code> / <code>-.5</code> 与 <code>0.5</code> 完全等价）：</p>
 <pre><code class="language-leno">var x = 1.5e17            // ✓（历史坑：旧版此处报「期望 ')'」，已随词法更新消失）
@@ -1402,6 +1413,25 @@ TDZ（<code>ReferenceError</code>）；Leno 是运行时拿到 <code>null</code>
 func makeLog(): Dict { ... }
 </code></pre>
 <p><strong>怎么办</strong>：把被依赖的变量声明挪到前面。如果报错里出现 <code>[操作数a] type=null</code>，先怀疑顺序。</p>
+<h3 id="空字符串-空数组-空字典都是真值-与-python-js-相反">㊻ 空字符串 / 空数组 / 空字典都是<strong>真值</strong>（与 Python / JS 相反）</h3>
+<p><code>and</code> / <code>or</code> / <code>if</code> / <code>not</code> 的真值判据是 <code>val_is_truthy</code>：<strong>只有</strong> <code>false</code> / <code>0</code> / <code>0.0</code> / <code>null</code>
+/ 空 <code>Ptr</code> 是假，<strong>字符串、数组、字典无论空不空都算真</strong>。</p>
+<pre><code class="language-leno">&quot;&quot; or &quot;默认&quot;          // &quot;&quot;      ← 不是 &quot;默认&quot;！空串为真，不回退
+Array[int] e = []
+e or [7]              // []      ← 空数组也为真
+if e { … }            // 会进分支（空数组）
+&quot;&quot; and &quot;hello&quot;        // &quot;hello&quot; ← 空串为真 ⇒ 取后一个
+not &quot;&quot;                // false   ← 空串为真
+</code></pre>
+<p>这是<strong>有意</strong>设计（<code>Leno语法对照_Python_JS_Go.md</code> §2 有完整真值表），和 Python / JS 正好相反。
+要"空就回退 / 判空"必须显式写：</p>
+<pre><code class="language-leno">var v = if s.len() == 0 then &quot;默认&quot; else s
+if arr.len() == 0 { … }
+</code></pre>
+<blockquote>
+<p>⚠ 2026-12-04 修：<code>Leno入门篇.md</code> 里原来的 <code>"" and "hello" // ""</code>、<code>"" or "default" // "default"</code>
+是<strong>错的</strong>（照搬了 Python 语义）—— 已按实际运行结果改正。</p>
+</blockquote>
 <h3 id="三条容易踩的边界语义-2026-10-24-实测-都是设计而非-bug">三条容易踩的<strong>边界语义</strong>（2026-10-24 实测，都是设计而非 bug）</h3>
 <table>
 <thead>
@@ -1835,6 +1865,22 @@ func makeLog(): Dict { ... }
 <td>✅ 2026-12-04：<code>semantic_check_method_generic_conflict</code> 接入四条路径，口径与函数版一致（只报确定矛盾）</td>
 </tr>
 <tr>
+<td>struct 的 <code>copy()</code>（含 <code>Array</code>/<code>Dict.copy</code> 里的 struct 元素）丢泛型实参：<code>Box[int].copy()</code> 之后再 <code>jsons.fill</code>，字段 <code>T</code> 被当"未知"⇒ 原样塞 string（静态类型说 int）；<code>reflect.field_type</code> 也退化</td>
+<td>✅ 2026-12-04：<strong>已修复</strong>（<code>struct_copy_recursive</code> 连同 <code>generic_type_args</code> / <code>declared_face</code> 一起拷，与跨线程克隆同一口径）</td>
+</tr>
+<tr>
+<td>泛型实例的<strong>运行期类型实参</strong>丢失：<code>type(res.ok(5))</code> 是 <code>Result[T]</code>（应为 <code>Result[int]</code>），<code>jsons.fill</code> / <code>reflect</code> 按未知 T 退化；同一函数里第二次实例化还会沿用第一次的类型（<code>res.ok(5)</code> 后的 <code>res.ok("x")</code> 也是 <code>Result[int]</code>）</td>
+<td>✅ 2026-12-04：<strong>已修复</strong>（codegen 恢复 <code>type_param_names</code> / <code>param_generic_names</code>；VM 的 self 推断只认方法帧；回归 <code>assert/test_generic_runtime_typeargs.leno</code>）</td>
+</tr>
+<tr>
+<td><code>export func ident[T](T x): T</code> 的<strong>同文件</strong>显式调用 <code>ident[int]("s")</code> 不报形参不符、返回静态类型停在 <code>T</code>（导出函数的符号是 <code>SYM_MODULE</code>，检查整段被跳过）</td>
+<td>✅ 2026-12-04：<strong>已修复</strong>（同文件函数检查补 <code>SYM_MODULE</code>）</td>
+</tr>
+<tr>
+<td>⚠ 仍保留：跨模块泛型 struct 的接收者<strong>没写 <code>use</code></strong> 时，<code>var v = m.mkW(2); v.get()</code> 的返回静态类型会退化成 <code>T</code>（<code>string s = v.get()</code> 只落一条「泛型值流入具体类型」警告）</td>
+<td>与「<code>Result[X]</code> 里的 X 要在当前文件 <code>use</code> 导入」同一口径；显式写 <code>m.W[int] v</code>（或 <code>use m.W</code>）即可正确代入 —— 不属于本次修复范围，已在清单里记为已知摩擦</td>
+</tr>
+<tr>
 <td>泛型形参的具体值：<code>func z[T](T x = 0)</code> 实例化成 string 后默认 0 进形参；<code>func f[T](T x): T { return 0 }</code> 返回 int；泛型体里 <code>self.v = 0</code> 字段装 int（全零诊断）</td>
 <td>✅ 2026-12-04：默认值 <strong>编译错误</strong>；函数体里的 return / 字段写 <code>[具体值流入类型形参]</code> <strong>警告</strong>（null/any/泛型形参/空容器与 <code>[T: int]</code> 等约束匹配不报）</td>
 </tr>
@@ -1862,6 +1908,74 @@ func makeLog(): Dict { ... }
 <td>实参位置的<strong>跨模块</strong>两条路（<code>m.takeInt(x)</code> / <code>s.setVal(x)</code> 且被调方在别的模块）此前只查"类型不匹配"、不查泛型值流入 ⇒ 静默把 string 交给 int 形参</td>
 <td>✅ 2026-12-04：占位符与符号表两条分支（含裸 Kind 版）一并接入同一判据，文案带 <code>类型.方法</code> 属主</td>
 </tr>
+<tr>
+<td>bool 的隐式加宽（true→1）<strong>只在赋值/返回</strong>生效：<code>f(true)</code>（<code>f(int)</code>）的形参仍是 bool（<code>:int</code> 函数 <code>return x</code> 真返回 bool、<code>x &gt; 0</code> / <code>-x</code> 运行期报错）；<code>Array[int] a = [true]</code>、<code>Dict[string,int] d = {"k": true}</code>、<code>new S(n = true)</code>、<code>s.n = true</code>、<code>a[0] = true</code>、<code>a.add(true)</code>、<code>b.insert(0, true)</code>、<code>d.set("k", true)</code> 里都真的装着 bool（<code>_str</code> 打 "true"、比较/取负运行期炸）</td>
+<td>✅ 2026-12-04：<strong>已修复</strong>（VM 两条建帧转换补 bool→int/float；数组·字典字面量 / struct 字段(new+赋值) / 索引写 / <code>add</code>·<code>insert</code>·<code>set</code> 按声明元素·值·字段类型补 CAST；新增每槽位声明类型表兜住 <code>infer_expr_type</code> 对局部数组只给裸 <code>Array</code> 的情形。回归 <code>assert/test_bool_int_widen.leno</code>）</td>
+</tr>
+<tr>
+<td>跨模块 cstruct 的<strong>数组字段</strong>不能下标：<code>use m.ArrBuf</code> 后 <code>buf.data[0] = 7</code>（<code>u8 data[32]</code>）报「类型 'int' 不支持下标赋值」—— 导入侧只扫本地 AST，符号表没带数组维度（同模块完全正常）</td>
+<td>✅ 2026-12-04：<strong>已修复</strong>（<code>ModuleStructField.array_dim</code> + <code>.lenosymc</code> v59；<code>sem_cstruct_array_field</code> 未命中本地 AST 时回退导入模块符号表。回归 <code>assert/test_cstruct_array_field_cross.leno</code>；顺带修好 <code>examples/cstruct/test_packed_cross_module.leno</code>）</td>
+</tr>
+<tr>
+<td>嵌套容器字面量只对<strong>数组元素</strong>递归转换：<code>Dict[string, Array[int]] m = {"x": [true]}</code> 后 <code>m["x"][0]</code> 仍是 bool（字典的值只做标量 CAST；<code>Array[Dict[string,int]]</code> 同理）</td>
+<td>✅ 2026-12-04：<strong>已修复</strong>（统一 <code>gen_typed_value_to</code>：数组元素与字典键/值都按声明类型递归进容器字面量。回归 <code>test_bool_int_widen</code> 第 7 组）</td>
+</tr>
+<tr>
+<td>容器字面量只在 var/global/module <strong>声明处</strong>带声明类型：<code>func f(): Array[int] { return [true] }</code>、<code>take([true])</code>、<code>b = [true]</code>、<code>s.arr = [true]</code>、<code>new S(arr = [true])</code>、<code>a.add([true])</code> 的内层都按裸字面量生成 ⇒ 内层是 bool（静态类型说谎；跨模块 <code>makeArr()</code> 返回也携带 bool，<code>sumArr</code> 得 0）</td>
+<td>✅ 2026-12-04：<strong>已修复</strong>（return / 实参 / 赋值 / 字段赋值 / 索引写 / struct 初始化 / <code>add</code> 统一走 <code>cg_gen_typed_initializer</code>；回归 <code>test_bool_int_widen</code> 第 8 组）</td>
+</tr>
+<tr>
+<td><strong>复合赋值</strong> <code>x += true</code>（<code>int</code>/<code>float</code>/<code>var</code> 推断成数值的目标）<strong>绕过</strong>「bool 不能参与算术」检查：<code>int e = 10; e += true</code> 编译全绿、通用 <code>OP_ADD</code> 把 int+bool 退化成<strong>字符串拼接</strong> ⇒ <code>e</code> 变成 <code>"10true"</code>（int 槽里躺字符串，类型撒谎）；<code>e -= true</code> / <code>e *= true</code> 编译过、运行期才报「操作数必须是数字」；<code>float f += true</code> 静默丢弃 bool（仍 1.5）；<strong>索引/字典形态</strong> <code>a[0] += true</code> / <code>d["k"] += true</code> 同样变 <code>"5true"</code>。而 <code>e = e + true</code> 一直是<strong>编译错误</strong> ⇒ 两条路径口径不一致</td>
+<td>✅ 2026-12-04：<strong>编译错误</strong>（<code>AST_COMPOUND_ASSIGN</code>（变量）与 <code>AST_INDEX_ASSIGN</code>（数组/字典下标）都补「一侧是 bool 且目标是数值/bool/enum ⇒ <code>bool 类型不能参与算术/位运算</code>」，与普通二元运算同口径；普通赋值 <code>a[0] = true</code> / <code>d.set(k,true)</code> 仍按元素/值类型 CAST；<code>??=</code> 豁免；<code>float += int</code>、<code>int += _int(flag)</code> 照常。回归 <code>assert/test_diag_compound_bool.leno</code>（12 组））</td>
+</tr>
+<tr>
+<td><strong>单槽解构多返回值</strong> <code>var[](x) = f()</code>（<code>f</code> 返回 <code>[int, string]</code> 等多个值）运行期报「下标访问: 对象不支持索引」—— 而 <code>var[](a, b) = f()</code>（两槽）正常，只有恰好 1 个变量崩</td>
+<td>✅ 2026-12-04：<strong>已修复</strong>（<code>gen_destruct_decl</code> 的两个多返回值分支判据由 <code>n &gt; 1</code> 放宽为 <code>n &gt; 0</code>，单槽也走 <code>gen_call_multi</code>；此前单槽落到「数组解构」对多返回值首值做 <code>OP_INDEX[0]</code>。回归 <code>assert/test_destruct.leno</code> 第 7 组。另：数组源多写槽位不会补 null —— 字面量编译期报错、变量源运行期越界；多返回值多写槽位才补 null）</td>
+</tr>
+<tr>
+<td><strong>逻辑右移 <code>x &gt;&gt;&gt; 64</code></strong>（移位量恰为 64 的倍数：64/128/…）返回<strong>原值</strong>而非 0 —— <code>5 &gt;&gt;&gt; 64</code> 得 5、<code>-1 &gt;&gt;&gt; 64</code> 得 <code>0xFFFFFFFFFFFF</code>；而 <code>5 &gt;&gt; 64</code> 得 0、<code>-1 &gt;&gt; 64</code> 得 -1（正确）⇒ 三条移位口径不一致</td>
+<td>✅ 2026-12-04：<strong>已修复</strong>（<code>USHR_BODY</code> 快路径 <code>uva &gt;&gt; sh</code> 缺守卫，<code>sh&gt;=64</code> 是 C 的 UB、x86 掩成 <code>sh&amp;63</code>；补 <code>sh &gt;= 48 ⇒ 0</code>（48 位有效）。常量 <code>5 &gt;&gt;&gt; 64</code> 折叠时 rv&gt;63 不折、也落到 VM，同一处修好。回归 <code>assert/test_shift_negative.leno</code> 边界组）</td>
+</tr>
+<tr>
+<td><strong><code>in</code> 对数值/bool 跨类型静默 false</strong>：<code>1.0 in [1,2]</code>、<code>true in [1]</code> 都返回 false，而 <code>1 == 1.0</code> / <code>true == 1</code> 为 true、<code>Array[int].has(true)</code> 也为 true（实参加宽）—— 同一个"相等"三个口径不一致</td>
+<td>✅ 2026-12-04：<strong>已修复</strong>（<code>OP_IN</code> 数组分支原先先做 <code>val_get_type</code> 守卫把跨类型直接跳过，连它下面 <code>value_to_double</code> 的跨比较都成了死代码；现改为「数值(int/float/bigint)与 bool 跨类型按值比较」，与 <code>==</code> 同口径。struct 仍按引用、字典按键（int/float 不同键）。回归 <code>assert/test_in_membership.leno</code>）</td>
+</tr>
+<tr>
+<td><strong>十六进制/二进制字面量在 (2^47, 2^53] 被静默按 48 位截断</strong>：<code>0x800000000000</code>(=2^47) 得 <strong>-140737488355328</strong>、<code>0xFFFFFFFFFFFF</code>(=2^48-1) 得 <strong>-1</strong>、<code>0x1000000000000</code>(=2^48) 得 <strong>0</strong>；而同值的<strong>十进制</strong>字面量会正确升 <code>bigint</code>（<code>0xFFFFFFFFFFFFFFFF</code> 这种 17 位十六进制也对）⇒ 同一个数换个进制结果不同</td>
+<td>✅ 2026-12-05：<strong>已修复</strong>（lexer 里十六进制/二进制分支升 bigint 的阈值误用 2^53（double 精度），改成 <strong>INT48_MAX(2^47-1)</strong> 与十进制一致；小值 <code>0xFF</code>/<code>0b1010</code>/<code>0xFFFFFFFF</code> 不受影响。回归 <code>assert/test_literal_int48_boundary.leno</code>）</td>
+</tr>
+<tr>
+<td><strong>正则里非 ASCII 字面量 + 量词只绑到末字节</strong>：<code>中</code>=E4 B8 AD，<code>中+</code> 被编成 <code>E4 B8 AD+</code>（只有 AD 可重复）⇒ <code>extract("中中","中+")</code> 静默给 <code>"中"</code>、<code>extract("中中中","中{2}")</code> 静默给 <code>null</code>、<code>中?</code> 在空串上不命中；而 <code>中</code> 单用、<code>[一-龥]+</code>（码点类）都正常，看不出是量词的问题</td>
+<td>✅ 2026-12-05：<strong>已修复</strong>（字面量里的非 ASCII 字符在解析期按<strong>整字符</strong>做一个节点（<code>RE_CHAR_UTF8</code>），量词绑定整个字符；非法/截断 UTF-8 退回单字节口径。<code>中+</code>/<code>中{2}</code>/emoji <code>😀{2}</code> 均正确。回归 <code>assert/test_regex.leno</code> 新增 15 条）</td>
+</tr>
+<tr>
+<td><strong>跨线程传值的克隆失败不传导</strong>：<code>ch.send([cstruct])</code> / <code>send({k:cstruct})</code> 抛出「不能跨线程传递」却仍把 <code>[null]</code> / <code>{k:null}</code> 入队（之后每条消息错位）；自引用 Array/Dict（<code>var a=[]; a.add(a)</code>）在克隆里无限递归 ⇒ <strong>SIGSEGV</strong>；<code>threads.start(f, 含环参数)</code> 抛错却仍启动线程、带着 null 参数继续跑</td>
+<td>✅ 2026-12-05：<strong>已修复</strong>（容器 / struct / 闭包把子值克隆失败<strong>向上传导</strong>（整条克隆失败 ⇒ 不入队、不启动线程）；Array/Dict 补 64 层深度上限，超限报「嵌套层数超过 64（可能含循环引用）」。<code>threads.start</code> 不再用"资源不足"盖掉真因。回归 <code>assert/test_channel_reject_no_ghost.leno</code> ⑥⑦⑧，提交 <code>bba4c1e4</code>）</td>
+</tr>
+<tr>
+<td><strong>files 模块四处静默错值</strong>：① <code>f.seek(2,"END")</code>（大小写写错）/ <code>"bogus"</code> 静默按 <code>"set"</code>（返回 0、<code>tell()</code> 却是 2）；② <code>files.open(p,"a").read()</code> 的 <code>fread</code> 返回 0 ⇒ 静默给空串（像空文件）；③ <code>readlines()</code> 用 4096 字节缓冲 ⇒ 一行超 4095 字符被切成多段各算一行（5000 字符的行 ⇒ 3 个元素）；④ <code>readline()</code> 只去 <code>\n</code>，同一 CRLF 文件得 <code>"a\r"</code> 而 <code>readlines()</code> 得 <code>"a"</code></td>
+<td>✅ 2026-12-05：<strong>已修复</strong>（seek 的 whence 严格校验、未知值抛错且不动位置；只写模式（<code>w</code>/<code>a</code> 无 <code>+</code>）调 read 抛错；readlines 改为可增长缓冲逐字符读取（末尾无换行也收、空文件给空数组）；readline 与 readlines 都剥 <code>\r</code>。回归 <code>assert/test_files.leno</code>，提交 <code>68e79cd4</code>）</td>
+</tr>
+<tr>
+<td><strong><code>dirs.abspath</code> 对不存在的路径不做规范化</strong>（POSIX）：<code>realpath</code> 要求路径存在 ⇒ 回退分支直接拼 <code>cwd + "/" + path</code> ⇒ <code>abspath("./x")</code> 得 <code>/cwd/./x</code>、<code>abspath("a/../x")</code> 保留 <code>a/../</code>、<code>abspath("")</code> 多一个尾随 <code>/</code>；而 Windows 的 <code>_wfullpath</code> / Python <code>os.path.abspath</code> 都会词法规范化 ⇒ <strong>同一段代码两平台给出不同字符串</strong>（"先 abspath 拼输出路径再创建"正是路径还不存在的常见用法）</td>
+<td>✅ 2026-12-05：<strong>已修复</strong>（POSIX 回退改走与 <code>relpath</code> 同一份纯词法规范化 <code>dirs_norm_abs</code>：消 <code>.</code>/<code>..</code>、收拢重复分隔符、空串 = cwd；规范化不了（UNC/超长）才退回旧拼接。回归 <code>assert/test_dirs.leno</code>，提交 <code>85eaa74e</code>）</td>
+</tr>
+<tr>
+<td><strong>rands 两处静默错值</strong>：① <code>rands.str(8,"中文")</code> 从字符集的<strong>字节</strong>里随机取 ⇒ 切出半个汉字（非法 UTF-8，打印成 <code>�</code>；而 <code>len</code>/下标/正则都是字符口径）；② <code>rands.array(n, INT_MIN, INT_MAX)</code> 的 <code>(uint32_t)(max-min+1)</code> 在 int 里溢出成 0 ⇒ <code>random_bounded(0)</code> 恒 0 ⇒ <strong>每个元素都是 INT_MIN</strong></td>
+<td>✅ 2026-12-05：<strong>已修复</strong>（<code>str</code> 先把字符集拆成"每字符字节区间"、随机挑<strong>字符</strong>整段拷贝（ASCII 行为与随机序列不变）；<code>array</code> 范围用 int64 计算、满 32 位直接取一个 uint32；<code>int_array</code> 同款溢出改为明确报「范围太大」。回归 <code>assert/test_rands.leno</code>，提交 <code>df47e3cb</code>）</td>
+</tr>
+<tr>
+<td><strong><code>asyncs.timeout</code> 对已完成的 Future 返回裸结果</strong>：目标在调用时就已完成（任务跑得快 / 已 await 过）时，旧实现返回 <code>future.result</code>（int / null）而非 Future 本身 ⇒ <code>await asyncs.timeout(f, ms)</code> 报「await 只能等待 Future 对象」；若目标是<strong>失败</strong>的 Future，真正的错误还会被这条误报盖掉（时序竞态，快机器必现）</td>
+<td>✅ 2026-12-05：<strong>已修复</strong>（已完成分支返回 Future 本身，由 <code>await</code> 立即取结果 / <strong>重抛原错误</strong>；错误消费口径与 <code>asyncs.all</code> 一致。回归 <code>assert/test_async.leno</code> 测试10，提交 <code>3e685dcc</code>）</td>
+</tr>
+<tr>
+<td><strong>LenoSqlite 绑定 bool/复杂值静默存成 NULL</strong>：<code>Statement.bind(any)</code> 没有 bool 分支 ⇒ 返回 MISMATCH(20)；<code>queryWithParams</code> <strong>忽略绑定返回值</strong> ⇒ 占位符保持未绑定，SQLite 把未绑定参数当 <strong>NULL</strong>。于是 <code>queryWithParams("INSERT … VALUES (?)", [true])</code> 静默存 NULL（struct / Array / Ptr 实参同理）</td>
+<td>✅ 2026-12-05：<strong>已修复</strong>（<code>bind</code> 补 <code>bool → 0/1</code>；<code>queryWithParams</code> 检查每次绑定的返回码，失败即抛错并指出参数序号与类型。回归 <code>LenoSqlite/test/test_sqlite.leno</code>，提交 <code>b6cac623</code>）</td>
+</tr>
+<tr>
+<td><strong>LenoValidate 的 <code>sub</code> / <code>item</code> 规则在类型不匹配时静默跳过</strong>：<code>Rule(sub = …)</code> 配在 int 上、<code>Rule(item = …)</code> 配在 string 上 ⇒ <code>validate</code> 返回 <strong>0 条错误</strong>，整段子校验没做、坏数据照过（与「minNum 配在 string 上」同一类）</td>
+<td>✅ 2026-12-05：<strong>已修复</strong>（值不是 Dict / Array 时明确报 <code>kind=type</code> 的错误，文案说明 sub/item 只能用于对象/数组；<code>typ</code> 已报类型错时不叠加）。回归 <code>LenoValidate/test/test_validate.leno</code> ⑮，提交 <code>abf81483</code>）</td>
+</tr>
 </tbody>
 </table>
 <hr>
@@ -1879,7 +1993,7 @@ func makeLog(): Dict { ... }
 引用前先看<strong>本页顶部"最后核对"日期</strong>，并<strong>实际跑一遍</strong>（本仓一以贯之的口径：
 别信文档里的死数字，以实跑为准 ✓）</p>
 </main>
-  <aside class="side"><div class="catnav"><div class="side-title">按分类导航</div><div class="cn-list"><a href="index.html#docs">入门 · 先读这些<span>14</span></a><a href="index.html#docs">模块 API 参考<span>21</span></a><a href="index.html#docs">使用指南<span>11</span></a><a href="index.html#docs">语言设计与实现<span>12</span></a><a href="index.html#docs">GUI · 平台<span>15</span></a><a href="index.html#docs">案例 · 真实项目<span>9</span></a><a href="index.html#docs">开发台账<span>7</span></a><a href="index.html#docs">扩展模块（独立包）<span>29</span></a><a href="index.html#docs">性能 · 排查 · 历史<span>32</span></a></div></div><div class="side-title">本页目录</div><ul><li><a href="#一-先看这四条-最省时间的">一、先看这四条（最省时间的）</a></li><ul class="lv3"><li><a href="#明明改了代码-行为-性能却一点没变">① 明明改了代码，行为 / 性能却一点没变？</a></li><li><a href="#跨线程传-struct-2026-10-12-起打通-只剩-cstruct-仍然拦">② 跨线程传 struct：2026-10-12 起打通 ✓（只剩 cstruct 仍然拦 ✓）</a></li><li><a href="#use-列表漏类型-报错点在使用处-不在-import-那行">③ use 列表漏类型：报错点在使用处，不在 import 那行</a></li><li><a href="#双击打包好的-exe-闪一下就没-看不清任何提示">④ 双击打包好的 exe：闪一下就没 / 看不清任何提示</a></li></ul><li><a href="#二-模块与可见性">二、模块与可见性</a></li><ul class="lv3"><li><a href="#模块级函数不加-export-就是文件私有-pri-只能用于-struct-成员">① 模块级函数不加 export 就是文件私有；pri 只能用于 struct 成员</a></li><li><a href="#use-m-a-b-源码里出现的每个类型都要列">② use M.(A, B, …)：源码里出现的每个类型都要列</a></li><li><a href="#跨模块用到的-struct-类型要能-传导-出去-子模块-import-必须带别名">③ 跨模块用到的 struct 类型要能"传导"出去 ⇒ 子模块 import 必须带别名</a></li><li><a href="#每个入口目录一份-lenocache">④ 每个入口目录一份 .lenocache</a></li></ul><li><a href="#三-类型与值">三、类型与值</a></li><ul class="lv3"><li><a href="#struct-要-new">① struct 要 new</a></li><li><a href="#跨线程传值-标量-string-array-dict-struct-channel-cstruct-不行">② 跨线程传值：标量 / string / Array / Dict / struct / Channel ✓（cstruct 不行 ✗）</a></li><li><a href="#is-not-不存在-取反写-x-not-is-t-条件里-或-not-x-is-t-表达式里">③ is not 不存在 ✗ —— 取反写 x not is T（条件里）或 not (x is T)（表达式里）</a></li><li><a href="#字符串方法名是-snake_case">④ 字符串方法名是 snake_case</a></li><li><a href="#空数组要写清楚元素类型">⑤ 空数组要写清楚元素类型</a></li><li><a href="#多返回值只能解构-不能下标">⑥ 多返回值只能解构，不能下标</a></li><li><a href="#as-到容器-struct-不会当场失败-而是-原样带过">⑦ as 到容器 / struct 不会当场失败，而是"原样带过"</a></li><li><a href="#禁用态用-向背景混合-不是-通道减半">⑧ 禁用态用"向背景混合"，不是"通道减半"</a></li><li><a href="#取长度要写-len-忘括号时报的是-数组索引">⑨ 取长度要写 len() —— 忘括号时报的是「数组索引」✗</a></li><li><a href="#字典取不存在的键-静默-null-不报错">⑩ 字典取不存在的键 ⇒ 静默 null（不报错）</a></li><li><a href="#for-a-b-to-i-是闭区间-两端都含">⑪ for A : B to i 是闭区间（两端都含）</a></li><li><a href="#struct-实例是引用语义-变量-传参都共享同一个对象">⑫ struct 实例是引用语义（变量、传参都共享同一个对象）</a></li><li><a href="#切片是闭区间-len-数的是字符不是字节">⑬ 切片是闭区间，.len() 数的是字符不是字节</a></li><li><a href="#除法-取模-_int-都是-c-式-向零截断">⑭ 除法 / 取模 / _int() 都是 C 式（向零截断）</a></li><li><a href="#整数运算会升-bigint-不会静默翻负">⑮ 整数运算会升 bigint（不会静默翻负）</a></li><li><a href="#浮点打印是全精度-要显示就自己格式化">⑯ 浮点打印是全精度（要显示就自己格式化）</a></li><li><a href="#的口径-数组与字典都比内容-2026-10-25-起-此前字典按引用">⑰ == 的口径：数组与字典都比内容（2026-10-25 起；此前字典按引用）</a></li><li><a href="#arr-sum-返回-float-即使是纯-int-数组">⑱ arr.sum() 返回 float（即使是纯 int 数组）</a></li><li><a href="#容器边界-三个-越界-口径不齐-实测-2026-10-10">⑲ 容器边界：三个"越界"口径不齐 ⚠（实测 2026-10-10）</a></li><li><a href="#_int-_float-解析很严-不-trim-不认小数串进-int">⑳ _int() / _float() 解析很严（不 trim、不认小数串进 int）</a></li><li><a href="#arrays-copy-是深到元素级的拷贝-连-struct-元素也不共享">㉑ arrays.copy 是深到元素级的拷贝（连 struct 元素也不共享）</a></li><li><a href="#catch-e-拿到的是-dict-msg-line-file-stack-键是-msg-不是-message">㉒ catch e 拿到的是 Dict{msg, line, file, stack} —— 键是 msg 不是 message</a></li><li><a href="#协程-async-await-与长跑的几条实测">㉓ 协程（async/await）与长跑的几条实测</a></li><li><a href="#正则-json-文件-目录-四组坑-2026-10-10-实测">㉔ 正则 / JSON / 文件 / 目录 四组坑（2026-10-10 实测）</a></li><li><a href="#数值与随机-三条-跨语言直觉不一致-2026-10-10-实测">㉕ 数值与随机：三条"跨语言直觉不一致"（2026-10-10 实测）</a></li><li><a href="#printf-不是-c-的-printf-还有-_bool-_int_or-print-几条">㉖ printf 不是 C 的 printf ✗（还有 _bool / _int_or / print 几条）</a></li><li><a href="#ffi-cstruct-实测口径-2026-10-10">㉗ FFI / cstruct 实测口径（2026-10-10）</a></li><li><a href="#asyncs-all-只收-已完成-的-future-漏了-await-就抛错-2026-10-10-起">㉘ asyncs.all 只收"已完成"的 Future —— 漏了 await 就抛错（2026-10-10 起 ✓）</a></li><li><a href="#给-本-struct-的-struct-型字段-直接嵌套赋值-2026-10-11-已修-修前报错指错靶子">㉙ 给"本 struct 的 struct 型字段"直接嵌套赋值（✅ 2026-10-11 已修 —— 修前报错指错靶子）</a></li><li><a href="#as-i64-as-u64-曾把-64-位值静默截成-32-位-2026-10-12-已修">㉚ as i64 / as u64 曾把 64 位值静默截成 32 位（✅ 2026-10-12 已修）</a></li><li><a href="#as-i64-as-u8-这些能用-而-i64-x-5-这种声明不能用-不是矛盾">㉛ as i64 / as u8 这些能用，而 i64 x = 5 这种声明不能用（不是矛盾 ✓）</a></li><li><a href="#pri-字段-只有本-struct-的方法能碰-那工厂怎么填初值">㉜ pri 字段：只有本 struct 的方法能碰 —— 那工厂怎么填初值？</a></li><li><a href="#类型位置的限定名-d-direntry-可以写-另外-哪些类型要-use-分三类">㉝ 类型位置的限定名（d.DirEntry）可以写 —— 另外"哪些类型要 use"分三类</a></li><li><a href="#跨模块读没-export-的变量-编译不报错-运行期是-null-已修-2026-10-13">㉞ 跨模块读没 export 的变量：编译不报错、运行期是 null —— ✅ 已修（2026-10-13）</a></li><li><a href="#struct-方法里-new-b-键-本结构体字段-曾报-未定义的变量-已修-2026-10-13">㉟ struct 方法里 new B(键 = 本结构体字段)：曾报「未定义的变量」 —— ✅ 已修（2026-10-13）</a></li><li><a href="#闭包的-值捕获-只发生在循环体内-循环外是实时-upvalue-语义如此-2026-10-13-澄清">㊱ 闭包的"值捕获"只发生在循环体内；循环外是实时 upvalue —— ✅ 语义如此（2026-10-13 澄清）</a></li><li><a href="#二进制数据上-len-是字符数-不是字节数-会静默给你一个偏小的数字">㊲ 二进制数据上 len() 是字符数、不是字节数 —— 会静默给你一个偏小的数字</a></li><li><a href="#跨模块-struct-撞名会静默读错字段-已加拦截-2026-10-14">㊳ 跨模块 struct 撞名会静默读错字段 —— ✅ 已加拦截（2026-10-14）</a></li><li><a href="#写-条件-a-b-c-java-js-风格三元-leno-没有这个-用-if-条件-then-a-else-b">㊴ 写 条件 ? a : b（C / Java / JS 风格三元）—— ✗ Leno 没有这个，用 if 条件 then a else b</a></li><li><a href="#跨语言习惯-for-let-function-def-elif-push-都已给定向提示-2026-10-14">㊵ 跨语言习惯：for (...) / let / function / def / elif / .push —— ✅ 都已给定向提示（2026-10-14）</a></li><li><a href="#裸-dict-的元素类型会被第一次-set-定死-2026-10-20-实测-报错很准但坑是真的">㊶ 裸 Dict 的元素类型会被第一次 set 定死（2026-10-20 实测，报错很准但坑是真的）</a></li><li><a href="#参数名与-import-as-x-的别名同名-遮蔽-2026-10-20-实测">㊷ 参数名与 import ... as X 的别名同名 ⇒ 遮蔽（2026-10-20 实测）</a></li><li><a href="#读外部-c-结构体-ffi-read_-的-offset-是字节偏移-而且要先探针再写代码-2026-10-21-实测">㊸ 读外部 C 结构体：ffi.read_ 的 offset 是字节偏移，而且要先探针再写代码（2026-10-21 实测）</a></li><li><a href="#windows-上读用户提供的路径必须走-_wfopen-封装-裸-fopen-会静默失败-2026-10-21-实测">㊹ Windows 上读用户提供的路径必须走 _wfopen 封装，裸 fopen 会静默失败（2026-10-21 实测）</a></li><li><a href="#模块级变量按源码顺序初始化-别互相前向引用-2026-10-23-实测">㊺ 模块级变量按源码顺序初始化 —— 别互相前向引用（2026-10-23 实测）</a></li><li><a href="#三条容易踩的边界语义-2026-10-24-实测-都是设计而非-bug">三条容易踩的边界语义（2026-10-24 实测，都是设计而非 bug）</a></li></ul><li><a href="#四-报错怎么读">四、报错怎么读</a></li><li><a href="#五-构建-缓存-打包">五、构建 / 缓存 / 打包</a></li><ul class="lv3"><li><a href="#模块按-leno-exe-所在目录找">① 模块按 leno.exe 所在目录找</a></li><li><a href="#lenocache-里都是什么">② .lenocache/ 里都是什么</a></li><li><a href="#打包后读资源-用-dirs-res_dir-不要-script_dir">③ 打包后读资源：用 dirs.res_dir()，不要 script_dir()</a></li><li><a href="#构建脚本是两套源码清单">④ 构建脚本是两套源码清单</a></li></ul><li><a href="#六-已填掉的坑-别照着旧经验办事">六、已填掉的坑（别照着旧经验办事）</a></li><li><a href="#附-怎么复核本文">附：怎么复核本文</a></li></ul></aside>
+  <aside class="side"><div class="catnav"><div class="side-title">按分类导航</div><div class="cn-list"><a href="index.html#docs">入门 · 先读这些<span>14</span></a><a href="index.html#docs">模块 API 参考<span>21</span></a><a href="index.html#docs">使用指南<span>11</span></a><a href="index.html#docs">语言设计与实现<span>12</span></a><a href="index.html#docs">GUI · 平台<span>15</span></a><a href="index.html#docs">案例 · 真实项目<span>9</span></a><a href="index.html#docs">开发台账<span>7</span></a><a href="index.html#docs">扩展模块（独立包）<span>29</span></a><a href="index.html#docs">性能 · 排查 · 历史<span>32</span></a></div></div><div class="side-title">本页目录</div><ul><li><a href="#一-先看这四条-最省时间的">一、先看这四条（最省时间的）</a></li><ul class="lv3"><li><a href="#明明改了代码-行为-性能却一点没变">① 明明改了代码，行为 / 性能却一点没变？</a></li><li><a href="#跨线程传-struct-2026-10-12-起打通-只剩-cstruct-仍然拦">② 跨线程传 struct：2026-10-12 起打通 ✓（只剩 cstruct 仍然拦 ✓）</a></li><li><a href="#use-列表漏类型-报错点在使用处-不在-import-那行">③ use 列表漏类型：报错点在使用处，不在 import 那行</a></li><li><a href="#双击打包好的-exe-闪一下就没-看不清任何提示">④ 双击打包好的 exe：闪一下就没 / 看不清任何提示</a></li></ul><li><a href="#二-模块与可见性">二、模块与可见性</a></li><ul class="lv3"><li><a href="#模块级函数不加-export-就是文件私有-pri-只能用于-struct-成员">① 模块级函数不加 export 就是文件私有；pri 只能用于 struct 成员</a></li><li><a href="#use-m-a-b-源码里出现的每个类型都要列">② use M.(A, B, …)：源码里出现的每个类型都要列</a></li><li><a href="#跨模块用到的-struct-类型要能-传导-出去-子模块-import-必须带别名">③ 跨模块用到的 struct 类型要能"传导"出去 ⇒ 子模块 import 必须带别名</a></li><li><a href="#每个入口目录一份-lenocache">④ 每个入口目录一份 .lenocache</a></li></ul><li><a href="#三-类型与值">三、类型与值</a></li><ul class="lv3"><li><a href="#struct-要-new">① struct 要 new</a></li><li><a href="#跨线程传值-标量-string-array-dict-struct-channel-cstruct-不行">② 跨线程传值：标量 / string / Array / Dict / struct / Channel ✓（cstruct 不行 ✗）</a></li><li><a href="#is-not-不存在-取反写-x-not-is-t-条件里-或-not-x-is-t-表达式里">③ is not 不存在 ✗ —— 取反写 x not is T（条件里）或 not (x is T)（表达式里）</a></li><li><a href="#字符串方法名是-snake_case">④ 字符串方法名是 snake_case</a></li><li><a href="#空数组要写清楚元素类型">⑤ 空数组要写清楚元素类型</a></li><li><a href="#多返回值只能解构-不能下标">⑥ 多返回值只能解构，不能下标</a></li><li><a href="#as-到容器-struct-不会当场失败-而是-原样带过">⑦ as 到容器 / struct 不会当场失败，而是"原样带过"</a></li><li><a href="#禁用态用-向背景混合-不是-通道减半">⑧ 禁用态用"向背景混合"，不是"通道减半"</a></li><li><a href="#取长度要写-len-忘括号时报的是-数组索引">⑨ 取长度要写 len() —— 忘括号时报的是「数组索引」✗</a></li><li><a href="#字典取不存在的键-静默-null-不报错">⑩ 字典取不存在的键 ⇒ 静默 null（不报错）</a></li><li><a href="#for-a-b-to-i-是闭区间-两端都含">⑪ for A : B to i 是闭区间（两端都含）</a></li><li><a href="#struct-实例是引用语义-变量-传参都共享同一个对象">⑫ struct 实例是引用语义（变量、传参都共享同一个对象）</a></li><li><a href="#切片是闭区间-len-数的是字符不是字节">⑬ 切片是闭区间，.len() 数的是字符不是字节</a></li><li><a href="#除法-取模-_int-都是-c-式-向零截断">⑭ 除法 / 取模 / _int() 都是 C 式（向零截断）</a></li><li><a href="#整数运算会升-bigint-不会静默翻负">⑮ 整数运算会升 bigint（不会静默翻负）</a></li><li><a href="#浮点打印是全精度-要显示就自己格式化">⑯ 浮点打印是全精度（要显示就自己格式化）</a></li><li><a href="#的口径-数组与字典都比内容-2026-10-25-起-此前字典按引用">⑰ == 的口径：数组与字典都比内容（2026-10-25 起；此前字典按引用）</a></li><li><a href="#arr-sum-返回-float-即使是纯-int-数组">⑱ arr.sum() 返回 float（即使是纯 int 数组）</a></li><li><a href="#容器边界-三个-越界-口径不齐-实测-2026-10-10">⑲ 容器边界：三个"越界"口径不齐 ⚠（实测 2026-10-10）</a></li><li><a href="#_int-_float-解析很严-不-trim-不认小数串进-int">⑳ _int() / _float() 解析很严（不 trim、不认小数串进 int）</a></li><li><a href="#arrays-copy-是深到元素级的拷贝-连-struct-元素也不共享">㉑ arrays.copy 是深到元素级的拷贝（连 struct 元素也不共享）</a></li><li><a href="#catch-e-拿到的是-dict-msg-line-file-stack-键是-msg-不是-message">㉒ catch e 拿到的是 Dict{msg, line, file, stack} —— 键是 msg 不是 message</a></li><li><a href="#协程-async-await-与长跑的几条实测">㉓ 协程（async/await）与长跑的几条实测</a></li><li><a href="#正则-json-文件-目录-四组坑-2026-10-10-实测">㉔ 正则 / JSON / 文件 / 目录 四组坑（2026-10-10 实测）</a></li><li><a href="#数值与随机-三条-跨语言直觉不一致-2026-10-10-实测">㉕ 数值与随机：三条"跨语言直觉不一致"（2026-10-10 实测）</a></li><li><a href="#printf-不是-c-的-printf-还有-_bool-_int_or-print-几条">㉖ printf 不是 C 的 printf ✗（还有 _bool / _int_or / print 几条）</a></li><li><a href="#ffi-cstruct-实测口径-2026-10-10">㉗ FFI / cstruct 实测口径（2026-10-10）</a></li><li><a href="#asyncs-all-只收-已完成-的-future-漏了-await-就抛错-2026-10-10-起">㉘ asyncs.all 只收"已完成"的 Future —— 漏了 await 就抛错（2026-10-10 起 ✓）</a></li><li><a href="#给-本-struct-的-struct-型字段-直接嵌套赋值-2026-10-11-已修-修前报错指错靶子">㉙ 给"本 struct 的 struct 型字段"直接嵌套赋值（✅ 2026-10-11 已修 —— 修前报错指错靶子）</a></li><li><a href="#as-i64-as-u64-曾把-64-位值静默截成-32-位-2026-10-12-已修">㉚ as i64 / as u64 曾把 64 位值静默截成 32 位（✅ 2026-10-12 已修）</a></li><li><a href="#as-i64-as-u8-这些能用-而-i64-x-5-这种声明不能用-不是矛盾">㉛ as i64 / as u8 这些能用，而 i64 x = 5 这种声明不能用（不是矛盾 ✓）</a></li><li><a href="#pri-字段-只有本-struct-的方法能碰-那工厂怎么填初值">㉜ pri 字段：只有本 struct 的方法能碰 —— 那工厂怎么填初值？</a></li><li><a href="#类型位置的限定名-d-direntry-可以写-另外-哪些类型要-use-分三类">㉝ 类型位置的限定名（d.DirEntry）可以写 —— 另外"哪些类型要 use"分三类</a></li><li><a href="#跨模块读没-export-的变量-编译不报错-运行期是-null-已修-2026-10-13">㉞ 跨模块读没 export 的变量：编译不报错、运行期是 null —— ✅ 已修（2026-10-13）</a></li><li><a href="#struct-方法里-new-b-键-本结构体字段-曾报-未定义的变量-已修-2026-10-13">㉟ struct 方法里 new B(键 = 本结构体字段)：曾报「未定义的变量」 —— ✅ 已修（2026-10-13）</a></li><li><a href="#闭包的-值捕获-只发生在循环体内-循环外是实时-upvalue-语义如此-2026-10-13-澄清">㊱ 闭包的"值捕获"只发生在循环体内；循环外是实时 upvalue —— ✅ 语义如此（2026-10-13 澄清）</a></li><li><a href="#二进制数据上-len-是字符数-不是字节数-会静默给你一个偏小的数字">㊲ 二进制数据上 len() 是字符数、不是字节数 —— 会静默给你一个偏小的数字</a></li><li><a href="#跨模块-struct-撞名会静默读错字段-已加拦截-2026-10-14">㊳ 跨模块 struct 撞名会静默读错字段 —— ✅ 已加拦截（2026-10-14）</a></li><li><a href="#写-条件-a-b-c-java-js-风格三元-leno-没有这个-用-if-条件-then-a-else-b">㊴ 写 条件 ? a : b（C / Java / JS 风格三元）—— ✗ Leno 没有这个，用 if 条件 then a else b</a></li><li><a href="#跨语言习惯-for-let-function-def-elif-push-都已给定向提示-2026-10-14">㊵ 跨语言习惯：for (...) / let / function / def / elif / .push —— ✅ 都已给定向提示（2026-10-14）</a></li><li><a href="#裸-dict-的元素类型会被第一次-set-定死-2026-10-20-实测-报错很准但坑是真的">㊶ 裸 Dict 的元素类型会被第一次 set 定死（2026-10-20 实测，报错很准但坑是真的）</a></li><li><a href="#参数名与-import-as-x-的别名同名-遮蔽-2026-10-20-实测">㊷ 参数名与 import ... as X 的别名同名 ⇒ 遮蔽（2026-10-20 实测）</a></li><li><a href="#读外部-c-结构体-ffi-read_-的-offset-是字节偏移-而且要先探针再写代码-2026-10-21-实测">㊸ 读外部 C 结构体：ffi.read_ 的 offset 是字节偏移，而且要先探针再写代码（2026-10-21 实测）</a></li><li><a href="#windows-上读用户提供的路径必须走-_wfopen-封装-裸-fopen-会静默失败-2026-10-21-实测">㊹ Windows 上读用户提供的路径必须走 _wfopen 封装，裸 fopen 会静默失败（2026-10-21 实测）</a></li><li><a href="#模块级变量按源码顺序初始化-别互相前向引用-2026-10-23-实测">㊺ 模块级变量按源码顺序初始化 —— 别互相前向引用（2026-10-23 实测）</a></li><li><a href="#空字符串-空数组-空字典都是真值-与-python-js-相反">㊻ 空字符串 / 空数组 / 空字典都是真值（与 Python / JS 相反）</a></li><li><a href="#三条容易踩的边界语义-2026-10-24-实测-都是设计而非-bug">三条容易踩的边界语义（2026-10-24 实测，都是设计而非 bug）</a></li></ul><li><a href="#四-报错怎么读">四、报错怎么读</a></li><li><a href="#五-构建-缓存-打包">五、构建 / 缓存 / 打包</a></li><ul class="lv3"><li><a href="#模块按-leno-exe-所在目录找">① 模块按 leno.exe 所在目录找</a></li><li><a href="#lenocache-里都是什么">② .lenocache/ 里都是什么</a></li><li><a href="#打包后读资源-用-dirs-res_dir-不要-script_dir">③ 打包后读资源：用 dirs.res_dir()，不要 script_dir()</a></li><li><a href="#构建脚本是两套源码清单">④ 构建脚本是两套源码清单</a></li></ul><li><a href="#六-已填掉的坑-别照着旧经验办事">六、已填掉的坑（别照着旧经验办事）</a></li><li><a href="#附-怎么复核本文">附：怎么复核本文</a></li></ul></aside>
 </div>
 <nav class="pager"><a href="idioms.html">← 上一篇</a><a href="Leno_规范草稿.html">下一篇 →</a></nav>
 <a class="totop" href="#top" title="返回顶部">↑</a>
