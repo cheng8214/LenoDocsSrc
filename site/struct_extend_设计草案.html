@@ -315,10 +315,12 @@ struct/face/enum 的注册顺序都会变），风险远大于收益。<strong>�
 <li>读取侧同步（漏一个就是整条字节码流错位）：VM 的 <code>11_struct_face_enum.inc</code>
   （<code>OP_STRUCT_DEF</code> / <code>OP_STRUCT_EXTEND</code>）、<code>debug.c</code> 的 <code>decode_trailing</code>、
   <code>bytecode_verify.c</code> 的 <code>scan_struct_def</code> / <code>OP_STRUCT_EXTEND</code>。</li>
-<li>格式变更 ⇒ <code>LENO_BIN_VERSION</code> <strong>v3.2.45</strong>、<code>LENO_MODCACHE_VERSION</code> <strong>v62</strong>：
-  旧 <code>.lenb</code> / <code>.lenomc</code> 自动失效重编；<code>-p</code> 打包要先用 <code>build_vm.bat</code> 重建内嵌 VM。</li>
+<li>格式变更 ⇒ <code>LENO_BIN_VERSION</code> <strong>v3.2.46</strong>、<code>LENO_MODCACHE_VERSION</code> <strong>v63</strong>：
+  旧 <code>.lenb</code> / <code>.lenomc</code> 自动失效重编；<code>-p</code> 打包要先用 <code>build_vm.bat</code> 重建内嵌 VM。
+  （v3.2.46 把 <code>OP_STRUCT_DEF</code> 的 <strong>ctor/dtor 下标</strong>也从 u8 抬到 u16 —— 否则 ctor 排在
+  第 256 个之后会被截断，<code>new S()</code> 静默不执行构造函数。）</li>
 <li>边界验证：<code>assert/test_diag_static_errors.leno</code> ⑬/⑮ 现在跑 <strong>300 个方法</strong>
-  （跨模块 extend、struct + 同文件 extend 各一条）；不再生成 6 万条用例拖慢套件。</li>
+  （跨模块 extend、struct + 同文件 extend 各一条）；⑮b 验证 ctor 排在 260 个方法之后能正常执行。</li>
 </ul>
 <blockquote>
 <p><strong>仍是 u8 的同类上限（2026-12-13 复核）</strong>：<code>OP_ENUM_DEF</code> 的成员数、<code>OP_STRUCT_DEF</code> 的
