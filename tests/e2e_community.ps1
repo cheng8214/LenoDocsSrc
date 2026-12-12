@@ -150,7 +150,8 @@ Check 'javascript: link stripped' (-not ($r.Content -match 'href="javascript:'))
 Check 'live script tags none' (-not ($r.Content -match '<script>alert'))
 
 # ==================== 4. 论坛：主题 pending → 审核 ====================
-$r = Post-Form $alice '/forum/new' @{ _csrf = $csrfA; category_id = '1'; title = '端到端测试主题'; body = "主题正文`n`n<img src=x onerror=alert(1)>" }
+# 正文带小标题：worker 线程渲染 Markdown 的标题去重路径（2026-12-12 线上 500 的回归点）
+$r = Post-Form $alice '/forum/new' @{ _csrf = $csrfA; category_id = '1'; title = '端到端测试主题'; body = "主题正文`n`n## 小节标题`n`n<img src=x onerror=alert(1)>" }
 Check 'topic created' ($r.StatusCode -eq 200 -and $r.Content -match '端到端测试主题') ("status=" + $r.StatusCode)
 $r = Get-Page $g '/forum'
 Check 'guest list hides pending topic' (-not ($r.Content -match '端到端测试主题'))
@@ -165,6 +166,7 @@ $r = Get-Page $g '/forum'
 Check 'guest list shows published topic' ($r.Content -match '端到端测试主题')
 $r = Get-Page $g ('/forum/t/' + $tid)
 Check 'guest topic detail 200' ($r.StatusCode -eq 200)
+Check 'topic markdown heading' ($r.Content -match '<h2 id="小节标题"')
 Check 'topic img escaped' ($r.Content -match '&lt;img' -and -not ($r.Content -match '<img src=x'))
 
 # ==================== 5. 回复计数 / 审核 ====================
