@@ -3,6 +3,7 @@ import strings
 import jsons
 import "HTTP" as http
 import "docs_search.leno" as search
+import "views.leno" as views
 use search.Database
 
 func db_unavailable(): Dict {
@@ -114,11 +115,7 @@ export func reference_page(Dict req, Database db): Dict {
         + "<header class=\"topbar\"><a class=\"brand\" href=\"/index.html\">"
         + "<img class=\"brand-logo\" src=\"/favicon.png\" alt=\"\">Leno</a>"
         + "<span class=\"crumb\">API 检索</span></header>"
-        + "<nav class=\"tutorialbar\"><div class=\"tb-inner\">"
-        + "<a href=\"/index.html\">首页</a><a href=\"/apps.html\">作品</a>"
-        + "<a href=\"/docs.html\">文档</a><a class=\"on\" href=\"/api/reference\">API</a>"
-        + "<a href=\"/download.html\">下载</a><a href=\"/source.html\">源码</a>"
-        + "<a href=\"/updates.html\">更新</a></div></nav>"
+        + views.nav_bar("api")
         + body
         + "</body></html>"
     return http.html(html)
