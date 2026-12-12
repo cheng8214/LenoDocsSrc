@@ -35,6 +35,7 @@
     </nav>
     <main>{groups}</main>
   </div>
+  <p class="app-cat-note">官方发行包、用户分享的模块与工具在 <a href="{base}resources">资源中心</a>（投稿经审核后公开）。</p>
 </div>
 <footer>作品中心 · 点卡片看这个项目的截图、模块用法与值得借鉴的写法 · <a href="{base}download.html">下载 Leno</a><br>
   本站累计 <span data-pv="total">—</span> 次访问</footer>

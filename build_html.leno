@@ -355,10 +355,11 @@ func tutorialbar(string base, string cur):string {
     Array[string] out = ["<nav class=\"tutorialbar\" aria-label=\"站点导航\"><div class=\"tb-inner\">"]
     // 案例与入门教程都不单列：案例是作品的下一层，入门教程是文档的一篇，
     //   两者都在各自总入口里可达，避免导航重复且永远不高亮的空项。
-    // 社区三项（API 检索 / 博客 / 论坛）由 lenodocs.leno 动态提供，与静态页同域同导航。
-    Array[string] names = ["首页", "作品", "文档", "API", "博客", "论坛", "资源", "下载", "源码", "更新"]
+    // 社区三项（API 检索 / 博客 / 论坛）由 lenodocs.leno 动态提供，与静态页同域同导航；
+    //   资源中心不占导航位（与「作品」「下载」重叠），入口在作品页底部与个人中心。
+    Array[string] names = ["首页", "作品", "文档", "API", "博客", "论坛", "下载", "源码", "更新"]
     Array[string] hrefs = ["index.html", "apps.html", "docs.html",
-                           "api/reference", "blog", "forum", "resources",
+                           "api/reference", "blog", "forum",
                            "download.html", "source.html", "updates.html"]
     var i = 0
     while i < names.len() {

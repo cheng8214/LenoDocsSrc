@@ -156,7 +156,8 @@ export func me_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict 
         + "<p>注册于 " + ui.fmt_time(store.int_field(full, "created_at", 0))
         + " · 最近登录 " + ui.fmt_time(store.int_field(full, "last_login_at", 0)) + "</p>"
         + "<p><a class=\"community-btn primary\" href=\"/blog/submit\">写投稿</a> "
-        + "<a class=\"community-btn\" href=\"/me/posts\">我的投稿</a></p>"
+        + "<a class=\"community-btn\" href=\"/me/posts\">我的投稿</a> "
+        + "<a class=\"community-btn\" href=\"/resources\">资源中心</a></p>"
         + "<h2>修改密码</h2>" + change
         + "<form method=\"post\" action=\"/account/password\" class=\"community-form\">" + ui.csrf_field(u)
         + "<label>当前密码<input type=\"password\" name=\"current_password\" autocomplete=\"current-password\" required></label>"

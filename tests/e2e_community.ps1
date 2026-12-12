@@ -87,12 +87,12 @@ $r = Get-Page $g '/dlc/nope.zip'
 Check 'dlc missing 404' ($r.StatusCode -eq 404)
 
 # 三类页面（静态 / API / 社区）顶部导航必须一模一样——以前各写一份，点进去会少几个入口
-$navExpect = '首页,作品,文档,API,博客,论坛,资源,下载,源码,更新'
+$navExpect = '首页,作品,文档,API,博客,论坛,下载,源码,更新'
 foreach ($p in @('/docs.html', '/api/reference', '/forum', '/resources', '/blog')) {
     $html = (Get-Page $g $p).Content
     $m = [regex]::Match($html, '<nav class="tutorialbar"[^>]*>(.*?)</nav>', 'Singleline')
     $items = ([regex]::Matches($m.Groups[1].Value, '>([^<>]+)</a>') | ForEach-Object { $_.Groups[1].Value }) -join ','
-    Check ('nav 10 项一致 ' + $p) ($items -eq $navExpect) ('实际=' + $items)
+    Check ('nav 9 项一致 ' + $p) ($items -eq $navExpect) ('实际=' + $items)
 }
 
 # ==================== 1. 注册 / 会话 / CSRF ====================
@@ -243,6 +243,8 @@ Check 'sitemap has forum topic' ($r.Content -match ('/forum/t/' + $tid))
 
 $r = Get-Page $alice '/me'
 Check 'notifications unread badge' ($r.Content -match '条未读')
+# 资源中心不占顶部导航位 ⇒ 必须能从个人中心进得去
+Check 'me links resources' ($r.Content -match 'href="/resources"')
 $r = Post-Form $alice '/account/notifications/read' @{ target = 'all' }
 Check 'mark read without csrf rejected' ($r.StatusCode -eq 400) ("status=" + $r.StatusCode)
 $r = Post-Form $alice '/account/notifications/read' @{ _csrf = $csrfA }

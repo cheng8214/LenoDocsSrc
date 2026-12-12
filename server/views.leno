@@ -25,14 +25,15 @@ export func csrf_field(CurrentUser u): string {
     return "<input type=\"hidden\" name=\"_csrf\" value=\"" + http.esc(u.csrf) + "\">"
 }
 
-// 全站统一顶部导航（唯一来源）：静态页由 build_html.leno 的 tutorialbar 生成同样的 10 项，
+// 全站统一顶部导航（唯一来源）：静态页由 build_html.leno 的 tutorialbar 生成同样的 9 项，
 //   API 页与社区页都用这一份。以前三处各写一份 ⇒ 点进不同模块会"少几个入口"。
-//   active 取值：home/apps/docs/api/blog/forum/resources/download/source/updates。
+//   资源中心不占导航位（与「作品」「下载」重叠）：入口在作品页底部与个人中心。
+//   active 取值：home/apps/docs/api/blog/forum/download/source/updates。
 export func nav_bar(string active): string {
-    Array[string] names = ["首页", "作品", "文档", "API", "博客", "论坛", "资源", "下载", "源码", "更新"]
+    Array[string] names = ["首页", "作品", "文档", "API", "博客", "论坛", "下载", "源码", "更新"]
     Array[string] hrefs = ["/index.html", "/apps.html", "/docs.html", "/api/reference",
-                           "/blog", "/forum", "/resources", "/download.html", "/source.html", "/updates.html"]
-    Array[string] keys = ["home", "apps", "docs", "api", "blog", "forum", "resources",
+                           "/blog", "/forum", "/download.html", "/source.html", "/updates.html"]
+    Array[string] keys = ["home", "apps", "docs", "api", "blog", "forum",
                           "download", "source", "updates"]
     Array[string] out = ["<nav class=\"tutorialbar\" aria-label=\"站点导航\"><div class=\"tb-inner\">"]
     var i = 0

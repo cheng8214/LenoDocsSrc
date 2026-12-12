@@ -315,6 +315,9 @@ details.cat[open] summary h2:before{content:'▾ '}
 .repo-links .btn{padding:8px 14px;font-size:13.5px}
 .app-intro{font-size:15px;line-height:1.85;color:var(--ink);margin:0 0 18px;max-width:90ch}
 .app-intro b{color:var(--accent)}
+/* 作品页底部：资源中心入口（资源不占顶部导航位，见 build_html.leno 的 tutorialbar） */
+.app-cat-note{margin:18px 0 0;font-size:13px;line-height:1.7;color:var(--muted);max-width:90ch}
+.app-cat-note a{color:var(--accent);font-weight:600}
 .warn-box{background:var(--warn-bg);border:1px solid var(--warn);border-radius:10px;
   padding:14px 18px;color:var(--ink);font-size:13.5px;line-height:1.8}
 .warn-box p{margin:0 0 6px}
