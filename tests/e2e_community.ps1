@@ -110,6 +110,8 @@ $r = Post-Form $alice '/register' @{ username = 'alice'; password = $PW; passwor
 Check 'register alice' ($r.StatusCode -eq 200 -and $r.Content -match 'alice') ("status=" + $r.StatusCode)
 $csrfA = Csrf $alice
 Check 'csrf token present' ($csrfA.Length -eq 48) ("len=" + $csrfA.Length)
+$r = Get-Page $alice '/forum'
+Check 'member quick reply form' ($r.Content -match 'bbs-quick-form' -and $r.Content -match 'action="/forum/new"')
 
 # ==================== 2. 管理员登录 ====================
 $admin = NewSess
@@ -123,6 +125,8 @@ $r = Post-Form $alice '/forum/new' @{ _csrf = $csrfA; category_id = '1'; title =
 Check 'topic created' ($r.StatusCode -eq 200 -and $r.Content -match '端到端测试主题') ("status=" + $r.StatusCode)
 $r = Get-Page $g '/forum'
 Check 'guest list hides pending topic' (-not ($r.Content -match '端到端测试主题'))
+# 列表页底部「快速发帖」：游客只给登录提示，不渲染表单
+Check 'guest quick reply prompt' ($r.Content -match '快速发帖' -and $r.Content -match '您需要登录后才可以发帖')
 $r = Get-Page $alice '/forum/t/1'
 Check 'author sees pending topic' ($r.Content -match '等待审核' -and $r.Content -match '&lt;img')
 

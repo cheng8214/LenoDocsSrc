@@ -173,7 +173,7 @@
 .bbs-tag.warn { border-color: #b42318; color: #b42318; }
 .bbs-meta { width: 108px; color: var(--muted); font-size: 11.5px; line-height: 1.6; white-space: nowrap; }
 .bbs-num { width: 74px; text-align: center; color: var(--muted); font-size: 11.5px; white-space: nowrap; }
-.bbs-num b { color: var(--ink); font-weight: 600; }
+.bbs-num b { color: #f26d00; font-weight: 700; }
 .bbs-last { width: 112px; color: var(--muted); font-size: 11.5px; line-height: 1.6; white-space: nowrap; }
 .bbs-last a { color: var(--ink); text-decoration: none; }
 .bbs-empty { padding: 18px 2px; }
@@ -196,12 +196,33 @@
 .bbs-replies-title { margin: 18px 0 8px; padding-bottom: 6px; border-bottom: 2px solid #f26d00; color: var(--ink); font-size: 14px; font-weight: 700; }
 .bbs-reply-form { margin-top: 18px; padding: 18px; border: 1px solid var(--line); border-radius: 3px; background: var(--panel); }
 .bbs-reply-form h2 { margin: 0 0 6px; font-size: 15px; }
+/* 列表页底部「快速发帖」（参考图的快速发帖框：游客只给登录提示） */
+.bbs-quick { margin-top: 14px; border: 1px solid var(--line); border-radius: 3px; background: var(--panel); }
+.bbs-quick-head { padding: 7px 12px; border-bottom: 1px solid var(--line); background: var(--code-bg); color: var(--ink); font-size: 13px; font-weight: 700; }
+.bbs-quick-guest { padding: 26px 14px; text-align: center; color: var(--muted); font-size: 13px; }
+.bbs-quick-guest a { color: #f26d00; text-decoration: none; }
+.bbs-quick-form { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px 12px; }
+.bbs-quick-row { display: flex; gap: 8px; }
+.bbs-quick-row select { padding: 7px 8px; border: 1px solid var(--line); border-radius: 3px; background: var(--panel); color: var(--ink); font: 13px/1.5 inherit; }
+.bbs-quick-title { flex: 1; min-width: 0; padding: 7px 10px; border: 1px solid var(--line); border-radius: 3px; background: var(--panel); color: var(--ink); font: 13px/1.5 inherit; }
+.bbs-quick-form textarea { padding: 9px 10px; border: 1px solid var(--line); border-radius: 3px; background: var(--panel); color: var(--ink); font: 13px/1.7 inherit; resize: vertical; }
+.bbs-quick-foot { display: flex; align-items: center; gap: 12px; }
+.bbs-quick-hint { margin-right: auto; color: var(--muted); font-size: 12px; }
+.bbs-quick-adv { color: var(--muted); font-size: 12px; text-decoration: none; }
+.bbs-quick-adv:hover { color: #f26d00; }
+.bbs-quick-foot .bbs-post-btn { padding: 5px 18px; border: 0; cursor: pointer; font-size: 13px; }
+@media (max-width: 760px) {
+  .bbs-quick-row { flex-direction: column; }
+}
 @media (max-width: 760px) {
   .bbs-bar { flex-wrap: wrap; }
   .bbs-bar-right { width: 100%; margin-left: 0; }
   .bbs-filter .bbs-hint { display: none; }
-  .bbs-meta, .bbs-num, .bbs-last, .bbs-idx { display: none; }
   .bbs-post { grid-template-columns: 1fr; }
   .bbs-post-author { display: flex; align-items: center; gap: 10px; border-right: 0; border-bottom: 1px solid var(--line); text-align: left; }
   .bbs-avatar { width: 34px; height: 34px; margin: 0; font-size: 16px; }
+}
+/* 只有真手机（≤640）才收起右侧统计列；平板/小笔电仍保留"作者 / 回复·查看 / 最后发表"（参考图列序） */
+@media (max-width: 640px) {
+  .bbs-meta, .bbs-num, .bbs-last { display: none; }
 }

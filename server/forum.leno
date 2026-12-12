@@ -157,9 +157,8 @@ func short_date(int ts): string {
     return times.format(ts, "%Y-%m-%d")
 }
 
-// 列表行：序号 / 状态图标 / 标题（+标签）/ 作者 / 回复·查看 / 最后发表
-//   show_cat=true 时（"全部"视图）在标题前带板块标签，和参考图的 [版主公告] 一个位置。
-func topic_row_html(Dict t, int idx, bool show_cat): string {
+// 列表行（参考图列序）：状态方块 / 标题（+标签）/ 作者+日期 / 回复·查看 / 最后发表
+func topic_row_html(Dict t, bool show_cat): string {
     int id = store.int_field(t, "id", 0)
     string status = store.str_field(t, "status", "")
     int pinned = store.int_field(t, "pinned", 0)
@@ -181,14 +180,13 @@ func topic_row_html(Dict t, int idx, bool show_cat): string {
     if last_name == "" { last_name = store.str_field(t, "author_name", "") }
     if last_at <= 0 { last_at = store.int_field(t, "created_at", 0) }
     return "<tr>"
-        + "<td class=\"bbs-idx\">" + _str(idx) + "</td>"
         + "<td class=\"bbs-ico\">" + icon + "</td>"
         + "<td class=\"bbs-title\">" + strings.join(tags, "")
         + "<a href=\"/forum/t/" + _str(id) + "\">" + http.esc(store.str_field(t, "title", "")) + "</a></td>"
         + "<td class=\"bbs-meta\">" + http.esc(store.str_field(t, "author_name", ""))
         + "<br>" + short_date(store.int_field(t, "created_at", 0)) + "</td>"
-        + "<td class=\"bbs-num\"><b>" + _str(store.int_field(t, "reply_count", 0)) + "</b> / "
-        + _str(store.int_field(t, "view_count", 0)) + "</td>"
+        + "<td class=\"bbs-num\"><b>" + _str(store.int_field(t, "reply_count", 0))
+        + "</b> / " + _str(store.int_field(t, "view_count", 0)) + "</td>"
         + "<td class=\"bbs-last\"><a href=\"/forum/t/" + _str(id) + "\">" + http.esc(last_name) + "</a><br>"
         + short_date(last_at) + "</td>"
         + "</tr>"
@@ -197,12 +195,35 @@ func topic_row_html(Dict t, int idx, bool show_cat): string {
 func topic_list_html(Array[Dict] topics, string empty_text, bool show_cat): string {
     if topics.len() == 0 { return "<p class=\"community-muted bbs-empty\">" + http.esc(empty_text) + "</p>" }
     Array[string] rows = []
-    var i = 1
-    for topics to t {
-        rows.add(topic_row_html(t, i, show_cat))
-        i += 1
-    }
+    for topics to t { rows.add(topic_row_html(t, show_cat)) }
     return "<table class=\"bbs-table\"><tbody>" + strings.join(rows, "") + "</tbody></table>"
+}
+
+// 列表页底部「快速发帖」：登录用户直接发（与 /forum/new 同一接口），游客只给登录提示。
+func quick_reply_html(Array[Dict] cats, CurrentUser u, int default_cid): string {
+    if u.id == 0 {
+        return "<section class=\"bbs-quick\"><div class=\"bbs-quick-head\">快速发帖</div>"
+            + "<div class=\"bbs-quick-guest\">您需要登录后才可以发帖 "
+            + "<a href=\"/login\">登录</a> | <a href=\"/register\">加入我们</a></div></section>"
+    }
+    Array[string] opts = []
+    for cats to c {
+        int cid = store.int_field(c, "id", 0)
+        string sel = if cid == default_cid then " selected" else ""
+        string locked = if store.int_field(c, "locked", 0) == 1 then "（锁定）" else ""
+        opts.add("<option value=\"" + _str(cid) + "\"" + sel + ">"
+            + http.esc(store.str_field(c, "name", "") + locked) + "</option>")
+    }
+    return "<section class=\"bbs-quick\"><div class=\"bbs-quick-head\">快速发帖</div>"
+        + "<form method=\"post\" action=\"/forum/new\" class=\"bbs-quick-form\">" + ui.csrf_field(u)
+        + "<div class=\"bbs-quick-row\"><select name=\"category_id\">" + strings.join(opts, "") + "</select>"
+        + "<input class=\"bbs-quick-title\" name=\"title\" placeholder=\"标题（3–120 字）\""
+        + " minlength=\"3\" maxlength=\"120\" required></div>"
+        + "<textarea name=\"body\" rows=\"6\" placeholder=\"正文（2–20000 字符，支持 Markdown）\""
+        + " minlength=\"2\" maxlength=\"20000\" required></textarea>"
+        + "<div class=\"bbs-quick-foot\"><span class=\"bbs-quick-hint\">支持 Markdown；新用户的主题需要审核</span>"
+        + "<a class=\"bbs-quick-adv\" href=\"/forum/new\">高级模式</a>"
+        + "<button class=\"bbs-post-btn\" type=\"submit\">发表主题</button></div></form></section>"
 }
 
 // 帖子左侧作者栏：用户名 + 头像占位（用户名首字）+ 角色标签（楼主）
@@ -318,10 +339,17 @@ export func forum_index(Dict req, Database db, CurrentUser u, SiteConfig cfg): D
         + "</div>"
     string bar = "<div class=\"bbs-bar\">" + post_btn
         + "<div class=\"bbs-bar-right\">" + pager + "</div></div>"
+    int default_cid = 0
+    if selected.len() > 0 {
+        default_cid = store.int_field(selected, "id", 0)
+    } eif cats.len() > 0 {
+        default_cid = store.int_field(cats[0], "id", 0)
+    }
     string body = crumb + bar
         + "<nav class=\"bbs-cats\">" + strings.join(catbar, "") + "</nav>"
         + filter
         + topic_list_html(topics, "这个板块还没有主题。", slug == "")
+        + quick_reply_html(cats, u, default_cid)
     return http.html(ui.page("论坛", body, u, "forum"))
 }
 
