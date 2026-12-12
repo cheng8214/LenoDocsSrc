@@ -348,7 +348,7 @@ func dl_manifest():string {
     return strings.join(out, "\n")
 }
 
-// 教程站顶部导航条（参考 runoob 那种横向分类条）：首页 / 作品 / 文档 / API / 博客 / 论坛 / 下载 / 更新。
+// 教程站顶部导航条（参考 runoob 那种横向分类条）：首页 / 作品 / 文档 / API / 博客 / 论坛 / 下载。
 //   base 用调用方传入（子目录页要 "../"）；当前分类用 cur 标记高亮。
 func tutorialbar(string base, string cur):string {
     // 内层容器和 .wrap 用同一套 max-width + padding，保证导航首项与正文标题左边缘对齐
@@ -357,11 +357,10 @@ func tutorialbar(string base, string cur):string {
     //   两者都在各自总入口里可达，避免导航重复且永远不高亮的空项。
     // 社区三项（API 检索 / 博客 / 论坛）由 lenodocs.leno 动态提供，与静态页同域同导航；
     //   资源中心（与「作品」「下载」重叠）不占导航位：入口在作品页底部与个人中心；
-    //   源码页同样不占位：入口在下载页「其它方式 · 从源码构建」。
-    Array[string] names = ["首页", "作品", "文档", "API", "博客", "论坛", "下载", "更新"]
+    //   源码页与更新记录同样不占位：入口在下载页「其它方式」/「这一版有什么」，首页另有门户卡。
+    Array[string] names = ["首页", "作品", "文档", "API", "博客", "论坛", "下载"]
     Array[string] hrefs = ["index.html", "apps.html", "docs.html",
-                           "api/reference", "blog", "forum",
-                           "download.html", "updates.html"]
+                           "api/reference", "blog", "forum", "download.html"]
     var i = 0
     while i < names.len() {
         var cls = ""
@@ -1395,7 +1394,8 @@ main() {
     // 更新页 updates.html
     if T_UPDATES != "" {
         Array[string] ukeys = ["site", "base", "tools", "tutorialbar", "updates", "version", "date"]
-        Array[string] uvals = [data.SITE_TITLE, "", T_TOOLS, tutorialbar("", "更新"),
+        // 更新页不再占导航位（与下载重叠）⇒ 高亮"下载"，与用户进入路径一致
+        Array[string] uvals = [data.SITE_TITLE, "", T_TOOLS, tutorialbar("", "下载"),
                                recent_updates(40), dl.VERSION, dl.DATE]
         files.write(dirs.join(OUT, "updates.html"), fill(T_UPDATES, ukeys, uvals))
     }

@@ -29,7 +29,7 @@
   <button id="btn-fs-up" title="放大字号">A+</button>
 </span>
 </header>
-<nav class="tutorialbar" aria-label="站点导航"><div class="tb-inner"><a href="index.html">首页</a><a href="apps.html">作品</a><a href="docs.html">文档</a><a href="api/reference">API</a><a href="blog">博客</a><a href="forum">论坛</a><a href="download.html" class="on">下载</a><a href="updates.html">更新</a></div></nav>
+<nav class="tutorialbar" aria-label="站点导航"><div class="tb-inner"><a href="index.html">首页</a><a href="apps.html">作品</a><a href="docs.html">文档</a><a href="api/reference">API</a><a href="blog">博客</a><a href="forum">论坛</a><a href="download.html" class="on">下载</a></div></nav>
 <main class="home">
   <section class="portal-sec">
     <h1>下载 Leno</h1>
@@ -49,7 +49,8 @@
     <h2>这一版有什么</h2>
     <ul class="dl-notes"><li>新模块 LenoTar（tar / tar.gz）；LenoZip 新增 list()：只读中央目录，不解压就能列包内清单</li><li>原生压缩 / 图像：LenoZlib 接入 zlib 1.3.1（Zip 大包提速 10 倍+）；LenoImage 切 stb_image，补 GIF / WebP / JPEG(EXIF) / BMP</li><li>LenoCrypto 算法下沉 crypto_native.dll：CSPRNG / HKDF / ChaCha20-Poly1305 / RSA / TEA / Speck 等</li><li>LenoSDL3 去掉 SDL3_image 依赖（纹理直传 + 动画走 LenoImage）；UI 字号缩放、缺字回退、msgBoxIn 浮层确认框</li><li>100+ 静默错误修复：ffi / io / files / rands / regexs / sqlite / asyncs / dirs / 泛型校验 / 顶层循环变量赋值导致的编译器崩溃</li><li>字节码与模块缓存版本未变（v3.2.44 / v60）—— 旧 .lenb 仍可直接跑；-p 打包内嵌 VM 换了，需重打</li></ul>
     <p class="sec-sub">完整说明见 <a href="https://gitee.com/cheng8214/LenoLang/releases">gitee Releases</a>
-       或 <a href="https://github.com/cheng8214/LenoLang/releases">GitHub Releases</a>。</p>
+       或 <a href="https://github.com/cheng8214/LenoLang/releases">GitHub Releases</a>；
+       逐条提交记录见 <a href="updates.html">更新记录</a>。</p>
   </section>
 
   <section class="portal-sec">

@@ -44,7 +44,8 @@
     <h2>这一版有什么</h2>
     <ul class="dl-notes">{notes}</ul>
     <p class="sec-sub">完整说明见 <a href="https://gitee.com/cheng8214/LenoLang/releases">gitee Releases</a>
-       或 <a href="https://github.com/cheng8214/LenoLang/releases">GitHub Releases</a>。</p>
+       或 <a href="https://github.com/cheng8214/LenoLang/releases">GitHub Releases</a>；
+       逐条提交记录见 <a href="updates.html">更新记录</a>。</p>
   </section>
 
   <section class="portal-sec">
