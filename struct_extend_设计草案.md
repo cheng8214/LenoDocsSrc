@@ -223,16 +223,16 @@ struct {
 - 读取侧同步（漏一个就是整条字节码流错位）：VM 的 `11_struct_face_enum.inc`
   （`OP_STRUCT_DEF` / `OP_STRUCT_EXTEND`）、`debug.c` 的 `decode_trailing`、
   `bytecode_verify.c` 的 `scan_struct_def` / `OP_STRUCT_EXTEND`。
-- 格式变更 ⇒ `LENO_BIN_VERSION` **v3.2.46**、`LENO_MODCACHE_VERSION` **v63**：
+- 格式变更 ⇒ `LENO_BIN_VERSION` **v3.2.47**、`LENO_MODCACHE_VERSION` **v64**：
   旧 `.lenb` / `.lenomc` 自动失效重编；`-p` 打包要先用 `build_vm.bat` 重建内嵌 VM。
-  （v3.2.46 把 `OP_STRUCT_DEF` 的 **ctor/dtor 下标**也从 u8 抬到 u16 —— 否则 ctor 排在
-  第 256 个之后会被截断，`new S()` 静默不执行构造函数。）
+  （v3.2.46 把 ctor/dtor 下标抬到 u16；v3.2.47 把 `OP_ENUM_DEF` 成员数、
+  `OP_STRUCT_DEF` 关联常量数、`OP_FACE_DEF` 方法数一并抬到 u16。）
 - 边界验证：`assert/test_diag_static_errors.leno` ⑬/⑮ 现在跑 **300 个方法**
   （跨模块 extend、struct + 同文件 extend 各一条）；⑮b 验证 ctor 排在 260 个方法之后能正常执行。
 
-> **仍是 u8 的同类上限（2026-12-13 复核）**：`OP_ENUM_DEF` 的成员数、`OP_STRUCT_DEF` 的
-> 关联常量数 / impl 数 / 泛型参数数、`OP_CSTRUCT_DEF` 的字段数、`OP_FACE_DEF` 的
-> 方法数 / 泛型参数数**仍是 u8** ⇒ 256 会写成 0（`--check` 全绿、运行期反序列化失败）。
+> **仍是 u8 的同类上限（2026-12-13 复核）**：`OP_STRUCT_DEF` 的 impl 数 / 泛型参数数、
+> `OP_FACE_DEF` 的泛型参数数、`OP_CSTRUCT_DEF` 的字段数**仍是 u8** ⇒ 256 会写成 0
+> （`--check` 全绿、运行期反序列化失败）。
 > 这些都在语义层编译期报「超出上限（最多 255 个）」。注意 face 的检查必须放在
 > **预注册复用分支之外**（否则预注册已建好符号时根本执行不到检查 ✗）。
 > 负例 + 255 正向对照都在 `assert/test_diag_static_errors.leno` ⑭ ✓。

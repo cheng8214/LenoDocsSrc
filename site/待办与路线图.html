@@ -8411,8 +8411,8 @@ LenoQR / LenoCLI / LenoGlob / LenoFS / LenoStats / LenoLog / LenoUUID / LenoResu
 </tr>
 <tr>
 <td>大结构</td>
-<td>struct 字段数 255 → <strong>65535</strong>（宽索引指令）；方法数 255 → <strong>65535</strong>（2026-12-13，u16）</td>
-<td>字段走宽/窄两套指令；方法派发按名字查表，抬宽零开销</td>
+<td>struct 字段/方法、enum 成员、struct 关联常量、face 方法数 255 → <strong>65535</strong>（字段走宽索引；其余 2026-12-13 改 u16）</td>
+<td>字段宽/窄两套指令；其余计数抬宽只占定义头 1 字节，运行期零开销</td>
 </tr>
 <tr>
 <td>快分支</td>
