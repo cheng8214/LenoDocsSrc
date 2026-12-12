@@ -1,0 +1,881 @@
+// api_index.leno —— 把 Markdown 文档中的 API / 章节抽成可检索的 docs.db
+//
+// 用法：
+//   d:\CLeno\Leno\build\leno.exe tools\api_index.leno
+//   d:\CLeno\Leno\build\leno.exe tools\api_index.leno <输出db> <文档根目录>
+//
+// 设计口径：
+//   · Markdown 仍是唯一事实来源；docs.db 是可随时删除重建的派生产物。
+//   · 只把能从标题 / 参数块 / 参数表确认的信息标成 strict/partial；
+//     缺失的类型、默认值、返回说明留空，绝不猜测。
+//   · 先写 docs.db.tmp，全部成功并通过 integrity_check 后才替换正式库。
+//   · FTS5 trigram 负责 >=3 字符的查询；中文双字等短词由服务端走 LIKE。
+import dirs
+import files
+import strings
+import times
+import "Crypto" as crypto
+import "Markdown" as md
+import "sqlite3" as sql
+use sql.(Database, Statement)
+
+const int SCHEMA_VERSION = 1
+const int MAX_BODY = 30000
+
+struct ApiParam {
+    string name = ""
+    string type = ""
+    string default_value = ""
+    bool required = false
+    string desc = ""
+}
+
+struct ApiExample {
+    string lang = ""
+    string code = ""
+}
+
+struct ApiItem {
+    string module = ""
+    string full_name = ""
+    string display_name = ""
+    string kind = "function"
+    string signature = ""
+    string summary = ""
+    string returns = ""
+    string source_doc = ""
+    string anchor = ""
+    string confidence = "partial"
+    Array[ApiParam] params = []
+    Array[ApiExample] examples = []
+}
+
+struct HeadingAt {
+    int line = 0
+    int level = 0
+    string raw = ""
+    string id = ""
+}
+
+struct DocScan {
+    string rel = ""
+    string title = ""
+    string html_url = ""
+    string hash = ""
+    string module = ""
+    string category = "文档"
+    bool archived = false
+}
+
+var g_warnings = 0
+var g_apis = 0
+var g_params = 0
+var g_examples = 0
+var g_docs = 0
+var g_sections = 0
+var g_entries = 0
+Dict[string, bool] g_api_keys = {}
+
+func warn(string rel, string msg) {
+    g_warnings += 1
+    if g_warnings <= 300 {
+        print("[api-index] " + rel + ": " + msg + "\n")
+    }
+}
+
+func html_url(string rel): string {
+    return strings.replace(rel, ".md", ".html")
+}
+
+func strip_ticks(string s): string {
+    return strings.replace(s, "`", "")
+}
+
+func trim_md(string s): string {
+    return strings.trim(s)
+}
+
+// 去掉行内 Markdown 标记，仅供摘要/搜索；代码正文不走这里。
+func plain_inline(string s): string {
+    var t = strings.trim(s)
+    t = strings.replace(t, "**", "")
+    t = strings.replace(t, "`", "")
+    t = strings.replace(t, "~~", "")
+    t = strings.replace(t, "<br>", " ")
+    t = strings.replace(t, "<br/>", " ")
+    t = strings.replace(t, "<br />", " ")
+    // 链接保留可见文字：[label](url) -> label
+    var out = ""
+    var pos = 0
+    while pos < t.len() {
+        var lb = strings.find(t.slice(pos, t.len() - 1), "[")
+        if lb < 0 { out += t.slice(pos, t.len() - 1); break }
+        lb += pos
+        var rb = strings.find(t.slice(lb + 1, t.len() - 1), "](")
+        if rb < 0 { out += t.slice(pos, t.len() - 1); break }
+        rb = lb + 1 + rb
+        var rp = strings.find(t.slice(rb + 2, t.len() - 1), ")")
+        if rp < 0 { out += t.slice(pos, t.len() - 1); break }
+        rp = rb + 2 + rp
+        out += t.slice(pos, lb - 1) + t.slice(lb + 1, rb - 1)
+        pos = rp + 1
+    }
+    return strings.trim(out)
+}
+
+func plain_block(Array[string] lines, int from, int stop): string {
+    Array[string] kept = []
+    var in_fence = false
+    var i = from
+    while i < stop and i < lines.len() {
+        string ln = lines[i]
+        string tr = strings.trim(ln)
+        if strings.starts_with(tr, "```") {
+            in_fence = not in_fence
+            kept.add(" ")
+            i += 1
+            continue
+        }
+        if in_fence {
+            kept.add(ln)
+        } else if tr == "" {
+            kept.add(" ")
+        } else if strings.starts_with(tr, "|") or strings.starts_with(tr, "#") {
+            kept.add(" ")
+        } else {
+            kept.add(plain_inline(strings.replace(tr, "^>", "")))
+        }
+        i += 1
+    }
+    var s = strings.join(kept, " ")
+    while strings.find(s, "  ") >= 0 { s = strings.replace(s, "  ", " ") }
+    if s.len() > MAX_BODY { s = s.slice(0, MAX_BODY - 1) }
+    return strings.trim(s)
+}
+
+func first_code_span(string raw): string {
+    var p = strings.find(raw, "`")
+    if p < 0 { return "" }
+    // 双反引号代码段暂不常见；找不到单闭符时不猜。
+    var q = strings.find(raw.slice(p + 1, raw.len() - 1), "`")
+    if q < 0 { return "" }
+    q = p + 1 + q
+    return strings.trim(raw.slice(p + 1, q - 1))
+}
+
+func heading_level(string line): int {
+    var n = 0
+    while n < line.len() and n < 6 and line.slice(n, n) == "#" { n += 1 }
+    if n == 0 or n >= line.len() { return 0 }
+    if line.slice(n, n) != " " and line.slice(n, n) != "\t" { return 0 }
+    return n
+}
+
+func collect_headings(Array[string] lines, Array[HeadingAt] hs) {
+    var in_fence = false
+    var hi = 0
+    var mdhs = md.headings(strings.join(lines, "\n"))
+    var i = 0
+    while i < lines.len() {
+        string tr = strings.trim(lines[i])
+        if strings.starts_with(tr, "```") {
+            in_fence = not in_fence
+            i += 1
+            continue
+        }
+        if not in_fence {
+            int lv = heading_level(lines[i])
+            if lv > 0 {
+                HeadingAt h = new HeadingAt()
+                h.line = i
+                h.level = lv
+                h.raw = strings.trim(lines[i].slice(lv, lines[i].len() - 1))
+                if hi < mdhs.len() { h.id = mdhs[hi].id }
+                hs.add(h)
+                hi += 1
+            }
+        }
+        i += 1
+    }
+}
+
+func module_of(string rel, string text): string {
+    string file = strings.replace(rel, "\\", "/")
+    if strings.starts_with(file, "module_") and strings.ends_with(file, ".md") {
+        string base = strings.slice(file, 7, file.len() - 4)
+        if base == "threads_api" { return "threads" }
+        if base == "ffi_api" { return "ffi" }
+        return base
+    }
+    if strings.starts_with(file, "扩展模块/") {
+        // 同步副本顶部有：import 名 "HTTP" / "WebNet" / ...
+        var marker = strings.find(text, "import 名 ")
+        if marker >= 0 {
+            var q1 = strings.find(text.slice(marker, text.len() - 1), "\"")
+            if q1 >= 0 {
+                q1 = marker + q1
+                var q2 = strings.find(text.slice(q1 + 1, text.len() - 1), "\"")
+                if q2 >= 0 {
+                    q2 = q1 + 1 + q2
+                    return text.slice(q1 + 1, q2 - 1)
+                }
+            }
+        }
+        string stem = strings.slice(file, strings.len("扩展模块/"), file.len() - 4)
+        stem = strings.replace(stem, "Leno", "")
+        return stem
+    }
+    return "general"
+}
+
+func make_doc(string rel, string text): DocScan {
+    DocScan d = new DocScan()
+    d.rel = strings.replace(rel, "\\", "/")
+    d.html_url = html_url(d.rel)
+    d.hash = crypto.sha256(text)
+    d.module = module_of(d.rel, text)
+    d.archived = strings.has(d.rel, "archive/")
+    if d.archived {
+        d.category = "archive"
+    } else if strings.starts_with(d.rel, "module_") {
+        d.category = "module"
+    } else if strings.starts_with(d.rel, "扩展模块/") {
+        d.category = "extension"
+    }
+    for strings.split(text, "\n") to ln {
+        if strings.starts_with(ln, "# ") {
+            d.title = plain_inline(strings.trim(ln.slice(2, ln.len() - 1)))
+            break
+        }
+    }
+    if d.title == "" { d.title = strings.replace(strings.replace(d.rel, ".md", ""), "/", " · ") }
+    return d
+}
+
+func is_api_heading(string code): bool {
+    if code == "" or not strings.has(code, "(") { return false }
+    // 排除 Markdown 示例/说明里的非签名代码；允许泛型、点号、省略号和问号。
+    var p = strings.find(code, "(")
+    if p <= 0 { return false }
+    string head = strings.trim(code.slice(0, p - 1))
+    if head == "" { return false }
+    var i = 0
+    while i < head.len() {
+        string c = head.slice(i, i)
+        bool ok = (c >= "a" and c <= "z") or (c >= "A" and c <= "Z")
+            or (c >= "0" and c <= "9") or c == "_" or c == "." or c == "?"
+        if not ok { return false }
+        i += 1
+    }
+    return true
+}
+
+func parse_type_text(string raw): string {
+    string s = strings.trim(raw)
+    var lp = strings.find(s, "(")
+    var rp = strings.find(s, ")")
+    if lp >= 0 and rp > lp {
+        return strings.trim(s.slice(lp + 1, rp - 1))
+    }
+    return ""
+}
+
+func add_param(ApiItem it, ApiParam p) {
+    if p.name == "" { return }
+    // 同一节里参数表与参数列表可能重复；以名字去重，保留信息更完整的一条。
+    for it.params to old {
+        if old.name == p.name {
+            if old.type == "" and p.type != "" { old.type = p.type }
+            if old.desc == "" and p.desc != "" { old.desc = p.desc }
+            if p.default_value != "" { old.default_value = p.default_value }
+            return
+        }
+    }
+    it.params.add(p)
+}
+
+func parse_param_bullet(string ln, ApiItem it) {
+    string s = strings.trim(ln)
+    if not strings.starts_with(s, "- ") { return }
+    s = strings.trim(s.slice(2, s.len() - 1))
+    if not strings.starts_with(s, "`") { return }
+    var q = strings.find(s.slice(1, s.len() - 1), "`")
+    if q < 0 { return }
+    q = 1 + q
+    string names = s.slice(1, q - 1)
+    string rest = ""
+    if q + 1 < s.len() { rest = strings.trim(s.slice(q + 1, s.len() - 1)) }
+    string ptype = parse_type_text(rest)
+    string desc = rest
+    var colon = strings.find(rest, "：")
+    if colon < 0 { colon = strings.find(rest, ":") }
+    if colon >= 0 {
+        desc = strings.trim(rest.slice(colon + 1, rest.len() - 1))
+    } else {
+        var rp = strings.find(rest, ")")
+        if rp >= 0 and rp + 1 < rest.len() { desc = strings.trim(rest.slice(rp + 1, rest.len() - 1)) }
+    }
+    bool optional = strings.has(rest, "可选") or strings.has(names, "?")
+    Array[string] name_list = strings.split(names, ",")
+    for name_list to nm {
+        ApiParam p = new ApiParam()
+        p.name = strings.trim(strings.replace(nm, "...", ""))
+        p.type = ptype
+        p.required = not optional
+        p.desc = plain_inline(desc)
+        if optional { p.default_value = "可选" }
+        add_param(it, p)
+    }
+}
+
+func split_table_row(string ln): Array[string] {
+    Array[string] cells = []
+    string s = strings.trim(ln)
+    if strings.starts_with(s, "|") { s = s.slice(1, s.len() - 1) }
+    if strings.ends_with(s, "|") { s = s.slice(0, s.len() - 2) }
+    // 文档参数表里的竖线通常会转义；先按普通竖线拆分，转义竖线在还原时保留。
+    for strings.split(s, "|") to c {
+        cells.add(strings.trim(strings.replace(c, "\\|", "|")))
+    }
+    return cells
+}
+
+func is_table_sep(string ln): bool {
+    string s = strings.trim(ln)
+    if not strings.has(s, "-") { return false }
+    var i = 0
+    while i < s.len() {
+        string c = s.slice(i, i)
+        if c != "|" and c != "-" and c != ":" and c != " " { return false }
+        i += 1
+    }
+    return true
+}
+
+func parse_param_tables(Array[string] lines, int from, int stop, ApiItem it) {
+    var i = from
+    while i < stop {
+        string ln = lines[i]
+        if strings.has(ln, "|") and (strings.has(ln, "参数") or strings.has(ln, "名称") or strings.has(ln, "字段")) {
+            Array[string] head = split_table_row(ln)
+            int name_col = -1
+            int type_col = -1
+            int desc_col = -1
+            var h = 0
+            while h < head.len() {
+                string cell = strings.to_lower(head[h])
+                if name_col < 0 and (strings.has(cell, "参数") or strings.has(cell, "名称") or strings.has(cell, "name") or strings.has(cell, "字段")) { name_col = h }
+                if type_col < 0 and (strings.has(cell, "类型") or cell == "type") { type_col = h }
+                if desc_col < 0 and (strings.has(cell, "说明") or strings.has(cell, "描述") or strings.has(cell, "desc")) { desc_col = h }
+                h += 1
+            }
+            if name_col >= 0 and i + 1 < stop and is_table_sep(lines[i + 1]) {
+                i += 2
+                while i < stop and strings.has(lines[i], "|") {
+                    if not is_table_sep(lines[i]) {
+                        Array[string] cells = split_table_row(lines[i])
+                        if name_col < cells.len() {
+                            ApiParam p = new ApiParam()
+                            p.name = plain_inline(cells[name_col])
+                            if type_col >= 0 and type_col < cells.len() { p.type = plain_inline(cells[type_col]) }
+                            if desc_col >= 0 and desc_col < cells.len() { p.desc = plain_inline(cells[desc_col]) }
+                            p.required = not strings.has(p.type, "可选") and not strings.has(p.desc, "可选")
+                            add_param(it, p)
+                        }
+                    }
+                    i += 1
+                }
+                continue
+            }
+        }
+        i += 1
+    }
+}
+
+func parse_returns(Array[string] lines, int from, int stop, ApiItem it) {
+    bool in_ret = false
+    Array[string] out = []
+    var i = from
+    while i < stop {
+        string s = strings.trim(lines[i])
+        if strings.has(s, "**返回**") or strings.has(s, "**返回值**") {
+            in_ret = true
+            var colon = strings.find(s, "：")
+            if colon < 0 { colon = strings.find(s, ":") }
+            if colon >= 0 and colon + 1 < s.len() {
+                string rest = strings.trim(s.slice(colon + 1, s.len() - 1))
+                if rest != "" { out.add(rest) }
+            }
+            i += 1
+            continue
+        }
+        if in_ret {
+            if strings.starts_with(s, "**") or strings.starts_with(s, "```") { break }
+            if s != "" { out.add(s) }
+            if out.len() >= 8 { break }
+        }
+        i += 1
+    }
+    it.returns = plain_inline(strings.join(out, " "))
+    if it.returns.len() > 4000 { it.returns = it.returns.slice(0, 3999) }
+}
+
+func parse_examples(Array[string] lines, int from, int stop, ApiItem it) {
+    var i = from
+    while i < stop {
+        string tr = strings.trim(lines[i])
+        if strings.starts_with(tr, "```") {
+            string lang = strings.trim(tr.slice(3, tr.len() - 1))
+            Array[string] code = []
+            i += 1
+            bool closed = false
+            while i < stop {
+                if strings.starts_with(strings.trim(lines[i]), "```") { closed = true; i += 1; break }
+                code.add(lines[i])
+                i += 1
+            }
+            if closed and code.len() > 0 {
+                ApiExample ex = new ApiExample()
+                ex.lang = lang
+                ex.code = strings.join(code, "\n")
+                if ex.code.len() > 20000 { ex.code = ex.code.slice(0, 19999) }
+                it.examples.add(ex)
+            }
+            // 每个 API 只收第一个完整示例，避免把后续无关代码全算进来。
+            if it.examples.len() > 0 { return }
+            continue
+        }
+        i += 1
+    }
+}
+
+func parse_summary(Array[string] lines, int from, int stop, ApiItem it) {
+    Array[string] out = []
+    bool started = false
+    var i = from
+    while i < stop {
+        string s = strings.trim(lines[i])
+        if s == "" {
+            if started { break }
+            i += 1
+            continue
+        }
+        if strings.starts_with(s, "**参数") or strings.starts_with(s, "**返回")
+           or strings.starts_with(s, "**示例") or strings.starts_with(s, "```")
+           or strings.starts_with(s, ">") or strings.starts_with(s, "|") { break }
+        if strings.starts_with(s, "- ") and started { break }
+        started = true
+        out.add(s)
+        i += 1
+    }
+    it.summary = plain_inline(strings.join(out, " "))
+    if it.summary.len() > 2000 { it.summary = it.summary.slice(0, 1999) }
+}
+
+func parse_api(Array[string] lines, HeadingAt h, int end_line, DocScan doc, ApiItem it) {
+    it.module = doc.module
+    it.display_name = first_code_span(h.raw)
+    it.signature = it.display_name
+    it.full_name = it.display_name
+    if not strings.has(it.full_name, ".") {
+        it.full_name = doc.module + "." + it.full_name
+    }
+    if strings.has(it.display_name, "(") {
+        var p = strings.find(it.full_name, "(")
+        string head = it.full_name.slice(0, p - 1)
+        if strings.has(head, ".") { it.kind = "method" }
+    }
+    it.source_doc = doc.rel
+    it.anchor = h.id
+    parse_summary(lines, h.line + 1, end_line, it)
+
+    bool in_params = false
+    var i = h.line + 1
+    while i < end_line {
+        string s = strings.trim(lines[i])
+        if strings.has(s, "**参数**") or strings.has(s, "**参数:**") or strings.has(s, "**参数：**") {
+            in_params = true
+        } else if strings.starts_with(s, "**") {
+            if strings.has(s, "**返回") or strings.has(s, "**示例") or strings.has(s, "**闭包")
+               or strings.has(s, "**注意") or strings.has(s, "**语义") { in_params = false }
+        }
+        if in_params { parse_param_bullet(lines[i], it) }
+        i += 1
+    }
+    parse_param_tables(lines, h.line + 1, end_line, it)
+    parse_returns(lines, h.line + 1, end_line, it)
+    parse_examples(lines, h.line + 1, end_line, it)
+
+    bool has_sig_types = strings.has(it.signature, "int ") or strings.has(it.signature, "string ")
+    if it.params.len() > 0 and (has_sig_types or it.returns != "") {
+        it.confidence = "strict"
+    } else if it.params.len() > 0 or it.returns != "" or it.summary != "" {
+        it.confidence = "partial"
+    } else {
+        it.confidence = "unparsed"
+    }
+}
+
+func exec_params(Database db, string query_sql, Array params) {
+    var st = db.prepare(query_sql)
+    if not st.isOk() { throw "prepare 失败：" + db.errmsg() + "｜SQL=" + query_sql }
+    var i = 0
+    while i < params.len() {
+        int rc = st.bind(i + 1, params[i])
+        if rc != sql.OK {
+            st.finalize()
+            throw "bind 失败 #" + _str(i + 1) + "：" + _str(rc) + "｜SQL=" + query_sql
+        }
+        i += 1
+    }
+    int rc = st.step()
+    st.finalize()
+    if rc != sql.DONE and rc != sql.ROW {
+        throw "SQL 执行失败 rc=" + _str(rc) + "：" + db.errmsg() + "｜SQL=" + query_sql
+    }
+}
+
+func scalar_string(Database db, string q): string {
+    string value = ""
+    db.query(q, func(Statement s): bool { value = s.column_text(0); return false })
+    return value
+}
+
+func create_schema(Database db) {
+    exec_params(db, "PRAGMA foreign_keys=ON", [])
+    exec_params(db, "CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)", [])
+    exec_params(db, "CREATE TABLE documents ("
+        + "id INTEGER PRIMARY KEY, rel_path TEXT UNIQUE NOT NULL, title TEXT NOT NULL,"
+        + "html_url TEXT NOT NULL, module TEXT NOT NULL, category TEXT NOT NULL,"
+        + "archived INTEGER NOT NULL DEFAULT 0, source_hash TEXT NOT NULL)", [])
+    exec_params(db, "CREATE TABLE sections ("
+        + "id INTEGER PRIMARY KEY, document_id INTEGER NOT NULL, title TEXT NOT NULL,"
+        + "anchor TEXT NOT NULL, level INTEGER NOT NULL, body TEXT NOT NULL,"
+        + "FOREIGN KEY(document_id) REFERENCES documents(id) ON DELETE CASCADE)", [])
+    exec_params(db, "CREATE TABLE api_items ("
+        + "id INTEGER PRIMARY KEY, module TEXT NOT NULL, full_name TEXT NOT NULL,"
+        + "display_name TEXT NOT NULL, kind TEXT NOT NULL, signature TEXT NOT NULL,"
+        + "summary TEXT NOT NULL, returns TEXT NOT NULL, source_doc TEXT NOT NULL,"
+        + "anchor TEXT NOT NULL, confidence TEXT NOT NULL,"
+        + "FOREIGN KEY(source_doc) REFERENCES documents(rel_path) ON DELETE CASCADE)", [])
+    exec_params(db, "CREATE INDEX idx_api_module ON api_items(module)", [])
+    exec_params(db, "CREATE INDEX idx_api_name ON api_items(full_name)", [])
+    exec_params(db, "CREATE TABLE api_params ("
+        + "id INTEGER PRIMARY KEY, api_id INTEGER NOT NULL, ord INTEGER NOT NULL,"
+        + "name TEXT NOT NULL, type TEXT NOT NULL, default_value TEXT NOT NULL,"
+        + "required INTEGER NOT NULL, description TEXT NOT NULL,"
+        + "FOREIGN KEY(api_id) REFERENCES api_items(id) ON DELETE CASCADE)", [])
+    exec_params(db, "CREATE TABLE api_examples ("
+        + "id INTEGER PRIMARY KEY, api_id INTEGER NOT NULL, ord INTEGER NOT NULL,"
+        + "language TEXT NOT NULL, code TEXT NOT NULL,"
+        + "FOREIGN KEY(api_id) REFERENCES api_items(id) ON DELETE CASCADE)", [])
+    exec_params(db, "CREATE TABLE search_entries ("
+        + "id INTEGER PRIMARY KEY, kind TEXT NOT NULL, ref_id INTEGER NOT NULL,"
+        + "title TEXT NOT NULL, module TEXT NOT NULL, signature TEXT NOT NULL,"
+        + "body TEXT NOT NULL, url TEXT NOT NULL, api_id INTEGER NOT NULL DEFAULT 0)", [])
+    exec_params(db, "CREATE INDEX idx_search_kind ON search_entries(kind, module)", [])
+    // 每个 entry 一行；FTS rowid 与 search_entries.id 对齐，便于排查。
+    exec_params(db, "CREATE VIRTUAL TABLE docs_fts USING fts5("
+        + "title, module, signature, body, url, kind UNINDEXED, ref_id UNINDEXED, api_id UNINDEXED,"
+        + "tokenize='trigram')", [])
+}
+
+func add_search_entry(Database db, string kind, int ref_id, string title, string module,
+                      string signature, string body, string url, int api_id) {
+    exec_params(db, "INSERT INTO search_entries "
+        + "(kind,ref_id,title,module,signature,body,url,api_id) VALUES (?,?,?,?,?,?,?,?)",
+        [kind, ref_id, title, module, signature, body, url, api_id])
+    int id = db.lastInsertRowid()
+    exec_params(db, "INSERT INTO docs_fts "
+        + "(rowid,title,module,signature,body,url,kind,ref_id,api_id) VALUES (?,?,?,?,?,?,?,?,?)",
+        [id, title, module, signature, body, url, kind, ref_id, api_id])
+    g_entries += 1
+}
+
+func insert_document(Database db, DocScan doc): int {
+    exec_params(db, "INSERT INTO documents "
+        + "(rel_path,title,html_url,module,category,archived,source_hash) VALUES (?,?,?,?,?,?,?)",
+        [doc.rel, doc.title, doc.html_url, doc.module, doc.category, doc.archived, doc.hash])
+    int doc_id = db.lastInsertRowid()
+    add_search_entry(db, "document", doc_id, doc.title, doc.module, "", "", doc.html_url, 0)
+    g_docs += 1
+    return doc_id
+}
+
+func insert_api(Database db, ApiItem it, int doc_id, string body) {
+    string dedupe = it.source_doc + "\n" + it.anchor + "\n" + it.full_name
+    if g_api_keys.has(dedupe) { return }
+    g_api_keys.set(dedupe, true)
+    exec_params(db, "INSERT INTO api_items "
+        + "(module,full_name,display_name,kind,signature,summary,returns,source_doc,anchor,confidence)"
+        + " VALUES (?,?,?,?,?,?,?,?,?,?)",
+        [it.module, it.full_name, it.display_name, it.kind, it.signature, it.summary,
+         it.returns, it.source_doc, it.anchor, it.confidence])
+    int api_id = db.lastInsertRowid()
+    var i = 0
+    Array[string] search_parts = [it.summary, it.returns]
+    while i < it.params.len() {
+        ApiParam p = it.params[i]
+        exec_params(db, "INSERT INTO api_params "
+            + "(api_id,ord,name,type,default_value,required,description) VALUES (?,?,?,?,?,?,?)",
+            [api_id, i, p.name, p.type, p.default_value, p.required, p.desc])
+        search_parts.add(p.name + " " + p.type + " " + p.desc)
+        g_params += 1
+        i += 1
+    }
+    i = 0
+    while i < it.examples.len() {
+        ApiExample ex = it.examples[i]
+        exec_params(db, "INSERT INTO api_examples (api_id,ord,language,code) VALUES (?,?,?,?)",
+            [api_id, i, ex.lang, ex.code])
+        search_parts.add(ex.code)
+        g_examples += 1
+        i += 1
+    }
+    string url = html_url(it.source_doc) + "#" + it.anchor
+    add_search_entry(db, "api", api_id, it.full_name, it.module, it.signature,
+                     strings.join(search_parts, "\n"), url, api_id)
+    g_apis += 1
+}
+
+// 表格型 API：常见于扩展模块 README 的 `方法 | 说明`。一个单元格可能列出多个签名，
+// 例如 `push(v)` / `pop()`；它们共享当前类型章节与说明，但锚点只到章节。
+func process_api_tables(Database db, Array[string] lines, Array[HeadingAt] hs, int hi,
+                        int end, DocScan doc) {
+    HeadingAt owner = hs[hi]
+    string owner_name = first_code_span(owner.raw)
+    string receiver = ""
+    if owner_name != "" and not strings.has(owner_name, "(") { receiver = owner_name }
+    var i = owner.line + 1
+    while i < end {
+        if strings.has(lines[i], "|") and i + 1 < end and is_table_sep(lines[i + 1]) {
+            Array[string] head = split_table_row(lines[i])
+            int sig_col = -1
+            int desc_col = -1
+            var h = 0
+            while h < head.len() {
+                string cell = strings.to_lower(head[h])
+                if sig_col < 0 and (strings.has(cell, "方法") or strings.has(cell, "函数")
+                    or strings.has(cell, "成员") or strings.has(cell, "api")) { sig_col = h }
+                if desc_col < 0 and (strings.has(cell, "说明") or strings.has(cell, "描述")) { desc_col = h }
+                h += 1
+            }
+            if sig_col >= 0 {
+                i += 2
+                while i < end and strings.has(lines[i], "|") {
+                    Array[string] cells = split_table_row(lines[i])
+                    if sig_col < cells.len() and not is_table_sep(lines[i]) {
+                        string signatures = cells[sig_col]
+                        string desc = ""
+                        if desc_col >= 0 and desc_col < cells.len() { desc = plain_inline(cells[desc_col]) }
+                        // 抽出所有带括号的反引号片段；普通文字/字段不会被当成函数。
+                        var pos = 0
+                        while pos < signatures.len() {
+                            var p = strings.find(signatures.slice(pos, signatures.len() - 1), "`")
+                            if p < 0 { break }
+                            p += pos
+                            var q = strings.find(signatures.slice(p + 1, signatures.len() - 1), "`")
+                            if q < 0 { break }
+                            q = p + 1 + q
+                            string sig = strings.trim(signatures.slice(p + 1, q - 1))
+                            if is_api_heading(sig) {
+                                ApiItem it = new ApiItem()
+                                it.module = doc.module
+                                it.display_name = sig
+                                it.signature = sig
+                                string base = sig
+                                var lp = strings.find(base, "(")
+                                string head_name = base.slice(0, lp - 1)
+                                if strings.has(head_name, ".") {
+                                    it.full_name = head_name
+                                    it.kind = "method"
+                                } else if receiver != "" {
+                                    it.full_name = receiver + "." + head_name
+                                    it.kind = "method"
+                                } else {
+                                    it.full_name = doc.module + "." + head_name
+                                    it.kind = "function"
+                                }
+                                it.summary = desc
+                                it.source_doc = doc.rel
+                                it.anchor = owner.id
+                                it.confidence = "partial"
+                                insert_api(db, it, 0, desc)
+                            }
+                            pos = q + 1
+                        }
+                    }
+                    i += 1
+                }
+                continue
+            }
+        }
+        i += 1
+    }
+}
+
+func process_doc(Database db, string root, string rel) {
+    string path = dirs.join(root, rel)
+    var raw = files.read(path)
+    if raw == null { warn(rel, "读取失败"); return }
+    string text = strings.replace(_str(raw), "\r\n", "\n")
+    DocScan doc = make_doc(rel, text)
+    int doc_id = insert_document(db, doc)
+    Array[string] lines = strings.split(text, "\n")
+    Array[HeadingAt] hs = []
+    collect_headings(lines, hs)
+
+    // 章节搜索：H2/H3 的范围到下一个同级或更高级标题。
+    var hi = 0
+    while hi < hs.len() {
+        HeadingAt h = hs[hi]
+        if h.level == 2 or h.level == 3 {
+            int end = lines.len()
+            var j = hi + 1
+            while j < hs.len() {
+                if hs[j].level <= h.level { end = hs[j].line; break }
+                j += 1
+            }
+            string body = plain_block(lines, h.line + 1, end)
+            if body != "" {
+                exec_params(db, "INSERT INTO sections (document_id,title,anchor,level,body) VALUES (?,?,?,?,?)",
+                    [doc_id, plain_inline(h.raw), h.id, h.level, body])
+                int sec_id = db.lastInsertRowid()
+                string url = doc.html_url + "#" + h.id
+                add_search_entry(db, "section", sec_id, plain_inline(h.raw), doc.module, "", body, url, 0)
+                g_sections += 1
+            }
+        }
+        hi += 1
+    }
+
+    // 只从模块参考文档和扩展模块抽取 API，避免把设计文档里的示例函数当成正式 API。
+    bool api_doc = strings.starts_with(rel, "module_") or strings.starts_with(rel, "扩展模块/")
+    if not api_doc { return }
+    hi = 0
+    while hi < hs.len() {
+        HeadingAt h = hs[hi]
+        if h.level >= 2 {
+            int end = lines.len()
+            var j = hi + 1
+            while j < hs.len() {
+                if hs[j].level <= h.level { end = hs[j].line; break }
+                j += 1
+            }
+            if h.level >= 3 {
+                string code = first_code_span(h.raw)
+                if is_api_heading(code) {
+                    ApiItem it = new ApiItem()
+                    parse_api(lines, h, end, doc, it)
+                    insert_api(db, it, doc_id, plain_block(lines, h.line + 1, end))
+                    if it.confidence == "unparsed" { warn(rel, "API 标题缺少说明/参数/返回：" + code) }
+                } else if strings.has(h.raw, "(`") or strings.has(h.raw, "`") and strings.has(h.raw, "(") {
+                    warn(rel, "无法识别的 API 标题：" + h.raw)
+                }
+            }
+            if strings.starts_with(rel, "扩展模块/") {
+                // 表格只归属于当前标题的直接正文；不能把 h3 子章节的表在 h2 再抽一遍。
+                int table_end = lines.len()
+                if hi + 1 < hs.len() { table_end = hs[hi + 1].line }
+                process_api_tables(db, lines, hs, hi, table_end, doc)
+            }
+        }
+        hi += 1
+    }
+}
+
+func walk_md(string base, string rel, Array[string] out) {
+    string full = dirs.join(base, rel)
+    var names = dirs.listdir(full)
+    if names == null { return }
+    for names to n {
+        if strings.starts_with(n, ".") { continue }
+        if n == "site" or n == "site.bak" or n == "_site" or n == "_build_vendor"
+           or n == "_tpl" or n == "data" or n == "storage" or n == "backups" or n == "tools" { continue }
+        string child = n
+        if rel != "" { child = rel + "/" + n }
+        if dirs.is_dir(dirs.join(base, child)) {
+            walk_md(base, child, out)
+        } else if strings.ends_with(n, ".md") {
+            if n == "README.md" or n == "INDEX.md" { continue }
+            out.add(child)
+        }
+    }
+}
+
+func integrity_ok(Database db): bool {
+    string result = scalar_string(db, "PRAGMA integrity_check")
+    if result != "ok" {
+        print("[api-index] integrity_check 失败：" + result + "\n")
+        return false
+    }
+    return true
+}
+
+main() {
+    string root = dirs.dirname(dirs.script_dir())
+    string out = dirs.join(dirs.join(root, "data"), "docs.db")
+    var args = _args()
+    if args.len() > 0 { out = dirs.abspath(_str(args[0])) }
+    if args.len() > 1 { root = dirs.abspath(_str(args[1])) }
+    if not files.exists(dirs.join(root, "build_html.leno")) {
+        print("文档根目录不正确（找不到 build_html.leno）：" + root + "\n")
+        _exit(2)
+    }
+    dirs.mkdir_p(dirs.dirname(out))
+    string tmp = out + ".tmp"
+    string old = out + ".old"
+    for [tmp, old] to p {
+        if files.exists(p) { dirs.delete(p) }
+        if files.exists(p + "-wal") { dirs.delete(p + "-wal") }
+        if files.exists(p + "-shm") { dirs.delete(p + "-shm") }
+    }
+    sql.initialize()
+    var db = sql.open(tmp)
+    if not db.isOk() { print("无法创建临时库：" + db.errmsg() + "\n"); _exit(2) }
+    db.busyTimeout(5000)
+    exec_params(db, "PRAGMA journal_mode=OFF", [])
+    exec_params(db, "PRAGMA synchronous=OFF", [])
+    create_schema(db)
+    exec_params(db, "BEGIN", [])
+
+    Array[string] rels = []
+    walk_md(root, "", rels)
+    rels.sort(func(string a, string b): int {
+        if a < b { return -1 }
+        if a > b { return 1 }
+        return 0
+    })
+    for rels to rel { process_doc(db, root, rel) }
+
+    exec_params(db, "INSERT INTO meta (key,value) VALUES (?,?)", ["schema_version", _str(SCHEMA_VERSION)])
+    exec_params(db, "INSERT INTO meta (key,value) VALUES (?,?)", ["generated_at", _str(times.now())])
+    exec_params(db, "INSERT INTO meta (key,value) VALUES (?,?)", ["documents", _str(g_docs)])
+    exec_params(db, "INSERT INTO meta (key,value) VALUES (?,?)", ["apis", _str(g_apis)])
+    exec_params(db, "INSERT INTO meta (key,value) VALUES (?,?)", ["warnings", _str(g_warnings)])
+    exec_params(db, "COMMIT", [])
+    if not integrity_ok(db) { db.close(); _exit(3) }
+    db.close()
+
+    if files.exists(out) {
+        if files.exists(old) { dirs.delete(old) }
+        if not dirs.rename(out, old) {
+            print("无法替换旧 docs.db；请先停止正在使用它的站点进程。目标：" + out + "\n")
+            _exit(4)
+        }
+    }
+    if not dirs.rename(tmp, out) {
+        if files.exists(old) { dirs.rename(old, out) }
+        print("无法把临时库改名为 docs.db：" + out + "\n")
+        _exit(4)
+    }
+    if files.exists(old) { dirs.delete(old) }
+    if files.exists(old + "-wal") { dirs.delete(old + "-wal") }
+    if files.exists(old + "-shm") { dirs.delete(old + "-shm") }
+
+    print("docs.db 生成完成：" + out + "\n")
+    print("文档 " + _str(g_docs) + " | 章节 " + _str(g_sections) + " | API " + _str(g_apis)
+          + " | 参数 " + _str(g_params) + " | 示例 " + _str(g_examples)
+          + " | 搜索条目 " + _str(g_entries) + "\n")
+    print("解析提示/警告 " + _str(g_warnings) + " 条（最多显示前 300 条）\n")
+}

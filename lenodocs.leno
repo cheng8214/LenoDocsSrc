@@ -24,6 +24,17 @@ import files
 import strings
 import times
 import "HTTP" as http
+import "server/docs_search.leno" as docsearch
+import "server/api_pages.leno" as apipages
+import "server/site_config.leno" as cfgmod
+import "server/db.leno" as communitydb
+import "server/auth.leno" as communityauth
+import "server/community.leno" as community
+import "server/maintenance.leno" as maintenance
+import "server/official.leno" as official
+use docsearch.Database
+use cfgmod.SiteConfig
+use communityauth.CurrentUser
 
 const string VERSION = "0.1.0"
 const string SERVICE = "leno-docs"
@@ -41,6 +52,10 @@ var g_counts = ""
 // 网站访问量（一行一次：`epoch\t路径`）。静态资源不记：只在前端对 html 页面上报一次 /api/hit，
 //   避免 css/js/图片把数字灌水；放 downloads.log 同一层，均不进仓库。
 var g_pv = ""
+// 可重建的 API/全文索引库（在 site/ 外，构建整目录替换不会碰到它）。
+var g_docs_db = ""
+// 社区路径/数据库配置；main 中初始化，worker 继承同一份只读配置。
+var g_cfg = new SiteConfig()
 
 // 解析站点根：返回 "" 表示没找到（main 会打印期望路径并退出）
 func resolve_root(): string {
@@ -60,6 +75,68 @@ func to_int_or(string s, int def): int {
     try { return _int(s.trim()) } catch e { return def }
 }
 
+// 每个 worker 独立打开只读连接；打开失败不阻止静态站启动，搜索接口返回明确 503。
+func open_docs_db(): Database {
+    if g_docs_db == "" or not files.exists(g_docs_db) {
+        return docsearch.open_readonly("")
+    }
+    return docsearch.open_readonly(g_docs_db)
+}
+
+func h_api_search(Dict req): Dict {
+    var db = open_docs_db()
+    if not db.isOk() { return apipages.api_search(req, db) }
+    try {
+        return apipages.api_search(req, db)
+    } finally {
+        db.close()
+    }
+}
+
+func h_api_doc(Dict req): Dict {
+    var db = open_docs_db()
+    if not db.isOk() { return apipages.api_doc(req, db) }
+    try {
+        return apipages.api_doc(req, db)
+    } finally {
+        db.close()
+    }
+}
+
+func h_api_reference(Dict req): Dict {
+    var db = open_docs_db()
+    if not db.isOk() { return apipages.reference_page(req, db) }
+    try {
+        return apipages.reference_page(req, db)
+    } finally {
+        db.close()
+    }
+}
+
+// 全局前置管道：只对社区前缀开库，其它静态请求零数据库开销。
+func before_community(Dict req): Dict? {
+    string path = _str(req.get("path", "/"))
+    if not community.handles(path) { return null }
+    // 返回类型是 Dict?：短路响应直接返回 Dict；继续静态链用 null。
+    var db = communitydb.open_db(g_cfg.community_db, true)
+    if not db.isOk() {
+        return http.status(503, "社区数据库不可用：" + db.errmsg())
+    }
+    try {
+        CurrentUser u = communityauth.session_user(db, req)
+        string ip_hash = communityauth.client_ip_hash(req, g_cfg.trust_proxy, g_cfg.trusted_ip_header)
+        var result = community.dispatch(req, db, u, g_cfg, ip_hash)
+        if result == null { return null }
+        return result as Dict
+    } catch e {
+        print("[community] " + _str(req.get("method", "")) + " " + _str(req.get("path", ""))
+              + " 异常：" + _str(e) + "\n")
+        return http.status(500, "社区处理失败：" + _str(e))
+    } finally {
+        db.close()
+    }
+}
+
 // ==================== 路由 ====================
 
 // 健康检查：反代 / 监控 / 部署脚本都用它（不暴露路径，只报"我在服务哪个站"）
@@ -67,11 +144,59 @@ func h_health(Dict req): Dict {
     return http.json({ok: true, service: SERVICE, version: VERSION})
 }
 
-// robots：文档站没有需要隐藏的东西，全放开（没有 sitemap：文章列表由首页 / 搜索索引维护）
+// robots：文档站没有需要隐藏的东西，全放开
 func h_robots(Dict req): Dict {
     return {status: 200,
-            body: "User-agent: *\nAllow: /\nSitemap: https://s4.v100.vip:19416/sitemap.xml\n",
+            body: "User-agent: *\nAllow: /\nSitemap: " + site_base() + "/sitemap.xml\n",
             contentType: "text/plain; charset=utf-8"}
+}
+
+// 站点对外的绝对前缀：配了 DOCS_PUBLIC_ORIGIN 就用它（反代/公网域名），否则用官网默认地址。
+func site_base(): string {
+    string b = g_cfg.public_origin
+    if b == "" { b = "https://s4.v100.vip:19416" }
+    while strings.ends_with(b, "/") { b = b.slice(0, b.len() - 1) }
+    return b
+}
+
+// sitemap：静态页（构建产物 site/sitemap.xml）+ 已发布的博客/论坛条目。
+//   静态那半由 build_html.leno 生成；这里只把动态条目插到 </urlset> 之前。
+//   社区库打不开时退回纯静态 sitemap（不让搜索入口整个 500）。
+func h_sitemap(Dict req): Dict {
+    string file = dirs.join(g_root, "sitemap.xml")
+    string xml = ""
+    if files.exists(file) { xml = _str(files.read(file)) }
+    string base = site_base()
+    Array[string] locs = ["/blog", "/forum", "/resources", "/api/reference"]
+    try {
+        var db = communitydb.open_db(g_cfg.community_db, false)
+        if db.isOk() {
+            try {
+                for communitydb.query(db,
+                        "SELECT slug FROM posts WHERE status='published' ORDER BY published_at DESC LIMIT 500", []) to r {
+                    locs.add("/blog/" + http.urlEncode(communitydb.str_field(r, "slug", ""), false))
+                }
+                for communitydb.query(db,
+                        "SELECT id FROM forum_topics WHERE status='published' ORDER BY id DESC LIMIT 500", []) to r {
+                    locs.add("/forum/t/" + _str(communitydb.int_field(r, "id", 0)))
+                }
+            } finally { db.close() }
+        }
+    } catch e {
+        print("[sitemap] 动态条目查询失败：" + _str(e) + "\n")
+    }
+    Array[string] lines = []
+    for locs to loc { lines.add("  <url><loc>" + base + loc + "</loc></url>") }
+    string block = strings.join(lines, "\n")
+    string body = ""
+    if strings.has(xml, "</urlset>") {
+        body = strings.replace(xml, "</urlset>", block + "\n</urlset>")
+    } else {
+        body = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+            + "<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n"
+            + block + "\n</urlset>\n"
+    }
+    return {status: 200, body: body, contentType: "application/xml; charset=utf-8"}
 }
 
 // 下载计数 + 跳转：页面按钮指向 /dlc/<文件名>，记一次再 302 到 /dl/<文件名>
@@ -170,7 +295,8 @@ func add_headers(Dict req, Dict[string, any] res): Dict[string, any] {
     //   只处理浏览器页面请求（.html / ""），/dlc/ 与 /api/ 的 404 保持 API 语义。
     int st = _int(res.get("status", 200))
     string path = _str(req.get("path", "/"))
-    if st == 404 and (strings.ends_with(path, ".html") or path == "/" or not strings.has(path, ".")) {
+    if st == 404 and not community.handles(path)
+        and (strings.ends_with(path, ".html") or path == "/" or not strings.has(path, ".")) {
         string page404 = dirs.join(g_root, "404.html")
         if files.exists(page404) {
             string html = _str(files.read(page404))
@@ -184,6 +310,14 @@ func add_headers(Dict req, Dict[string, any] res): Dict[string, any] {
     if hv is Dict => old { h = old }
     h.set("X-Content-Type-Options", "nosniff")
     h.set("Referrer-Policy", "strict-origin-when-cross-origin")
+    if community.handles(path) {
+        // 动态页含登录态/个人内容：禁止共享缓存和被嵌入第三方页面。
+        h.set("Cache-Control", "no-store")
+        h.set("X-Frame-Options", "DENY")
+        h.set("Content-Security-Policy",
+            "default-src 'self'; img-src 'self' data: https:; style-src 'self'; "
+            + "script-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'")
+    }
     // 缓存口径（2026-11-30 实测调整）：**只有二进制资源**让浏览器缓存一天；
     //   html / css / js / 搜索索引一律 `no-cache`（带 ETag ⇒ 命中就是 304，成本很低）。
     //   为什么：站点是**重新生成**的，css/js 的 URL 不变 ⇒ 给它们长缓存会出现
@@ -197,7 +331,7 @@ func add_headers(Dict req, Dict[string, any] res): Dict[string, any] {
         or strings.ends_with(path, ".zip") or strings.ends_with(path, ".7z")
         or strings.ends_with(path, ".tar") or strings.ends_with(path, ".gz")
     string cc = if is_bin then "public, max-age=86400" else "no-cache"
-    h.set("Cache-Control", cc)
+    if not community.handles(path) { h.set("Cache-Control", cc) }
     res.set("headers", h)
     return res
 }
@@ -210,12 +344,18 @@ func workerMain(int idx, Channel conns): int {
 // 每个 worker 各建一份 app（路由 handler 是闭包，只能活在**使用它的线程**的堆上 ✓）
 func buildApp(): Dict {
     var app = http.newApp()
+    http.before(app, before_community)
     http.get(app, "/health", h_health)
     http.get(app, "/robots.txt", h_robots)
+    http.get(app, "/sitemap.xml", h_sitemap)
     // 下载计次（302 到 /dl/...）与次数汇总
     http.get(app, "/dlc/:name", h_dlc)
     http.get(app, "/api/hit", h_hit)
     http.get(app, "/api/stats", h_stats)
+    // API 结构化检索（docs.db 不存在时返回明确 503，不影响其它路由）
+    http.get(app, "/api/reference", h_api_reference)
+    http.get(app, "/api/search", h_api_search)
+    http.get(app, "/api/docs/:id", h_api_doc)
     // ⚠ `/dl` 必须注册在 `/` **之前**：静态表按顺序前缀匹配、命中即返回，
     //   "/" 先注册会把 /dl/... 也吃掉（然后在 site/ 里找不到 ⇒ 404）✗
     if g_dl != "" { http.static(app, "/dl", g_dl) }
@@ -240,8 +380,72 @@ main() {
     // 计数文件放站点目录的上一级（= exe 所在目录 / 仓库根），和 dl/ 同级
     g_counts = dirs.join(dirs.join(root, ".."), "downloads.log")
     g_pv = dirs.join(dirs.join(root, ".."), "pageviews.log")
+    g_cfg = cfgmod.load_config(root)
+    cfgmod.ensure_data_dirs(g_cfg)
+    g_docs_db = g_cfg.docs_db
+    var warnings = cfgmod.validate(g_cfg)
+    for warnings to w { print("[配置警告] " + w + "\n") }
 
     var args = _args()
+    // 维护命令必须在解析端口/启动 worker 之前执行。
+    if args.len() > 0 {
+        string cmd = _str(args[0])
+        if cmd == "migrate" or cmd == "backup" or cmd == "create-admin" or cmd == "reset-admin-password" {
+            try {
+                if cmd == "migrate" { maintenance.migrate(g_cfg) }
+                if cmd == "backup" { maintenance.backup(g_cfg) }
+                if cmd == "create-admin" {
+                    if args.len() < 2 { print("用法：lenodocs.leno create-admin <用户名>\n"); return }
+                    maintenance.create_admin(g_cfg, _str(args[1]))
+                }
+                if cmd == "reset-admin-password" {
+                    if args.len() < 2 { print("用法：lenodocs.leno reset-admin-password <用户名>\n"); return }
+                    maintenance.reset_admin_password(g_cfg, _str(args[1]))
+                }
+            } catch e {
+                print("[维护命令失败] " + _str(e) + "\n")
+                _exit(2)
+            }
+            return
+        }
+    }
+    // 启动前迁移；已有数据库先备份，迁移/完整性失败直接拒绝启动。
+    var mdb = maintenance.open_community(g_cfg)
+    try {
+        int has_migrations = communitydb.scalar(mdb,
+            "SELECT count(*) AS n FROM sqlite_master WHERE type='table' AND name='schema_migrations'", [])
+        int old_version = 0
+        if has_migrations > 0 {
+            old_version = communitydb.scalar(mdb, "SELECT COALESCE(MAX(version),0) AS n FROM schema_migrations", [])
+        }
+        if old_version > 0 and old_version < communitydb.SCHEMA_VERSION {
+            string bpath = communitydb.backup_to_dir(mdb, g_cfg.backup_dir)
+            print("迁移前备份：" + bpath + "\n")
+        }
+        maintenance.migrate(g_cfg)
+    } finally { mdb.close() }
+
+    // 官方发行包元数据入库（幂等 upsert）：资源中心能看到官方条目，下载仍走 /dlc/<文件名>。
+    //   失败只告警不拦启动——站点主功能不依赖它。
+    try {
+        var odb = communitydb.open_db(g_cfg.community_db, true)
+        try {
+            int synced = official.sync(odb, g_dl)
+            print("官方资源同步：" + _str(synced) + " 项\n")
+        } finally { odb.close() }
+    } catch e {
+        print("[official] 官方资源同步失败：" + _str(e)
+              + "（若是早期开发库：resources.owner_id 曾挂 users 外键，删掉 data/community.db 重建即可）\n")
+    }
+
+    // 首次上线引导：data/admin_bootstrap.txt（一行「用户名:密码」）→ 建管理员后自动删除文件。
+    //   已有用户时只删文件，不会覆盖线上账号；失败不拦启动，只打印原因。
+    try {
+        maintenance.bootstrap_admin(g_cfg)
+    } catch e {
+        print("[bootstrap] 管理员引导失败：" + _str(e) + "\n")
+    }
+
     int port = DEFAULT_PORT
     string host = "127.0.0.1"
     int workers = DEFAULT_WORKERS

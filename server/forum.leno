@@ -1,0 +1,677 @@
+// forum.leno —— 分类、主题、回复与版主操作。
+//
+// 公开列表只显示 published；pending 仅作者本人和版主可见。
+// 所有正文 Markdown 都经 md.to_html_safe 渲染，标题、用户名和审核备注另行 HTML 转义。
+import strings
+import jsons
+import "HTTP" as http
+import "Markdown" as md
+import "db.leno" as store
+import "auth.leno" as auth
+import "views.leno" as ui
+import "accounts.leno" as accounts
+import "site_config.leno" as cfgmod
+use store.Database
+use auth.CurrentUser
+use cfgmod.SiteConfig
+
+const int INDEX_PAGE_SIZE = 20
+const int DETAIL_PAGE_SIZE = 50
+
+func form(Dict req, string key): string {
+    var f = req.get("form", null) as Dict
+    if f == null { return "" }
+    return _str(f.get(key, ""))
+}
+
+func form_int(Dict req, string key, int default_value): int {
+    string raw = strings.trim(form(req, key))
+    if raw == "" { return default_value }
+    try { return _int(raw) } catch e { return default_value }
+}
+
+func is_post(Dict req): bool {
+    // 真实 HTTP 请求必带 method；仅完全缺省该键的内部直接调用不做方法判断。
+    if not req.has("method") { return true }
+    return strings.to_upper(_str(req.get("method", ""))) == "POST"
+}
+
+func write_error(Dict req, CurrentUser u, SiteConfig cfg): string {
+    if not is_post(req) { return "写操作必须使用 POST" }
+    if not auth.csrf_ok(req, u) { return "CSRF 校验失败，请刷新页面后重试" }
+    if not accounts.same_origin(req, cfg) { return "跨来源写请求被拒绝" }
+    return ""
+}
+
+func mod_flag(CurrentUser u): int {
+    if auth.can_moderate(u) { return 1 }
+    return 0
+}
+
+func status_label(string status): string {
+    if status == "pending" { return "待审核" }
+    if status == "published" { return "已发布" }
+    if status == "rejected" { return "已驳回" }
+    if status == "hidden" { return "已隐藏" }
+    if status == "deleted" { return "已删除" }
+    return status
+}
+
+func status_badge(string status): string {
+    if status == "published" or status == "" { return "" }
+    return " <span class=\"status-badge\">" + http.esc(status_label(status)) + "</span>"
+}
+
+func rollback_quiet(Database db) {
+    try { store.exec(db, "ROLLBACK", []) }
+    catch e { print("[forum] 回滚失败：" + _str(e) + "\n") }
+}
+
+func topic_from_sql(): string {
+    return " FROM forum_topics t"
+        + " JOIN forum_categories c ON c.id=t.category_id"
+        + " JOIN users au ON au.id=t.author_id"
+        + " LEFT JOIN users lu ON lu.id=t.last_reply_by"
+}
+
+func topic_select_sql(): string {
+    return "SELECT t.*,c.name AS category_name,c.slug AS category_slug,c.locked AS category_locked,"
+        + "au.username AS author_name,lu.username AS last_reply_name" + topic_from_sql()
+}
+
+// 参数顺序：category_id、author_id、版主标记。
+func topic_category_where(): string {
+    return " WHERE t.category_id=? AND (t.status='published'"
+        + " OR (t.status='pending' AND (t.author_id=? OR ?=1)))"
+}
+
+// 参数顺序：author_id、版主标记。
+func topic_all_where(): string {
+    return " WHERE (t.status='published' OR (t.status='pending'"
+        + " AND (t.author_id=? OR ?=1)))"
+}
+
+func can_open_topic(Dict t, CurrentUser u): bool {
+    string status = store.str_field(t, "status", "")
+    if status == "published" { return true }
+    if status == "pending" {
+        return auth.can_view_unpublished(u, store.int_field(t, "author_id", 0))
+    }
+    return false
+}
+
+func category_options(Array[Dict] cats, int selected): string {
+    Array[string] opts = []
+    for cats to c {
+        int cid = store.int_field(c, "id", 0)
+        string name = store.str_field(c, "name", "")
+        string sel = if cid == selected then " selected" else ""
+        string locked = if store.int_field(c, "locked", 0) == 1 then "（锁定）" else ""
+        opts.add("<option value=\"" + _str(cid) + "\"" + sel + ">"
+            + http.esc(name + locked) + "</option>")
+    }
+    return strings.join(opts, "")
+}
+
+func pager_html(string base, int page, int total, int size): string {
+    int pages = (total + size - 1) / size
+    if pages < 1 { pages = 1 }
+    if pages <= 1 { return "" }
+    Array[string] out = ["<nav class=\"pager community-pager\" aria-label=\"分页\">"]
+    if page > 1 {
+        out.add("<a href=\"" + base + _str(page - 1) + "\">上一页</a>")
+    } else {
+        out.add("<span class=\"community-muted\">上一页</span>")
+    }
+    out.add("<span class=\"community-muted\">第 " + _str(page) + " / " + _str(pages) + " 页</span>")
+    if page < pages {
+        out.add("<a href=\"" + base + _str(page + 1) + "\">下一页</a>")
+    } else {
+        out.add("<span class=\"community-muted\">下一页</span>")
+    }
+    out.add("</nav>")
+    return strings.join(out, "")
+}
+
+func topic_row_html(Dict t): string {
+    int id = store.int_field(t, "id", 0)
+    string status = store.str_field(t, "status", "")
+    Array[string] flags = []
+    if store.int_field(t, "pinned", 0) == 1 { flags.add("<span class=\"status-badge\">置顶</span>") }
+    if store.int_field(t, "locked", 0) == 1 { flags.add("<span class=\"status-badge\">锁定</span>") }
+    string category = store.str_field(t, "category_name", "")
+    string last = ui.fmt_time(store.int_field(t, "created_at", 0))
+    int last_at = store.int_field(t, "last_reply_at", 0)
+    if last_at > 0 { last = ui.fmt_time(last_at) }
+    string last_name = store.str_field(t, "last_reply_name", "")
+    if last_name != "" and last_at > 0 { last += " · " + http.esc(last_name) }
+    return "<div class=\"topic-item\"><div class=\"topic-item-head\">"
+        + "<a class=\"topic-title\" href=\"/forum/t/" + _str(id) + "\">"
+        + http.esc(store.str_field(t, "title", "")) + "</a>"
+        + status_badge(status) + strings.join(flags, "") + "</div>"
+        + "<p class=\"community-muted topic-meta\">" + http.esc(category)
+        + " · 作者 " + http.esc(store.str_field(t, "author_name", ""))
+        + " · 回复 " + _str(store.int_field(t, "reply_count", 0))
+        + " · 查看 " + _str(store.int_field(t, "view_count", 0))
+        + " · 最后活动 " + last + "</p></div>"
+}
+
+func topic_list_html(Array[Dict] topics, string empty_text): string {
+    if topics.len() == 0 { return "<p class=\"community-muted\">" + http.esc(empty_text) + "</p>" }
+    Array[string] rows = []
+    for topics to t { rows.add(topic_row_html(t)) }
+    return "<div class=\"topic-list\">" + strings.join(rows, "") + "</div>"
+}
+
+export func forum_index(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    Array[Dict] cats = store.query(db,
+        "SELECT id,name,slug,description,sort_order,locked FROM forum_categories"
+        + " ORDER BY sort_order ASC,id ASC", [])
+    string slug = strings.trim(http.query(req, "c", ""))
+    int page = http.queryInt(req, "page", 1)
+    if page < 1 { page = 1 }
+    Dict selected = {}
+    for cats to c {
+        if store.str_field(c, "slug", "") == slug { selected = c }
+    }
+    if slug != "" and selected.len() == 0 { return ui.not_found(u, "分类") }
+
+    Array[string] nav = ["<a class=\"community-btn small\" href=\"/forum\">全部板块</a>"]
+    for cats to c {
+        string cs = store.str_field(c, "slug", "")
+        string cls = if cs == slug then " on" else ""
+        nav.add("<a class=\"community-btn small" + cls + "\" href=\"/forum?c="
+            + http.esc(cs) + "\">" + http.esc(store.str_field(c, "name", "")) + "</a>")
+    }
+    string head = "<div class=\"page-head\"><h1>开发者论坛</h1>"
+        + "<p>提问、展示作品、分享经验。新用户的主题和回复需要审核。</p>"
+        + (if u.id > 0 then "<a class=\"community-btn primary\" href=\"/forum/new"
+            + (if slug != "" then "?c=" + http.esc(slug) else "") + "\">发布主题</a>"
+           else "<a class=\"community-btn primary\" href=\"/login\">登录后发帖</a>")
+        + "</div><nav class=\"topic-categories\">" + strings.join(nav, "") + "</nav>"
+    int mod = mod_flag(u)
+    int offset = (page - 1) * INDEX_PAGE_SIZE
+    int total = 0
+    Array[Dict] topics = []
+    string order_sql = " ORDER BY t.pinned DESC,"
+        + "CASE WHEN t.last_reply_at>0 THEN t.last_reply_at ELSE t.created_at END DESC,t.id DESC"
+    if selected.len() > 0 {
+        int cid = store.int_field(selected, "id", 0)
+        total = store.scalar(db, "SELECT COUNT(*) AS n" + topic_from_sql() + topic_category_where(),
+            [cid, u.id, mod])
+        topics = store.query(db, topic_select_sql() + topic_category_where() + order_sql
+            + " LIMIT ? OFFSET ?", [cid, u.id, mod, INDEX_PAGE_SIZE, offset])
+    } else {
+        total = store.scalar(db, "SELECT COUNT(*) AS n" + topic_from_sql() + topic_all_where(),
+            [u.id, mod])
+        topics = store.query(db, topic_select_sql() + topic_all_where() + order_sql
+            + " LIMIT ? OFFSET ?", [u.id, mod, INDEX_PAGE_SIZE, offset])
+    }
+
+    string list_title = "全部主题"
+    string list_desc = ""
+    if selected.len() > 0 {
+        list_title = store.str_field(selected, "name", "板块主题")
+        list_desc = store.str_field(selected, "description", "")
+        if store.int_field(selected, "locked", 0) == 1 { list_title += "（已锁定）" }
+    }
+    string list_html = "<section class=\"community-card\"><h2>" + http.esc(list_title) + "</h2>"
+        + (if list_desc != "" then "<p class=\"community-muted\">" + http.esc(list_desc) + "</p>" else "")
+        + topic_list_html(topics, "暂时没有主题。") + "</section>"
+    string page_base = "/forum?page="
+    if slug != "" { page_base = "/forum?c=" + http.esc(slug) + "&amp;page=" }
+    list_html += pager_html(page_base, page, total, INDEX_PAGE_SIZE)
+    return http.html(ui.page("论坛", head + list_html, u, "forum"))
+}
+
+func new_topic_response(CurrentUser u, Array[Dict] cats, string title, string body,
+                        int category_id, string error_msg, int status_code): Dict {
+    string body_html = "<section class=\"community-card narrow\"><h1>发布主题</h1>"
+        + "<p class=\"community-muted\">标题 3–120 字符，正文 2–50000 字符；支持 Markdown。</p>"
+        + ui.error_box(error_msg)
+        + "<form method=\"post\" action=\"/forum/new\" class=\"community-form\">" + ui.csrf_field(u)
+        + "<label>板块<select name=\"category_id\" required>"
+        + category_options(cats, category_id) + "</select></label>"
+        + "<label>标题<input name=\"title\" value=\"" + http.esc(title)
+        + "\" required minlength=\"3\" maxlength=\"120\"></label>"
+        + "<label>正文<textarea name=\"body\" rows=\"14\" required minlength=\"2\" maxlength=\"50000\">"
+        + http.esc(body) + "</textarea></label>"
+        + "<button class=\"community-btn primary\" type=\"submit\">提交主题</button>"
+        + " <a class=\"community-btn\" href=\"/forum\">取消</a></form></section>"
+    return {status: status_code, body: ui.page("发布主题", body_html, u, "forum"),
+            contentType: "text/html; charset=utf-8", headers: {}}
+}
+
+export func new_topic_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    if u.id == 0 { return ui.redirect_see_other("/login") }
+    Array[Dict] cats = store.query(db,
+        "SELECT id,name,slug,locked FROM forum_categories ORDER BY sort_order ASC,id ASC", [])
+    int cid = 0
+    string slug = strings.trim(http.query(req, "c", ""))
+    if slug != "" {
+        for cats to c {
+            if store.str_field(c, "slug", "") == slug { cid = store.int_field(c, "id", 0) }
+        }
+    }
+    if cid == 0 and cats.len() > 0 { cid = store.int_field(cats[0], "id", 0) }
+    return new_topic_response(u, cats, "", "", cid, "", 200)
+}
+
+export func new_topic_post(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    if u.id == 0 { return ui.redirect_see_other("/login") }
+    string bad = write_error(req, u, cfg)
+    if bad != "" { return http.status(400, bad) }
+    Array[Dict] cats = store.query(db,
+        "SELECT id,name,slug,locked FROM forum_categories ORDER BY sort_order ASC,id ASC", [])
+    int cid = form_int(req, "category_id", 0)
+    string title = strings.trim(form(req, "title"))
+    string body = strings.trim(form(req, "body"))
+    Dict category = store.one(db, "SELECT id,locked FROM forum_categories WHERE id=?", [cid])
+    string error_msg = ""
+    if category.len() == 0 {
+        error_msg = "请选择有效的板块"
+    } else if store.int_field(category, "locked", 0) == 1 and not auth.can_moderate(u) {
+        error_msg = "该板块已锁定，暂不能发布新主题"
+    } else if title.len() < 3 or title.len() > 120 {
+        error_msg = "标题需为 3–120 个字符"
+    } else if body.len() < 2 or body.len() > 50000 {
+        error_msg = "正文需为 2–50000 个字符"
+    }
+    if error_msg != "" { return new_topic_response(u, cats, title, body, cid, error_msg, 400) }
+
+    string status = "pending"
+    if u.trust_level > 0 or auth.can_moderate(u) { status = "published" }
+    int now = store.now()
+    int id = store.insert(db, "INSERT INTO forum_topics"
+        + "(category_id,author_id,title,body,status,created_at,updated_at)"
+        + " VALUES (?,?,?,?,?,?,?)", [cid, u.id, title, body, status, now, now])
+    return ui.redirect_see_other("/forum/t/" + _str(id) + "?created=1")
+}
+
+func reply_visibility_where(CurrentUser u): string {
+    return " AND (r.status='published' OR (r.status='pending'"
+        + " AND (r.author_id=? OR ?=1)))"
+}
+
+func reply_form_html(Dict t, CurrentUser u, int reply_to): string {
+    int topic_id = store.int_field(t, "id", 0)
+    if u.id == 0 {
+        return "<p class=\"community-muted\"><a href=\"/login\">登录</a> 后参与讨论。新用户回复需要审核。</p>"
+    }
+    bool locked = store.int_field(t, "locked", 0) == 1
+    bool category_locked = store.int_field(t, "category_locked", 0) == 1
+    if locked or (category_locked and not auth.can_moderate(u)) {
+        return "<p class=\"community-alert\">该主题或所在板块已锁定，暂不能回复。</p>"
+    }
+    string quoting = ""
+    if reply_to > 0 {
+        quoting = "<p class=\"community-muted\">将回复 #" + _str(reply_to)
+            + "（仅保存引用编号，不展开楼中楼）</p>"
+    }
+    return "<form method=\"post\" action=\"/forum/t/" + _str(topic_id)
+        + "/reply\" class=\"community-form\" id=\"reply-form\">" + ui.csrf_field(u)
+        + "<input type=\"hidden\" name=\"reply_to\" value=\"" + _str(reply_to) + "\">"
+        + quoting
+        + "<label>写下回复（2–20000 字符，支持 Markdown）"
+        + "<textarea name=\"body\" rows=\"6\" minlength=\"2\" maxlength=\"20000\" required></textarea></label>"
+        + "<button class=\"community-btn primary\" type=\"submit\">提交回复</button></form>"
+}
+
+func moderation_panel_html(Dict t, Array[Dict] cats, CurrentUser u): string {
+    if not auth.can_moderate(u) { return "" }
+    int id = store.int_field(t, "id", 0)
+    int cid = store.int_field(t, "category_id", 0)
+    return "<section class=\"community-card moderation-panel\"><h2>版主操作</h2>"
+        + "<form method=\"post\" action=\"/forum/t/" + _str(id) + "/moderate\" class=\"community-form\">"
+        + ui.csrf_field(u)
+        + "<label>动作<select name=\"action\">"
+        + "<option value=\"hide\">隐藏主题</option>"
+        + "<option value=\"restore\">恢复发布</option>"
+        + "<option value=\"lock\">锁定</option>"
+        + "<option value=\"unlock\">解锁</option>"
+        + "<option value=\"pin\">置顶</option>"
+        + "<option value=\"unpin\">取消置顶</option>"
+        + "<option value=\"move\">移动分类</option></select></label>"
+        + "<label>移动到板块<select name=\"category_id\">" + category_options(cats, cid)
+        + "</select></label>"
+        + "<label>操作原因（可空，记入审计）<input name=\"reason\" maxlength=\"500\"></label>"
+        + "<button class=\"community-btn\" type=\"submit\">执行操作</button></form></section>"
+}
+
+export func topic_detail(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    int id = http.intParam(req, "id", 0)
+    if id <= 0 { return ui.not_found(u, "主题") }
+    Dict t = store.one(db, topic_select_sql() + " WHERE t.id=?", [id])
+    if t.len() == 0 or not can_open_topic(t, u) { return ui.not_found(u, "主题") }
+    string topic_status = store.str_field(t, "status", "")
+    int author_id = store.int_field(t, "author_id", 0)
+    if topic_status == "published" {
+        store.exec(db, "UPDATE forum_topics SET view_count=view_count+1 WHERE id=? AND status='published'", [id])
+    }
+    int views = store.int_field(t, "view_count", 0)
+    if topic_status == "published" { views += 1 }
+    int page = http.queryInt(req, "page", 1)
+    if page < 1 { page = 1 }
+    int mod = mod_flag(u)
+    int total_replies = store.scalar(db, "SELECT COUNT(*) AS n FROM forum_replies r"
+        + " WHERE r.topic_id=? AND r.deleted_at=0" + reply_visibility_where(u),
+        [id, u.id, mod])
+    int offset = (page - 1) * DETAIL_PAGE_SIZE
+    Array[Dict] replies = store.query(db,
+        "SELECT r.*,au.username AS author_name,ru.username AS reply_username"
+        + " FROM forum_replies r JOIN users au ON au.id=r.author_id"
+        + " LEFT JOIN forum_replies rr ON rr.id=r.reply_to"
+        + " LEFT JOIN users ru ON ru.id=rr.author_id"
+        + " WHERE r.topic_id=? AND r.deleted_at=0" + reply_visibility_where(u)
+        + " ORDER BY r.created_at ASC,r.id ASC LIMIT ? OFFSET ?",
+        [id, u.id, mod, DETAIL_PAGE_SIZE, offset])
+    int my_pending = 0
+    if u.id > 0 {
+        my_pending = store.scalar(db, "SELECT COUNT(*) AS n FROM forum_replies"
+            + " WHERE topic_id=? AND author_id=? AND status='pending' AND deleted_at=0",
+            [id, u.id])
+    }
+
+    Array[string] out = []
+    string category_slug = store.str_field(t, "category_slug", "")
+    out.add("<p><a href=\"/forum?c=" + http.esc(category_slug) + "\">← 返回 "
+        + http.esc(store.str_field(t, "category_name", "板块")) + "</a></p>")
+    out.add("<article class=\"community-card topic\" id=\"topic-" + _str(id) + "\">")
+    out.add("<h1>" + http.esc(store.str_field(t, "title", "")) + "</h1>")
+    out.add("<p class=\"community-muted\">作者 " + http.esc(store.str_field(t, "author_name", ""))
+        + " · " + ui.fmt_time(store.int_field(t, "created_at", 0))
+        + " · 查看 " + _str(views) + " · 回复 "
+        + _str(store.int_field(t, "reply_count", 0)) + status_badge(topic_status))
+    if store.int_field(t, "pinned", 0) == 1 { out.add(" <span class=\"status-badge\">置顶</span>") }
+    if store.int_field(t, "locked", 0) == 1 { out.add(" <span class=\"status-badge\">锁定</span>") }
+    out.add("</p>")
+    if topic_status == "pending" {
+        string note = store.str_field(t, "review_note", "")
+        out.add(ui.ok_box("该主题正在等待审核，目前仅作者本人和版主可见。"
+            + (if note != "" then " 审核备注：" + http.esc(note) else "")))
+    }
+    if store.int_field(t, "locked", 0) == 1 {
+        out.add("<p class=\"community-alert\">主题已锁定，不能继续回复。</p>")
+    }
+    if my_pending > 0 {
+        out.add(ui.ok_box("你有 " + _str(my_pending) + " 条回复正在等待审核；审核通过前仅你和版主可见。"))
+    }
+    out.add("<div class=\"markdown-body topic-body\">"
+        + md.to_html_safe(store.str_field(t, "body", "")) + "</div></article>")
+
+    Array[Dict] cats = []
+    if auth.can_moderate(u) {
+        cats = store.query(db, "SELECT id,name,locked FROM forum_categories ORDER BY sort_order ASC,id ASC", [])
+        out.add(moderation_panel_html(t, cats, u))
+    }
+
+    out.add("<section class=\"community-card replies\"><h2>全部回复</h2>")
+    if replies.len() == 0 {
+        out.add("<p class=\"community-muted\">还没有可见回复。</p>")
+    }
+    for replies to r {
+        int rid = store.int_field(r, "id", 0)
+        string rstatus = store.str_field(r, "status", "")
+        string body = store.str_field(r, "body", "")
+        string review_note = store.str_field(r, "review_note", "")
+        out.add("<article class=\"reply\" id=\"reply-" + _str(rid) + "\">"
+            + "<div class=\"reply-meta\"><b>"
+            + http.esc(store.str_field(r, "author_name", "")) + "</b> · "
+            + ui.fmt_time(store.int_field(r, "created_at", 0)) + status_badge(rstatus))
+        int reply_to = store.int_field(r, "reply_to", 0)
+        if reply_to > 0 {
+            out.add(" · 回复 #" + _str(reply_to)
+                + " " + http.esc(store.str_field(r, "reply_username", "")))
+        }
+        out.add("</div>")
+        if rstatus == "pending" and (u.id == author_id or auth.can_moderate(u)
+                or u.id == store.int_field(r, "author_id", 0)) {
+            out.add("<p class=\"community-muted\">这条回复正在等待审核，仅作者和版主可见。"
+                + (if review_note != "" then " 审核备注：" + http.esc(review_note) else "") + "</p>")
+        }
+        out.add("<div class=\"markdown-body reply-body\">" + md.to_html_safe(body) + "</div>")
+        out.add("<p><a class=\"community-muted\" href=\"/forum/t/" + _str(id)
+            + "?reply_to=" + _str(rid) + "#reply-form\">引用回复</a></p></article>")
+    }
+    out.add(pager_html("/forum/t/" + _str(id) + "?page=", page, total_replies, DETAIL_PAGE_SIZE))
+    int reply_to = http.queryInt(req, "reply_to", 0)
+    out.add("<h2>发表回复</h2>" + reply_form_html(t, u, reply_to) + "</section>")
+    return http.html(ui.page(store.str_field(t, "title", "主题"), strings.join(out, ""), u, "forum"))
+}
+
+export func reply_post(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    if u.id == 0 { return ui.redirect_see_other("/login") }
+    string bad = write_error(req, u, cfg)
+    if bad != "" { return http.status(400, bad) }
+    int topic_id = http.intParam(req, "id", 0)
+    if topic_id <= 0 { return ui.not_found(u, "主题") }
+    Dict t = store.one(db, "SELECT t.*,c.locked AS category_locked FROM forum_topics t"
+        + " JOIN forum_categories c ON c.id=t.category_id WHERE t.id=?", [topic_id])
+    if t.len() == 0 or not can_open_topic(t, u) { return ui.not_found(u, "主题") }
+    if store.int_field(t, "locked", 0) == 1 { return http.status(400, "主题已锁定，不能回复") }
+    if store.int_field(t, "category_locked", 0) == 1 and not auth.can_moderate(u) {
+        return http.status(400, "所在板块已锁定，不能回复")
+    }
+    string body = strings.trim(form(req, "body"))
+    if body.len() < 2 or body.len() > 20000 { return http.status(400, "回复正文需为 2–20000 个字符") }
+    int reply_to = form_int(req, "reply_to", 0)
+    if reply_to < 0 { return http.status(400, "引用的回复不合法") }
+    if reply_to > 0 {
+        Dict target = store.one(db, "SELECT author_id,status,deleted_at FROM forum_replies"
+            + " WHERE id=? AND topic_id=?", [reply_to, topic_id])
+        if target.len() == 0 or store.int_field(target, "deleted_at", 0) > 0 {
+            return http.status(400, "引用的回复不存在或已删除")
+        }
+        string target_status = store.str_field(target, "status", "")
+        if target_status != "published"
+                and not auth.can_view_unpublished(u, store.int_field(target, "author_id", 0)) {
+            return http.status(400, "不能引用当前不可见的回复")
+        }
+    }
+
+    string status = "pending"
+    if u.trust_level > 0 or auth.can_moderate(u) { status = "published" }
+    int now = store.now()
+    int rid = 0
+    try { store.exec(db, "BEGIN IMMEDIATE", []) }
+    catch e { return http.status(500, "回复保存失败：数据库繁忙") }
+    try {
+        // 取写锁后复查，避免校验后主题被并发锁定或隐藏。
+        Dict current = store.one(db, "SELECT t.*,c.locked AS category_locked FROM forum_topics t"
+            + " JOIN forum_categories c ON c.id=t.category_id WHERE t.id=?", [topic_id])
+        if current.len() == 0 or not can_open_topic(current, u) {
+            rollback_quiet(db)
+            return ui.not_found(u, "主题")
+        }
+        if store.int_field(current, "locked", 0) == 1
+                or (store.int_field(current, "category_locked", 0) == 1 and not auth.can_moderate(u)) {
+            rollback_quiet(db)
+            return http.status(400, "主题或所在板块已锁定，不能回复")
+        }
+        rid = store.insert(db, "INSERT INTO forum_replies"
+            + "(topic_id,author_id,reply_to,body,status,created_at)"
+            + " VALUES (?,?,?,?,?,?)", [topic_id, u.id, reply_to, body, status, now])
+        if status == "published" {
+            store.exec(db, "UPDATE forum_topics SET reply_count=reply_count+1,"
+                + "last_reply_at=?,last_reply_by=? WHERE id=?", [now, u.id, topic_id])
+        }
+        store.exec(db, "COMMIT", [])
+    } catch e {
+        rollback_quiet(db)
+        return http.status(500, "回复保存失败：" + _str(e))
+    }
+    // 精确 PRG 约定：由浏览器定位新回复；待审回复在详情页显示作者/版主提示。
+    return ui.redirect_see_other("/forum/t/" + _str(topic_id) + "#reply-" + _str(rid))
+}
+
+func moderate_action_label(string action): string {
+    if action == "hide" or action == "hidden" { return "隐藏主题" }
+    if action == "restore" { return "恢复主题" }
+    if action == "lock" { return "锁定主题" }
+    if action == "unlock" { return "解锁主题" }
+    if action == "pin" { return "置顶主题" }
+    if action == "unpin" { return "取消置顶" }
+    if action == "move" { return "移动分类" }
+    return action
+}
+
+export func moderate_post(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    if u.id == 0 { return ui.redirect_see_other("/login") }
+    if not auth.can_moderate(u) { return ui.forbid(u) }
+    string bad = write_error(req, u, cfg)
+    if bad != "" { return http.status(400, bad) }
+    int id = http.intParam(req, "id", 0)
+    string action = strings.trim(form(req, "action"))
+    string reason = strings.trim(form(req, "reason"))
+    if id <= 0 or reason.len() > 500 { return http.status(400, "参数不合法") }
+    Array[string] allowed = ["hide", "hidden", "restore", "lock", "unlock", "pin", "unpin", "move"]
+    if not allowed.has(action) { return http.status(400, "不支持的版主操作") }
+    int new_category = form_int(req, "category_id", 0)
+
+    try { store.exec(db, "BEGIN IMMEDIATE", []) }
+    catch e { return http.status(500, "版主操作失败：数据库繁忙") }
+    try {
+        Dict old = store.one(db, "SELECT * FROM forum_topics WHERE id=?", [id])
+        if old.len() == 0 {
+            rollback_quiet(db)
+            return ui.not_found(u, "主题")
+        }
+        string old_status = store.str_field(old, "status", "")
+        int old_locked = store.int_field(old, "locked", 0)
+        int old_pinned = store.int_field(old, "pinned", 0)
+        int old_category = store.int_field(old, "category_id", 0)
+        string new_status = old_status
+        int locked = old_locked
+        int pinned = old_pinned
+        int category_id = old_category
+        string canonical = action
+        if action == "hide" or action == "hidden" { new_status = "hidden"; canonical = "hide" }
+        if action == "restore" { new_status = "published" }
+        if action == "lock" { locked = 1 }
+        if action == "unlock" { locked = 0 }
+        if action == "pin" { pinned = 1 }
+        if action == "unpin" { pinned = 0 }
+        if action == "move" {
+            category_id = new_category
+            Dict cat = store.one(db, "SELECT id FROM forum_categories WHERE id=?", [category_id])
+            if cat.len() == 0 {
+                rollback_quiet(db)
+                return http.status(400, "目标板块不存在")
+            }
+        }
+        int now = store.now()
+        store.exec(db, "UPDATE forum_topics SET status=?,locked=?,pinned=?,category_id=?,updated_at=?"
+            + " WHERE id=?", [new_status, locked, pinned, category_id, now, id])
+        string before = jsons.encode({status: old_status, locked: old_locked,
+            pinned: old_pinned, category_id: old_category})
+        string after = jsons.encode({status: new_status, locked: locked,
+            pinned: pinned, category_id: category_id})
+        store.insert(db, "INSERT INTO moderation_actions"
+            + "(moderator_id,action,target_type,target_id,reason,created_at)"
+            + " VALUES (?,?, 'topic',?,?,?)", [u.id, canonical, id, reason, now])
+        auth.audit(db, u, "forum." + canonical, "topic", id, before, after,
+            auth.client_ip_hash(req, cfg.trust_proxy, cfg.trusted_ip_header))
+        string note = reason
+        if note == "" { note = moderate_action_label(canonical) }
+        auth.notify(db, store.int_field(old, "author_id", 0), "topic_moderation",
+            "主题管理：" + moderate_action_label(canonical), note, "/forum/t/" + _str(id))
+        store.exec(db, "COMMIT", [])
+        if canonical == "hide" {
+            string slug = store.str_field(store.one(db, "SELECT slug FROM forum_categories WHERE id=?",
+                [category_id]), "slug", "")
+            return ui.redirect_see_other("/forum?c=" + http.esc(slug) + "&moderated=1")
+        }
+        return ui.redirect_see_other("/forum/t/" + _str(id) + "?moderated=1")
+    } catch e {
+        rollback_quiet(db)
+        return http.status(500, "版主操作失败：" + _str(e))
+    }
+}
+
+func review_status_map(string action): string {
+    if action == "publish" or action == "restore" { return "published" }
+    if action == "reject" { return "rejected" }
+    if action == "hide" or action == "hidden" { return "hidden" }
+    if action == "delete" { return "deleted" }
+    return ""
+}
+
+func update_reply_count_and_last(Database db, int topic_id, int delta) {
+    // BEGIN IMMEDIATE 已在调用方取得写锁；delta 只来自旧、新计数状态的一次真实迁移。
+    store.exec(db, "UPDATE forum_topics SET reply_count=MAX(0,reply_count+?) WHERE id=?",
+        [delta, topic_id])
+    Dict last = store.one(db, "SELECT id,author_id,created_at FROM forum_replies"
+        + " WHERE topic_id=? AND status='published' AND deleted_at=0"
+        + " ORDER BY created_at DESC,id DESC LIMIT 1", [topic_id])
+    if last.len() == 0 {
+        store.exec(db, "UPDATE forum_topics SET last_reply_at=0,last_reply_by=0 WHERE id=?", [topic_id])
+    } else {
+        store.exec(db, "UPDATE forum_topics SET last_reply_at=?,last_reply_by=? WHERE id=?",
+            [store.int_field(last, "created_at", 0), store.int_field(last, "author_id", 0), topic_id])
+    }
+}
+
+export func review_action(Database db, string kind, int id, string action,
+                          int reviewer_id, string note): Dict {
+    if kind != "topic" and kind != "reply" { return {ok: false, error: "不支持的审核类型"} }
+    if id <= 0 { return {ok: false, error: "目标 ID 不合法"} }
+    string new_status = review_status_map(action)
+    if new_status == "" { return {ok: false, error: "不支持的审核动作"} }
+    string clean_note = strings.trim(note)
+    if clean_note.len() > 500 { return {ok: false, error: "审核备注不能超过 500 字符"} }
+    int now = store.now()
+    try { store.exec(db, "BEGIN IMMEDIATE", []) }
+    catch e { return {ok: false, error: "数据库繁忙，请稍后重试"} }
+    try {
+        if kind == "topic" {
+            Dict old = store.one(db, "SELECT author_id,status FROM forum_topics WHERE id=?", [id])
+            if old.len() == 0 {
+                rollback_quiet(db)
+                return {ok: false, error: "主题不存在"}
+            }
+            store.exec(db, "UPDATE forum_topics SET status=?,review_note=?,reviewed_by=?,"
+                + "reviewed_at=?,updated_at=? WHERE id=?",
+                [new_status, clean_note, reviewer_id, now, now, id])
+            auth.notify(db, store.int_field(old, "author_id", 0), "topic_review",
+                "主题审核：" + status_label(new_status), clean_note, "/forum/t/" + _str(id))
+            store.exec(db, "COMMIT", [])
+            return {ok: true, error: ""}
+        }
+
+        Dict old = store.one(db,
+            "SELECT topic_id,author_id,status,deleted_at FROM forum_replies WHERE id=?", [id])
+        if old.len() == 0 {
+            rollback_quiet(db)
+            return {ok: false, error: "回复不存在"}
+        }
+        int topic_id = store.int_field(old, "topic_id", 0)
+        Dict topic = store.one(db, "SELECT id FROM forum_topics WHERE id=?", [topic_id])
+        if topic.len() == 0 {
+            rollback_quiet(db)
+            return {ok: false, error: "所属主题不存在"}
+        }
+        string old_status = store.str_field(old, "status", "")
+        int old_deleted = store.int_field(old, "deleted_at", 0)
+        int new_deleted = old_deleted
+        if new_status == "deleted" { new_deleted = now }
+        if new_status == "published" { new_deleted = 0 }
+        bool old_counted = old_status == "published" and old_deleted == 0
+        bool new_counted = new_status == "published" and new_deleted == 0
+        store.exec(db, "UPDATE forum_replies SET status=?,review_note=?,reviewed_by=?,"
+            + "reviewed_at=?,deleted_at=? WHERE id=?",
+            [new_status, clean_note, reviewer_id, now, new_deleted, id])
+        if old_counted != new_counted {
+            int delta = -1
+            if new_counted { delta = 1 }
+            update_reply_count_and_last(db, topic_id, delta)
+        }
+        auth.notify(db, store.int_field(old, "author_id", 0), "reply_review",
+            "回复审核：" + status_label(new_status), clean_note,
+            "/forum/t/" + _str(topic_id) + "#reply-" + _str(id))
+        store.exec(db, "COMMIT", [])
+        return {ok: true, error: ""}
+    } catch e {
+        rollback_quiet(db)
+        return {ok: false, error: "审核操作失败：" + _str(e)}
+    }
+}

@@ -1,0 +1,235 @@
+// auth.leno —— 注册、登录、服务端会话、CSRF、角色权限和限流。
+import strings
+import times
+import "Crypto" as crypto
+import "HTTP" as http
+import "db.leno" as store
+use store.Database
+
+export const int SESSION_TTL = 7 * 24 * 3600
+export const int LOGIN_WINDOW = 15 * 60
+export const int LOGIN_MAX = 12
+export const int REGISTER_WINDOW = 60 * 60
+export const int REGISTER_MAX = 8
+export const int WRITE_WINDOW = 60
+export const int WRITE_MAX = 20
+
+export struct CurrentUser {
+    int id = 0
+    string username = ""
+    string role = ""
+    string status = ""
+    int trust_level = 0
+    int must_change_password = 0
+    int session_id = 0
+    string csrf = ""
+    string token = ""
+}
+
+func hash_token(string token): string { return crypto.sha256(token) }
+
+func norm_name(string name): string { return strings.to_lower(name) }
+
+export func valid_username(string name): string {
+    int n = name.len()
+    if n < 3 or n > 20 { return "用户名需为 3–20 个字符" }
+    var name_bytes = strings.to_bytes(name)
+    for name_bytes to b {
+        if (b >= 48 and b <= 57) or (b >= 65 and b <= 90) or (b >= 97 and b <= 122) or b == 95 { continue }
+        return "用户名只能包含字母、数字和下划线"
+    }
+    string lower = norm_name(name)
+    if lower == "admin" or lower == "administrator" or lower == "moderator" or lower == "leno" or lower == "system" {
+        return "该用户名为保留名称"
+    }
+    return ""
+}
+
+export func valid_password(string password): string {
+    if password.len() < 10 { return "密码至少 10 个字符" }
+    if password.len() > 256 { return "密码不能超过 256 个字符" }
+    string lower = strings.to_lower(password)
+    if lower == "1234567890" or lower == "password123" or lower == "1111111111" {
+        return "该密码过于常见，请换一个"
+    }
+    return ""
+}
+
+export func dummy_verify() {
+    // 账号不存在时也执行一次 PBKDF2，降低通过响应时间枚举账号的概率。
+    try { crypto.verify_password("not-the-password", "pbkdf2-sha256$100000$00000000000000000000000000000000$0000000000000000000000000000000000000000000000000000000000000000") } catch e { print("[auth] dummy verify 失败：" + _str(e) + "\n") }
+}
+
+// key_hash 由调用方传入（通常是 IP 的 SHA-256，不保存原始 IP）。
+export func rate_ok(Database db, string bucket, string key_hash, int window, int limit): bool {
+    if key_hash == "" { return true }
+    int now = store.now()
+    int start = now - (now % window)
+    store.exec(db, "DELETE FROM rate_limits WHERE window_start < ?", [now - 2 * window])
+    Dict row = store.one(db, "SELECT count AS n FROM rate_limits"
+        + " WHERE bucket=? AND key_hash=? AND window_start=?", [bucket, key_hash, start])
+    int n = store.int_field(row, "n", 0)
+    if n >= limit { return false }
+    store.exec(db, "INSERT INTO rate_limits(bucket,key_hash,window_start,count) VALUES (?,?,?,1)"
+        + " ON CONFLICT(bucket,key_hash,window_start) DO UPDATE SET count=count+1",
+        [bucket, key_hash, start])
+    return true
+}
+
+export func client_ip_hash(Dict req, bool trust_proxy, string trusted_header): string {
+    string ip = "local"
+    if trust_proxy {
+        var hs = req.get("headers", null) as Dict
+        if hs != null {
+            string h = _str(hs.get(trusted_header, ""))
+            if h != "" {
+                // 只取代理追加链的最左项；只有显式信任代理时才读这个头。
+                string first = strings.trim(strings.split(h, ",")[0])
+                if first != "" { ip = first }
+            }
+        }
+    }
+    return crypto.sha256(ip + "|lenodocs-ip-v1")
+}
+
+export func csrf_ok(Dict req, CurrentUser user): bool {
+    if user.id == 0 or user.csrf == "" { return false }
+    var form = req.get("form", null) as Dict
+    string supplied = ""
+    if form != null { supplied = _str(form.get("_csrf", "")) }
+    if supplied == "" { supplied = http.header(req, "X-CSRF-Token", "") }
+    if supplied == "" { return false }
+    return crypto.constant_time_equal(supplied, user.csrf)
+}
+
+export func session_user(Database db, Dict req): CurrentUser {
+    CurrentUser u = new CurrentUser()
+    string token = http.cookie(req, "leno_sid", "")
+    if token == "" { return u }
+    Dict r = store.one(db,
+        "SELECT s.id AS sid, s.csrf_secret, s.expires_at, s.revoked_at,"
+        + " u.id, u.username, u.role, u.status, u.trust_level, u.must_change_password"
+        + " FROM sessions s JOIN users u ON u.id=s.user_id"
+        + " WHERE s.token_hash=?", [hash_token(token)])
+    if r.len() == 0 { return u }
+    int now = store.now()
+    if store.int_field(r, "expires_at", 0) <= now or store.int_field(r, "revoked_at", 0) > 0 { return u }
+    if store.str_field(r, "status", "disabled") != "active" { return u }
+    u.id = store.int_field(r, "id", 0)
+    u.username = store.str_field(r, "username", "")
+    u.role = store.str_field(r, "role", "user")
+    u.status = store.str_field(r, "status", "")
+    u.trust_level = store.int_field(r, "trust_level", 0)
+    u.must_change_password = store.int_field(r, "must_change_password", 0)
+    u.session_id = store.int_field(r, "sid", 0)
+    u.csrf = store.str_field(r, "csrf_secret", "")
+    u.token = token
+    // 每 10 分钟更新一次活跃时间，避免每个请求都写 sessions。
+    int last = store.int_field(r, "last_seen_at", 0)
+    if now - last > 600 {
+        store.exec(db, "UPDATE sessions SET last_seen_at=? WHERE id=?", [now, u.session_id])
+    }
+    return u
+}
+
+// ttl_seconds<=0 ⇒ 用 SESSION_TTL（Leno 没有重载，默认参数就是唯一写法）
+export func create_session(Database db, int user_id, string ip_hash, string user_agent,
+                           int ttl_seconds = 0): string {
+    string token = crypto.random_hex(32)
+    string csrf = crypto.random_hex(24)
+    int now = store.now()
+    int ttl = if ttl_seconds > 0 then ttl_seconds else SESSION_TTL
+    store.insert(db, "INSERT INTO sessions"
+        + "(user_id,token_hash,csrf_secret,created_at,last_seen_at,expires_at,ip_hash,user_agent)"
+        + " VALUES (?,?,?,?,?,?,?,?)",
+        [user_id, hash_token(token), csrf, now, now, now + ttl, ip_hash,
+         strings.slice(user_agent, 0, mini(user_agent.len(), 300) - 1)])
+    store.exec(db, "DELETE FROM sessions WHERE expires_at <= ? OR revoked_at > 0", [now])
+    return token
+}
+
+func mini(int a, int b): int { if a < b { return a }; return b }
+
+export func revoke_session(Database db, string token) {
+    if token == "" { return }
+    store.exec(db, "UPDATE sessions SET revoked_at=? WHERE token_hash=?", [store.now(), hash_token(token)])
+}
+
+export func revoke_all(Database db, int user_id) {
+    store.exec(db, "UPDATE sessions SET revoked_at=? WHERE user_id=? AND revoked_at=0", [store.now(), user_id])
+}
+
+export func login_user(Database db, string username, string password): Dict {
+    Dict u = store.one(db, "SELECT * FROM users WHERE username_norm=?", [norm_name(strings.trim(username))])
+    if u.len() == 0 {
+        dummy_verify()
+        return {ok: false, error: "用户名或密码错误"}
+    }
+    bool good = false
+    try {
+        good = crypto.verify_password(password, store.str_field(u, "pass_hash", ""))
+    } catch e {
+        return {ok: false, error: "账号密码数据格式异常，请联系管理员", internal: _str(e)}
+    }
+    if not good { return {ok: false, error: "用户名或密码错误"} }
+    if store.str_field(u, "status", "active") != "active" {
+        return {ok: false, error: "账号已被封禁或停用，请联系管理员"}
+    }
+    int uid = store.int_field(u, "id", 0)
+    try {
+        if crypto.password_needs_rehash(store.str_field(u, "pass_hash", "")) {
+            string new_hash = crypto.hash_password(password)
+            store.exec(db, "UPDATE users SET pass_hash=?, updated_at=? WHERE id=?", [new_hash, store.now(), uid])
+        }
+    } catch e {
+        // 重哈希失败不影响本次登录，但必须留下明确日志。
+        print("[auth] 透明重哈希失败 uid=" + _str(uid) + "：" + _str(e) + "\n")
+    }
+    store.exec(db, "UPDATE users SET last_login_at=? WHERE id=?", [store.now(), uid])
+    return {ok: true, user_id: uid, must_change: store.int_field(u, "must_change_password", 0)}
+}
+
+export func register_user(Database db, string username, string password): Dict {
+    string err = valid_username(username)
+    if err != "" { return {ok: false, error: err} }
+    err = valid_password(password)
+    if err != "" { return {ok: false, error: err} }
+    string uname = strings.trim(username)
+    Dict old = store.one(db, "SELECT id FROM users WHERE username_norm=?", [norm_name(uname)])
+    if old.len() > 0 { return {ok: false, error: "用户名已被占用"} }
+    int now = store.now()
+    try {
+        string hash = crypto.hash_password(password)
+        int uid = store.insert(db, "INSERT INTO users"
+            + "(username,username_norm,pass_hash,role,status,trust_level,created_at,updated_at,password_changed_at)"
+            + " VALUES (?,?,?,'user','active',0,?,?,?)",
+            [uname, norm_name(uname), hash, now, now, now])
+        return {ok: true, user_id: uid}
+    } catch e {
+        // 并发注册同一用户名时唯一索引兜底，不把 SQL 细节暴露给页面。
+        Dict again = store.one(db, "SELECT id FROM users WHERE username_norm=?", [norm_name(uname)])
+        if again.len() > 0 { return {ok: false, error: "用户名已被占用"} }
+        throw e
+    }
+}
+
+export func can_moderate(CurrentUser u): bool { return u.role == "moderator" or u.role == "admin" }
+export func is_admin(CurrentUser u): bool { return u.role == "admin" }
+
+export func can_view_unpublished(CurrentUser u, int author_id): bool {
+    return u.id != 0 and (u.id == author_id or can_moderate(u))
+}
+
+export func audit(Database db, CurrentUser u, string action, string target_type, int target_id,
+                  string before_json, string after_json, string ip_hash) {
+    store.insert(db, "INSERT INTO audit_logs"
+        + "(actor_id,action,target_type,target_id,before_json,after_json,ip_hash,created_at)"
+        + " VALUES (?,?,?,?,?,?,?,?)",
+        [u.id, action, target_type, target_id, before_json, after_json, ip_hash, store.now()])
+}
+
+export func notify(Database db, int user_id, string type, string title, string body, string link) {
+    if user_id <= 0 { return }
+    store.insert(db, "INSERT INTO notifications(user_id,type,title,body,link,created_at)"
+        + " VALUES (?,?,?,?,?,?)", [user_id, type, title, body, link, store.now()])
+}

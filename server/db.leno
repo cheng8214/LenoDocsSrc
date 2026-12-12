@@ -1,0 +1,312 @@
+// db.leno —— community.db 的连接、查询、迁移和备份。
+//
+// 每个 HTTP 请求/worker 使用独立 Database；不得把含 Ptr 的连接存进普通模块级变量。
+// 所有用户输入必须走 query/exec 的参数数组，禁止字符串拼接 SQL 值。
+import dirs
+import files
+import strings
+import times
+import "sqlite3" as sql
+use sql.(Database, Statement)
+
+export const int SCHEMA_VERSION = 1
+
+export func open_db(string path, bool writable): Database {
+    sql.initialize()
+    var db = sql.open(path)
+    if not writable { db = sql.openReadonly(path) }
+    if not db.isOk() { return db }
+    db.busyTimeout(5000)
+    db.exec("PRAGMA foreign_keys=ON")
+    if writable {
+        db.exec("PRAGMA journal_mode=WAL")
+        db.exec("PRAGMA synchronous=NORMAL")
+    } else {
+        db.exec("PRAGMA query_only=ON")
+    }
+    return db
+}
+
+export func exec(Database db, string query_sql, Array params): int {
+    var st = db.prepare(query_sql)
+    if not st.isOk() { throw "SQL prepare：" + db.errmsg() + "｜" + query_sql }
+    var i = 0
+    while i < params.len() {
+        int rc = st.bind(i + 1, params[i])
+        if rc != sql.OK {
+            st.finalize()
+            throw "SQL bind #" + _str(i + 1) + " 失败 rc=" + _str(rc) + "｜" + query_sql
+        }
+        i += 1
+    }
+    int rc = st.step()
+    st.finalize()
+    if rc != sql.DONE and rc != sql.ROW {
+        throw "SQL 执行失败 rc=" + _str(rc) + "：" + db.errmsg() + "｜" + query_sql
+    }
+    return rc
+}
+
+export func query(Database db, string query_sql, Array params): Array[Dict] {
+    Array[Dict] out = []
+    var st = db.prepare(query_sql)
+    if not st.isOk() { throw "SQL prepare：" + db.errmsg() + "｜" + query_sql }
+    var i = 0
+    while i < params.len() {
+        int rc = st.bind(i + 1, params[i])
+        if rc != sql.OK { st.finalize(); throw "SQL bind 失败：" + db.errmsg() }
+        i += 1
+    }
+    while true {
+        int rc = st.step()
+        if rc == sql.DONE { break }
+        if rc != sql.ROW {
+            st.finalize()
+            throw "SQL 查询失败 rc=" + _str(rc) + "：" + db.errmsg() + "｜" + query_sql
+        }
+        Dict[string, any] row = {}
+        for 0:st.columnCount() - 1 to c {
+            string name = st.columnName(c)
+            if st.column_is_null(c) {
+                row.set(name, null)
+            } else {
+                row.set(name, st.column_text(c))
+            }
+        }
+        out.add(row)
+    }
+    st.finalize()
+    return out
+}
+
+export func one(Database db, string query_sql, Array params): Dict {
+    Array[Dict] rows = query(db, query_sql, params)
+    if rows.len() == 0 { return {} }
+    return rows[0]
+}
+
+export func scalar(Database db, string query_sql, Array params): int {
+    Dict r = one(db, query_sql, params)
+    if r.len() == 0 { return 0 }
+    var v = r.values()[0]
+    if v == null { return 0 }
+    try { return _int(_str(v)) } catch e { return 0 }
+}
+
+export func insert(Database db, string query_sql, Array params): int {
+    exec(db, query_sql, params)
+    return db.lastInsertRowid()
+}
+
+export func now(): int { return times.now() }
+
+export func int_field(Dict row, string key, int def): int {
+    if not row.has(key) { return def }
+    var v = row.get(key, null)
+    if v == null { return def }
+    try { return _int(_str(v)) } catch e { return def }
+}
+
+export func str_field(Dict row, string key, string def): string {
+    if not row.has(key) { return def }
+    var v = row.get(key, null)
+    if v == null { return def }
+    return _str(v)
+}
+
+func migration_v1(Database db) {
+    // 状态：draft/pending/published/rejected/hidden/deleted；
+    // 用户信任级别：0 普通（先审后发），1 可信（免初审）。
+    exec(db, "CREATE TABLE users ("
+        + "id INTEGER PRIMARY KEY AUTOINCREMENT,"
+        + "username TEXT NOT NULL UNIQUE,"
+        + "username_norm TEXT NOT NULL UNIQUE,"
+        + "pass_hash TEXT NOT NULL,"
+        + "role TEXT NOT NULL DEFAULT 'user',"
+        + "status TEXT NOT NULL DEFAULT 'active',"
+        + "trust_level INTEGER NOT NULL DEFAULT 0,"
+        + "must_change_password INTEGER NOT NULL DEFAULT 0,"
+        + "created_at INTEGER NOT NULL,"
+        + "updated_at INTEGER NOT NULL,"
+        + "last_login_at INTEGER NOT NULL DEFAULT 0,"
+        + "password_changed_at INTEGER NOT NULL DEFAULT 0)", [])
+    exec(db, "CREATE TABLE sessions ("
+        + "id INTEGER PRIMARY KEY AUTOINCREMENT,"
+        + "user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,"
+        + "token_hash TEXT NOT NULL UNIQUE,"
+        + "csrf_secret TEXT NOT NULL,"
+        + "created_at INTEGER NOT NULL,"
+        + "last_seen_at INTEGER NOT NULL,"
+        + "expires_at INTEGER NOT NULL,"
+        + "revoked_at INTEGER NOT NULL DEFAULT 0,"
+        + "ip_hash TEXT NOT NULL DEFAULT '',"
+        + "user_agent TEXT NOT NULL DEFAULT '')", [])
+    exec(db, "CREATE INDEX idx_sessions_user ON sessions(user_id)", [])
+    exec(db, "CREATE INDEX idx_sessions_expiry ON sessions(expires_at)", [])
+    exec(db, "CREATE TABLE rate_limits ("
+        + "bucket TEXT NOT NULL, key_hash TEXT NOT NULL, window_start INTEGER NOT NULL,"
+        + "count INTEGER NOT NULL, PRIMARY KEY(bucket,key_hash,window_start))", [])
+    exec(db, "CREATE TABLE security_events ("
+        + "id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL,"
+        + "user_id INTEGER NOT NULL DEFAULT 0, ip_hash TEXT NOT NULL DEFAULT '',"
+        + "detail TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL)", [])
+
+    exec(db, "CREATE TABLE posts ("
+        + "id INTEGER PRIMARY KEY AUTOINCREMENT,"
+        + "author_id INTEGER NOT NULL REFERENCES users(id),"
+        + "title TEXT NOT NULL, slug TEXT NOT NULL UNIQUE,"
+        + "summary TEXT NOT NULL DEFAULT '', markdown TEXT NOT NULL DEFAULT '',"
+        + "content_hash TEXT NOT NULL DEFAULT '', cover_asset_id INTEGER NOT NULL DEFAULT 0,"
+        + "status TEXT NOT NULL DEFAULT 'draft', review_note TEXT NOT NULL DEFAULT '',"
+        + "published_at INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL,"
+        + "updated_at INTEGER NOT NULL, reviewed_by INTEGER NOT NULL DEFAULT 0,"
+        + "reviewed_at INTEGER NOT NULL DEFAULT 0, view_count INTEGER NOT NULL DEFAULT 0)", [])
+    exec(db, "CREATE INDEX idx_posts_status ON posts(status,published_at)", [])
+    exec(db, "CREATE INDEX idx_posts_author ON posts(author_id,updated_at)", [])
+    exec(db, "CREATE TABLE post_revisions ("
+        + "id INTEGER PRIMARY KEY AUTOINCREMENT, post_id INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,"
+        + "editor_id INTEGER NOT NULL, title TEXT NOT NULL, summary TEXT NOT NULL,"
+        + "markdown TEXT NOT NULL, created_at INTEGER NOT NULL, reason TEXT NOT NULL DEFAULT '')", [])
+    exec(db, "CREATE TABLE tags (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE)", [])
+    exec(db, "CREATE TABLE post_tags (post_id INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,"
+        + "tag_id INTEGER NOT NULL REFERENCES tags(id) ON DELETE CASCADE, PRIMARY KEY(post_id,tag_id))", [])
+
+    exec(db, "CREATE TABLE comments ("
+        + "id INTEGER PRIMARY KEY AUTOINCREMENT, target_type TEXT NOT NULL, target_id INTEGER NOT NULL,"
+        + "parent_id INTEGER NOT NULL DEFAULT 0, author_id INTEGER NOT NULL REFERENCES users(id),"
+        + "body TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', review_note TEXT NOT NULL DEFAULT '',"
+        + "created_at INTEGER NOT NULL, edited_at INTEGER NOT NULL DEFAULT 0,"
+        + "reviewed_by INTEGER NOT NULL DEFAULT 0, reviewed_at INTEGER NOT NULL DEFAULT 0,"
+        + "deleted_at INTEGER NOT NULL DEFAULT 0)", [])
+    exec(db, "CREATE INDEX idx_comments_target ON comments(target_type,target_id,status,created_at)", [])
+    exec(db, "CREATE INDEX idx_comments_author ON comments(author_id,created_at)", [])
+
+    exec(db, "CREATE TABLE forum_categories ("
+        + "id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, slug TEXT NOT NULL UNIQUE,"
+        + "description TEXT NOT NULL DEFAULT '', sort_order INTEGER NOT NULL DEFAULT 0,"
+        + "locked INTEGER NOT NULL DEFAULT 0)", [])
+    exec(db, "CREATE TABLE forum_topics ("
+        + "id INTEGER PRIMARY KEY AUTOINCREMENT, category_id INTEGER NOT NULL REFERENCES forum_categories(id),"
+        + "author_id INTEGER NOT NULL REFERENCES users(id), title TEXT NOT NULL, body TEXT NOT NULL,"
+        + "status TEXT NOT NULL DEFAULT 'pending', review_note TEXT NOT NULL DEFAULT '',"
+        + "pinned INTEGER NOT NULL DEFAULT 0, locked INTEGER NOT NULL DEFAULT 0,"
+        + "reply_count INTEGER NOT NULL DEFAULT 0, view_count INTEGER NOT NULL DEFAULT 0,"
+        + "last_reply_at INTEGER NOT NULL DEFAULT 0, last_reply_by INTEGER NOT NULL DEFAULT 0,"
+        + "created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,"
+        + "reviewed_by INTEGER NOT NULL DEFAULT 0, reviewed_at INTEGER NOT NULL DEFAULT 0)", [])
+    exec(db, "CREATE INDEX idx_topics_category ON forum_topics(category_id,status,pinned,last_reply_at)", [])
+    exec(db, "CREATE TABLE forum_replies ("
+        + "id INTEGER PRIMARY KEY AUTOINCREMENT, topic_id INTEGER NOT NULL REFERENCES forum_topics(id) ON DELETE CASCADE,"
+        + "author_id INTEGER NOT NULL REFERENCES users(id), reply_to INTEGER NOT NULL DEFAULT 0,"
+        + "body TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', review_note TEXT NOT NULL DEFAULT '',"
+        + "created_at INTEGER NOT NULL, edited_at INTEGER NOT NULL DEFAULT 0,"
+        + "reviewed_by INTEGER NOT NULL DEFAULT 0, reviewed_at INTEGER NOT NULL DEFAULT 0,"
+        + "deleted_at INTEGER NOT NULL DEFAULT 0)", [])
+    exec(db, "CREATE INDEX idx_replies_topic ON forum_replies(topic_id,status,created_at)", [])
+
+    exec(db, "CREATE TABLE reports ("
+        + "id INTEGER PRIMARY KEY AUTOINCREMENT, target_type TEXT NOT NULL, target_id INTEGER NOT NULL,"
+        + "reporter_id INTEGER NOT NULL REFERENCES users(id), reason TEXT NOT NULL,"
+        + "detail TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'open',"
+        + "handled_by INTEGER NOT NULL DEFAULT 0, handled_at INTEGER NOT NULL DEFAULT 0,"
+        + "created_at INTEGER NOT NULL)", [])
+    exec(db, "CREATE INDEX idx_reports_status ON reports(status,created_at)", [])
+    exec(db, "CREATE TABLE moderation_actions ("
+        + "id INTEGER PRIMARY KEY AUTOINCREMENT, moderator_id INTEGER NOT NULL,"
+        + "action TEXT NOT NULL, target_type TEXT NOT NULL, target_id INTEGER NOT NULL,"
+        + "reason TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL)", [])
+    exec(db, "CREATE TABLE notifications ("
+        + "id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,"
+        + "type TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL DEFAULT '', link TEXT NOT NULL DEFAULT '',"
+        + "read_at INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL)", [])
+    exec(db, "CREATE INDEX idx_notifications_user ON notifications(user_id,read_at,id)", [])
+
+    exec(db, "CREATE TABLE resources ("
+        // owner_id 不挂 users 外键：官方发行包 owner_id=0（没有对应用户行），挂外键会直接插入失败。
+        + "id INTEGER PRIMARY KEY AUTOINCREMENT, owner_id INTEGER NOT NULL DEFAULT 0,"
+        + "source_type TEXT NOT NULL DEFAULT 'user', source_key TEXT NOT NULL DEFAULT '',"
+        + "name TEXT NOT NULL, slug TEXT NOT NULL UNIQUE, version TEXT NOT NULL DEFAULT '',"
+        + "platform TEXT NOT NULL DEFAULT '', description TEXT NOT NULL DEFAULT '',"
+        + "file_path TEXT NOT NULL DEFAULT '', original_name TEXT NOT NULL DEFAULT '',"
+        + "mime TEXT NOT NULL DEFAULT 'application/octet-stream', size_bytes INTEGER NOT NULL DEFAULT 0,"
+        + "sha256 TEXT NOT NULL DEFAULT '', license TEXT NOT NULL DEFAULT '',"
+        + "status TEXT NOT NULL DEFAULT 'pending', review_note TEXT NOT NULL DEFAULT '',"
+        + "download_count INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL,"
+        + "updated_at INTEGER NOT NULL, published_at INTEGER NOT NULL DEFAULT 0,"
+        + "reviewed_by INTEGER NOT NULL DEFAULT 0, reviewed_at INTEGER NOT NULL DEFAULT 0)", [])
+    exec(db, "CREATE INDEX idx_resources_status ON resources(status,published_at)", [])
+    exec(db, "CREATE TABLE download_events ("
+        + "id INTEGER PRIMARY KEY AUTOINCREMENT, resource_id INTEGER NOT NULL DEFAULT 0,"
+        + "source_key TEXT NOT NULL DEFAULT '', user_id INTEGER NOT NULL DEFAULT 0,"
+        + "ip_hash TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL)", [])
+    exec(db, "CREATE TABLE assets ("
+        + "id INTEGER PRIMARY KEY AUTOINCREMENT, owner_id INTEGER NOT NULL,"
+        + "kind TEXT NOT NULL, stored_name TEXT NOT NULL, original_name TEXT NOT NULL,"
+        + "mime TEXT NOT NULL, size_bytes INTEGER NOT NULL, sha256 TEXT NOT NULL,"
+        + "status TEXT NOT NULL DEFAULT 'pending', created_at INTEGER NOT NULL)", [])
+    exec(db, "CREATE TABLE audit_logs ("
+        + "id INTEGER PRIMARY KEY AUTOINCREMENT, actor_id INTEGER NOT NULL DEFAULT 0,"
+        + "action TEXT NOT NULL, target_type TEXT NOT NULL DEFAULT '', target_id INTEGER NOT NULL DEFAULT 0,"
+        + "before_json TEXT NOT NULL DEFAULT '', after_json TEXT NOT NULL DEFAULT '',"
+        + "ip_hash TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL)", [])
+    // 初始分类只在空表时插入，之后管理员可调整。
+    int cats = scalar(db, "SELECT COUNT(*) AS n FROM forum_categories", [])
+    if cats == 0 {
+        Array[string] names = ["提问讨论", "作品展示", "经验分享", "模块开发", "站务反馈"]
+        Array[string] slugs = ["help", "showcase", "notes", "modules", "site"]
+        var i = 0
+        while i < names.len() {
+            insert(db, "INSERT INTO forum_categories (name,slug,description,sort_order) VALUES (?,?,?,?)",
+                [names[i], slugs[i], "", i])
+            i += 1
+        }
+    }
+}
+
+export func migrate(Database db): int {
+    exec(db, "CREATE TABLE IF NOT EXISTS schema_migrations ("
+        + "version INTEGER PRIMARY KEY, applied_at INTEGER NOT NULL, checksum TEXT NOT NULL DEFAULT '')", [])
+    int current = scalar(db, "SELECT COALESCE(MAX(version),0) AS n FROM schema_migrations", [])
+    if current > SCHEMA_VERSION {
+        throw "community.db 版本 " + _str(current) + " 高于程序支持的 " + _str(SCHEMA_VERSION) + "，拒绝降级启动"
+    }
+    if current < 1 {
+        exec(db, "BEGIN IMMEDIATE", [])
+        try {
+            migration_v1(db)
+            insert(db, "INSERT INTO schema_migrations(version,applied_at,checksum) VALUES (?,?,?)",
+                [1, now(), "v1"])
+            exec(db, "COMMIT", [])
+        } catch e {
+            try { exec(db, "ROLLBACK", []) } catch e2 { print("[db] 回滚失败：" + _str(e2) + "\n") }
+            throw e
+        }
+        current = 1
+    }
+    string check = _str(scalar_one_text(db, "PRAGMA integrity_check"))
+    if check != "ok" { throw "community.db integrity_check=" + check }
+    return current
+}
+
+func scalar_one_text(Database db, string sql): string {
+    Array[Dict] rs = query(db, sql, [])
+    if rs.len() == 0 { return "" }
+    var v = rs[0].values()[0]
+    if v == null { return "" }
+    return _str(v)
+}
+
+// SQLite 在线备份。VACUUM INTO 生成独立、一致的新库；目标必须不存在。
+//   通用实现（含备份库 integrity_check）在 LenoSqlite：sqlite3.backup。
+export func backup(Database db, string dest): string {
+    sql.backup(db, dest)
+    return dest
+}
+
+export func backup_to_dir(Database db, string dir): string {
+    dirs.mkdir_p(dir)
+    string stamp = times.format(now(), "%Y%m%d_%H%M%S")
+    string dest = dirs.join(dir, "community_" + stamp + ".db")
+    if files.exists(dest) { dest = dirs.join(dir, "community_" + stamp + "_" + _str(times.ms()) + ".db") }
+    return backup(db, dest)
+}

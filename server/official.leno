@@ -1,0 +1,36 @@
+// official.leno —— 把 `_tpl/dl_data.leno` 的发行包元数据同步进 resources 表。
+//
+// 为什么要入库：资源中心、博客/论坛侧栏要能"列出并跳到官方包"，而下载计数仍由
+//   `/dlc/<文件名>` + downloads.log 负责。这里只同步**元数据**（名称/版本/平台/SHA256/大小），
+//   不搬文件、不删用户资源；文件缺失时大小记 0，页面照样展示，只是没有大小。
+//
+// 幂等：以 source_key（= dl/ 下的文件名）为键 upsert；重复启动不会产生重复行。
+import dirs
+import files
+import "db.leno" as store
+import "resources.leno" as resources
+import "../_tpl/dl_data.leno" as dl
+use store.Database
+
+export func sync(Database db, string dl_dir): int {
+    Array[Dict] items = []
+    for dl.FILES to f {
+        string name = f.name
+        if name == "" { continue }
+        int size = 0
+        string path = dirs.join(dl_dir, name)
+        if dl_dir != "" and files.exists(path) { size = files.size(path) }
+        Dict[string, any] item = {
+            source_key: name,
+            name: "Leno 语言 " + dl.VERSION + "（" + f.os + "）",
+            version: dl.VERSION,
+            platform: f.os,
+            description: dl.TITLE + " · " + f.kind + " · 发布于 " + dl.DATE,
+            size_bytes: size,
+            sha256: f.sha256,
+        }
+        items.add(item)
+    }
+    resources.sync_official(db, items)
+    return items.len()
+}

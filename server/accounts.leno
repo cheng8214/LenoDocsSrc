@@ -1,0 +1,202 @@
+// accounts.leno —— 登录、注册、退出、改密和个人中心。
+import strings
+import "HTTP" as http
+import "Crypto" as crypto
+import "db.leno" as store
+import "auth.leno" as auth
+import "views.leno" as ui
+import "site_config.leno" as cfgmod
+use store.Database
+use auth.CurrentUser
+use cfgmod.SiteConfig
+
+export func same_origin(Dict req, SiteConfig cfg): bool {
+    string fetch_site = strings.to_lower(http.header(req, "Sec-Fetch-Site", ""))
+    if fetch_site != "" {
+        return fetch_site == "same-origin" or fetch_site == "none"
+    }
+    string origin = http.header(req, "Origin", "")
+    if origin == "" { return true } // 非浏览器客户端没有 Origin；CSRF token 仍负责已登录写操作。
+    string expected = cfg.public_origin
+    while strings.ends_with(expected, "/") { expected = expected.slice(0, expected.len() - 2) }
+    string normalized_origin = origin
+    while strings.ends_with(normalized_origin, "/") { normalized_origin = normalized_origin.slice(0, normalized_origin.len() - 2) }
+    if expected != "" { return normalized_origin == expected }
+    string host = http.header(req, "Host", "")
+    if host == "" { return false }
+    return origin == "http://" + host or origin == "https://" + host
+}
+
+func session_cookie(Dict res, string token, SiteConfig cfg, int max_age): Dict {
+    return http.setCookieOpts(res, "leno_sid", token, "/", max_age,
+                              cfg.cookie_secure, true, "Lax")
+}
+
+func login_form(Dict req, CurrentUser u, SiteConfig cfg, string msg, int status): Dict {
+    string body = "<section class=\"community-card narrow\"><h1>登录</h1>" + ui.error_box(msg)
+        + "<form method=\"post\" action=\"/login\" class=\"community-form\">"
+        + "<label>用户名<input name=\"username\" autocomplete=\"username\" required maxlength=\"20\"></label>"
+        + "<label>密码<input name=\"password\" type=\"password\" autocomplete=\"current-password\" required></label>"
+        + "<button class=\"community-btn primary\" type=\"submit\">登录</button></form>"
+        + "<p class=\"community-muted\">还没有账号？<a href=\"/register\">注册并投稿</a></p></section>"
+    return {status: status, body: ui.page("登录", body, u, ""),
+            contentType: "text/html; charset=utf-8", headers: {}}
+}
+
+func register_form(Dict req, CurrentUser u, SiteConfig cfg, string msg, int status): Dict {
+    string body = "<section class=\"community-card narrow\"><h1>注册</h1>" + ui.error_box(msg)
+        + "<p class=\"community-muted\">注册后可投稿、评论和发帖。新用户的首次内容需要审核。</p>"
+        + "<form method=\"post\" action=\"/register\" class=\"community-form\">"
+        + "<label>用户名（3–20 位字母、数字、下划线）<input name=\"username\" autocomplete=\"username\" required minlength=\"3\" maxlength=\"20\"></label>"
+        + "<label>密码（至少 10 个字符）<input name=\"password\" type=\"password\" autocomplete=\"new-password\" required minlength=\"10\" maxlength=\"256\"></label>"
+        + "<label>确认密码<input name=\"password2\" type=\"password\" autocomplete=\"new-password\" required minlength=\"10\" maxlength=\"256\"></label>"
+        + "<button class=\"community-btn primary\" type=\"submit\">注册</button></form>"
+        + "<p class=\"community-muted\">已有账号？<a href=\"/login\">登录</a></p></section>"
+    return {status: status, body: ui.page("注册", body, u, ""),
+            contentType: "text/html; charset=utf-8", headers: {}}
+}
+
+export func login_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    if u.id > 0 { return ui.redirect_see_other("/me") }
+    return login_form(req, u, cfg, "", 200)
+}
+
+export func register_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    if u.id > 0 { return ui.redirect_see_other("/me") }
+    return register_form(req, u, cfg, "", 200)
+}
+
+func form_value(Dict req, string key): string {
+    var form = req.get("form", null) as Dict
+    if form == null { return "" }
+    return _str(form.get(key, ""))
+}
+
+export func login_post(Dict req, Database db, CurrentUser u, SiteConfig cfg, string ip_hash): Dict {
+    if not same_origin(req, cfg) { return http.status(403, "跨来源写请求被拒绝") }
+    if not auth.rate_ok(db, "login", ip_hash, auth.LOGIN_WINDOW, auth.LOGIN_MAX) {
+        return login_form(req, u, cfg, "尝试次数过多，请稍后再试", 429)
+    }
+    string username = strings.trim(form_value(req, "username"))
+    string password = form_value(req, "password")
+    if username == "" or password == "" { return login_form(req, u, cfg, "请输入用户名和密码", 400) }
+    Dict r = auth.login_user(db, username, password)
+    if not store.int_field(r, "user_id", 0) {
+        string err = store.str_field(r, "error", "登录失败")
+        if store.str_field(r, "internal", "") != "" { print("[auth] " + _str(r.get("internal", "")) + "\n") }
+        return login_form(req, u, cfg, err, 401)
+    }
+    int uid = store.int_field(r, "user_id", 0)
+    string token = auth.create_session(db, uid, ip_hash, http.header(req, "User-Agent", ""), cfg.session_ttl)
+    string location = "/me"
+    if store.int_field(r, "must_change", 0) == 1 { location = "/me?change=1" }
+    return session_cookie(ui.redirect_see_other(location), token, cfg, cfg.session_ttl)
+}
+
+export func register_post(Dict req, Database db, CurrentUser u, SiteConfig cfg, string ip_hash): Dict {
+    if not same_origin(req, cfg) { return http.status(403, "跨来源写请求被拒绝") }
+    if not auth.rate_ok(db, "register", ip_hash, auth.REGISTER_WINDOW, auth.REGISTER_MAX) {
+        return register_form(req, u, cfg, "注册尝试过多，请稍后再试", 429)
+    }
+    string username = strings.trim(form_value(req, "username"))
+    string password = form_value(req, "password")
+    string password2 = form_value(req, "password2")
+    if password != password2 { return register_form(req, u, cfg, "两次输入的密码不一致", 400) }
+    Dict r = auth.register_user(db, username, password)
+    if not store.int_field(r, "user_id", 0) {
+        return register_form(req, u, cfg, store.str_field(r, "error", "注册失败"), 400)
+    }
+    int uid = store.int_field(r, "user_id", 0)
+    string token = auth.create_session(db, uid, ip_hash, http.header(req, "User-Agent", ""), cfg.session_ttl)
+    return session_cookie(ui.redirect_see_other("/me?welcome=1"), token, cfg, cfg.session_ttl)
+}
+
+export func logout_post(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    if u.id == 0 { return ui.redirect_see_other("/") }
+    if not auth.csrf_ok(req, u) or not same_origin(req, cfg) { return http.status(400, "CSRF 校验失败") }
+    auth.revoke_session(db, u.token)
+    return session_cookie(ui.redirect_see_other("/"), "", cfg, 0)
+}
+
+export func me_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    if u.id == 0 { return ui.redirect_see_other("/login") }
+    Dict full = store.one(db, "SELECT created_at,last_login_at,trust_level,must_change_password FROM users WHERE id=?", [u.id])
+    Array[Dict] notices = store.query(db, "SELECT id,type,title,body,link,read_at,created_at"
+        + " FROM notifications WHERE user_id=? ORDER BY id DESC LIMIT 20", [u.id])
+    Array[string] ns = []
+    for notices to n {
+        string cls = if store.int_field(n, "read_at", 0) == 0 then " unread" else ""
+        string title = store.str_field(n, "title", "")
+        string link = store.str_field(n, "link", "")
+        string head = if link != "" then "<a href=\"" + http.esc(link) + "\">" + http.esc(title) + "</a>" else http.esc(title)
+        ns.add("<div class=\"notice" + cls + "\"><div>" + head + "</div><p>"
+            + http.esc(store.str_field(n, "body", "")) + "</p><time>"
+            + ui.fmt_time(store.int_field(n, "created_at", 0)) + "</time></div>")
+    }
+    string notices_html = "<p class=\"community-muted\">暂时没有通知。</p>"
+    if ns.len() > 0 { notices_html = strings.join(ns, "") }
+    int unread = store.scalar(db, "SELECT count(*) AS n FROM notifications WHERE user_id=? AND read_at=0", [u.id])
+    string notices_head = "<h2>通知"
+        + (if unread > 0 then " <span class=\"status-badge\">" + _str(unread) + " 条未读</span>" else "")
+        + "</h2>"
+    if unread > 0 {
+        notices_head += "<form method=\"post\" action=\"/account/notifications/read\" class=\"inline-form\">"
+            + ui.csrf_field(u)
+            + "<button class=\"community-btn small\" type=\"submit\">全部标记已读</button></form>"
+    }
+    string welcome = ""
+    if http.query(req, "welcome", "") != "" { welcome = ui.ok_box("注册成功。欢迎投稿和参与讨论！") }
+    string change = ""
+    if http.query(req, "change", "") != "" or u.must_change_password == 1 {
+        change = ui.error_box("管理员设置的一次性密码需要先修改。")
+    }
+    string body = "<div class=\"community-grid two\"><section class=\"community-card\">"
+        + "<h1>" + http.esc(u.username) + "</h1><p class=\"community-muted\">角色："
+        + http.esc(u.role) + " · 信任级别 " + _str(u.trust_level) + "</p>"
+        + "<p>注册于 " + ui.fmt_time(store.int_field(full, "created_at", 0))
+        + " · 最近登录 " + ui.fmt_time(store.int_field(full, "last_login_at", 0)) + "</p>"
+        + "<p><a class=\"community-btn primary\" href=\"/blog/submit\">写投稿</a> "
+        + "<a class=\"community-btn\" href=\"/me/posts\">我的投稿</a></p>"
+        + "<h2>修改密码</h2>" + change
+        + "<form method=\"post\" action=\"/account/password\" class=\"community-form\">" + ui.csrf_field(u)
+        + "<label>当前密码<input type=\"password\" name=\"current_password\" autocomplete=\"current-password\" required></label>"
+        + "<label>新密码（至少 10 个字符）<input type=\"password\" name=\"new_password\" autocomplete=\"new-password\" required minlength=\"10\"></label>"
+        + "<label>确认新密码<input type=\"password\" name=\"new_password2\" autocomplete=\"new-password\" required minlength=\"10\"></label>"
+        + "<button class=\"community-btn\" type=\"submit\">修改并退出其它会话</button></form>"
+        + "</section><section class=\"community-card\">" + notices_head + welcome + notices_html
+        + "</section></div>"
+    return http.html(ui.page("个人中心", body, u, ""))
+}
+
+export func password_post(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    if u.id == 0 { return ui.redirect_see_other("/login") }
+    if not auth.csrf_ok(req, u) or not same_origin(req, cfg) { return http.status(400, "CSRF 校验失败") }
+    string current = form_value(req, "current_password")
+    string next1 = form_value(req, "new_password")
+    string next2 = form_value(req, "new_password2")
+    Dict row = store.one(db, "SELECT pass_hash FROM users WHERE id=?", [u.id])
+    bool good = false
+    try { good = crypto.verify_password(current, store.str_field(row, "pass_hash", "")) }
+    catch e { return http.status(500, "密码数据异常：" + _str(e)) }
+    if not good { return http.html(ui.page("修改密码", ui.error_box("当前密码不正确")
+        + "<p><a href=\"/me\">返回个人中心</a></p>", u, "")) }
+    if next1 != next2 { return http.status(400, "两次新密码不一致") }
+    string err = auth.valid_password(next1)
+    if err != "" { return http.status(400, err) }
+    string new_hash = crypto.hash_password(next1)
+    store.exec(db, "UPDATE users SET pass_hash=?,must_change_password=0,password_changed_at=?,updated_at=? WHERE id=?",
+        [new_hash, store.now(), store.now(), u.id])
+    auth.revoke_all(db, u.id)
+    string token = auth.create_session(db, u.id, "", http.header(req, "User-Agent", ""), cfg.session_ttl)
+    return session_cookie(ui.redirect_see_other("/me?welcome=1"), token, cfg, cfg.session_ttl)
+}
+
+// 通知「全部标记已读」：只改自己的行；写操作同样要 CSRF + 同源。
+export func notices_read(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    if u.id == 0 { return ui.redirect_see_other("/login") }
+    if not auth.csrf_ok(req, u) or not same_origin(req, cfg) {
+        return http.status(400, "CSRF/来源校验失败")
+    }
+    store.exec(db, "UPDATE notifications SET read_at=? WHERE user_id=? AND read_at=0", [store.now(), u.id])
+    return ui.redirect_see_other("/me")
+}

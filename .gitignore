@@ -25,3 +25,14 @@ images/
 site/images/
 # 会话工作记忆（跨会话上下文，非站点内容）
 .workbuddy/
+# SQLite 派生索引 / 社区数据 / 用户上传 / 备份：均不在 site/ 内，也绝不入库或随静态发布覆盖
+data/
+storage/
+backups/
+*.db
+*.db-wal
+*.db-shm
+*.db.tmp
+*.db.old
+downloads.log
+pageviews.log

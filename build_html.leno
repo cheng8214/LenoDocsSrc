@@ -355,8 +355,10 @@ func tutorialbar(string base, string cur):string {
     Array[string] out = ["<nav class=\"tutorialbar\" aria-label=\"站点导航\"><div class=\"tb-inner\">"]
     // 案例与入门教程都不单列：案例是作品的下一层，入门教程是文档的一篇，
     //   两者都在各自总入口里可达，避免导航重复且永远不高亮的空项。
-    Array[string] names = ["首页", "作品", "文档", "下载", "源码", "更新"]
+    // 社区三项（API 检索 / 博客 / 论坛）由 lenodocs.leno 动态提供，与静态页同域同导航。
+    Array[string] names = ["首页", "作品", "文档", "API", "博客", "论坛", "资源", "下载", "源码", "更新"]
     Array[string] hrefs = ["index.html", "apps.html", "docs.html",
+                           "api/reference", "blog", "forum", "resources",
                            "download.html", "source.html", "updates.html"]
     var i = 0
     while i < names.len() {
@@ -1481,6 +1483,10 @@ main() {
                 "/* 由 build_html.leno 生成：文件名 → 标题（最近访问用） */\n"
                 + "var DOC_TITLES=" + jsons.encode(titles) + ";\n")
 
+    // 动态社区页的静态资源：源文件在 assets-src/，构建时复制，不能只手改 site/assets。
+    var community_assets = dirs.join(SRC, "assets-src")
+    if dirs.is_dir(community_assets) { copy_tree(community_assets, ASSETS) }
+
     var img_src = dirs.join(SRC, "images")
     if dirs.is_dir(img_src) { copy_tree(img_src, dirs.join(OUT, "images")) }
 
@@ -1515,6 +1521,14 @@ main() {
     print("文档 " + _str(docs.len()) + " 篇 | 分类 " + _str(cats.len()) + " 组 | 搜索索引 "
           + _str(files.size(dirs.join(ASSETS, "search-index.js")) / 1024) + " KB\n")
     print("入口: " + dirs.join(OUT, "index.html") + "\n")
+    // /api/reference、/api/search 读的是 data/docs.db：md 改了但没重建索引 ⇒ 检索结果过期。
+    //   （索引要扫描全部 md，单独一步；docs.db 被运行中的站点占用时改名会失败，故不在此自动跑。）
+    string docs_db = dirs.join(dirs.join(SRC, "data"), "docs.db")
+    if not files.exists(docs_db) {
+        print("⚠ data/docs.db 不存在：API 检索会返回 503。执行：build\\leno.exe --no-cache tools\\api_index.leno\n")
+    } else {
+        print("提示：文档结构/签名有变化时，重建检索库：build\\leno.exe --no-cache tools\\api_index.leno\n")
+    }
     if md_warn > 0 {
         print("⚠ 有 " + _str(md_warn) + " 处 Markdown 写法本库不支持（上面逐条列出，已按普通文本输出）\n")
     }

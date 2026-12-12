@@ -1,0 +1,381 @@
+// admin.leno —— 审核队列、举报、用户管理和审计。
+import strings
+import "HTTP" as http
+import "db.leno" as store
+import "auth.leno" as auth
+import "views.leno" as ui
+import "accounts.leno" as accounts
+import "blog.leno" as blog
+import "forum.leno" as forum
+import "site_config.leno" as cfgmod
+use store.Database
+use auth.CurrentUser
+use cfgmod.SiteConfig
+
+func deny(): Dict { return http.status(403, "需要审核员或管理员权限") }
+
+func gate(Database db, CurrentUser u): string {
+    if u.id == 0 { return "login" }
+    if not auth.can_moderate(u) { return "deny" }
+    return ""
+}
+
+func require_write(Dict req, Database db, CurrentUser u, SiteConfig cfg): string {
+    if not auth.csrf_ok(req, u) { return "CSRF 校验失败（请刷新页面后重试）" }
+    if not accounts.same_origin(req, cfg) { return "跨来源写请求被拒绝" }
+    return ""
+}
+
+func f(Dict req, string key): string {
+    var form = req.get("form", null) as Dict
+    if form == null { return "" }
+    return _str(form.get(key, ""))
+}
+
+func status_label(string s): string {
+    if s == "pending" { return "待审核" }
+    if s == "published" { return "已发布" }
+    if s == "rejected" { return "已驳回" }
+    if s == "hidden" { return "已隐藏" }
+    if s == "deleted" { return "已删除" }
+    if s == "draft" { return "草稿" }
+    return s
+}
+
+export func admin_home(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    string g = gate(db, u)
+    if g == "login" { return ui.redirect_see_other("/login") }
+    if g == "deny" { return deny() }
+    int posts = store.scalar(db, "SELECT count(*) AS n FROM posts WHERE status='pending'", [])
+    int comments = store.scalar(db, "SELECT count(*) AS n FROM comments WHERE status='pending'", [])
+    int topics = store.scalar(db, "SELECT count(*) AS n FROM forum_topics WHERE status='pending'", [])
+    int replies = store.scalar(db, "SELECT count(*) AS n FROM forum_replies WHERE status='pending'", [])
+    int resources = store.scalar(db, "SELECT count(*) AS n FROM resources WHERE status='pending'", [])
+    int reports = store.scalar(db, "SELECT count(*) AS n FROM reports WHERE status='open'", [])
+    string body = "<h1>管理后台</h1><div class=\"admin-cards\">"
+    body += card("文章投稿", posts, "/admin/review?kind=post")
+    body += card("评论", comments, "/admin/review?kind=comment")
+    body += card("论坛主题", topics, "/admin/review?kind=topic")
+    body += card("论坛回复", replies, "/admin/review?kind=reply")
+    body += card("资源", resources, "/admin/review?kind=resource")
+    body += card("待处理举报", reports, "/admin/reports")
+    body += "</div><p><a href=\"/admin/users\">用户管理</a> · <a href=\"/admin/audit\">操作审计</a>"
+    if auth.is_admin(u) { body += " · <a href=\"/admin/system\">系统状态</a>" }
+    body += "</p>"
+    return http.html(ui.page("管理后台", body, u, ""))
+}
+
+func card(string title, int n, string href): string {
+    return "<a class=\"admin-stat\" href=\"" + href + "\"><b>" + _str(n) + "</b><span>" + http.esc(title) + "</span></a>"
+}
+
+func review_item(string kind, int id, string title, string author, string body, string created, string note, CurrentUser u): string {
+    string preview = body
+    if preview.len() > 900 { preview = preview.slice(0, 899) + "…" }
+    return "<article class=\"community-card review-item\"><div class=\"review-head\"><span class=\"status-badge\">"
+        + http.esc(kind) + " #" + _str(id) + "</span><h2>" + http.esc(title) + "</h2></div>"
+        + "<p class=\"community-muted\">作者：" + http.esc(author) + " · " + http.esc(created) + "</p>"
+        + "<pre class=\"review-source\">" + http.esc(preview) + "</pre>"
+        + (if note != "" then "<p class=\"community-muted\">审核备注：" + http.esc(note) + "</p>" else "")
+        + "<form method=\"post\" action=\"/admin/review/" + kind + "/" + _str(id) + "\" class=\"review-actions\">"
+        + ui.csrf_field(u)
+        + "<input name=\"note\" placeholder=\"审核说明 / 驳回原因（作者可见）\" maxlength=\"500\">"
+        + "<button name=\"action\" value=\"publish\" class=\"community-btn primary\">通过</button>"
+        + "<button name=\"action\" value=\"reject\" class=\"community-btn danger\">驳回</button>"
+        + "<button name=\"action\" value=\"hidden\" class=\"community-btn\">隐藏</button>"
+        + "</form></article>"
+}
+
+export func review_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    string g = gate(db, u)
+    if g == "login" { return ui.redirect_see_other("/login") }
+    if g == "deny" { return deny() }
+    string kind = http.query(req, "kind", "")
+    Array[string] kinds = ["post", "comment", "topic", "reply", "resource"]
+    Array[string] tabs = []
+    for kinds to k {
+        string cls = if kind == k then " class=\"on\"" else ""
+        tabs.add("<a href=\"/admin/review?kind=" + k + "\"" + cls + ">" + k + "</a>")
+    }
+    Array[string] items = []
+    if kind == "" or kind == "post" {
+        var rs = store.query(db, "SELECT p.id,p.title,p.markdown,p.summary,p.created_at,p.review_note,u.username"
+            + " FROM posts p JOIN users u ON u.id=p.author_id WHERE p.status='pending' ORDER BY p.id LIMIT 50", [])
+        for rs to r {
+            items.add(review_item("post", store.int_field(r, "id", 0), store.str_field(r, "title", ""),
+                store.str_field(r, "username", ""), store.str_field(r, "markdown", ""),
+                ui.fmt_time(store.int_field(r, "created_at", 0)), store.str_field(r, "review_note", ""), u))
+        }
+    }
+    if kind == "" or kind == "comment" {
+        var rs = store.query(db, "SELECT c.id,c.body,c.created_at,c.review_note,u.username,c.target_type,c.target_id"
+            + " FROM comments c JOIN users u ON u.id=c.author_id WHERE c.status='pending' ORDER BY c.id LIMIT 50", [])
+        for rs to r {
+            items.add(review_item("comment", store.int_field(r, "id", 0),
+                store.str_field(r, "target_type", "") + " #" + store.str_field(r, "target_id", ""),
+                store.str_field(r, "username", ""), store.str_field(r, "body", ""),
+                ui.fmt_time(store.int_field(r, "created_at", 0)), store.str_field(r, "review_note", ""), u))
+        }
+    }
+    if kind == "" or kind == "topic" {
+        var rs = store.query(db, "SELECT t.id,t.title,t.body,t.created_at,t.review_note,u.username"
+            + " FROM forum_topics t JOIN users u ON u.id=t.author_id WHERE t.status='pending' ORDER BY t.id LIMIT 50", [])
+        for rs to r {
+            items.add(review_item("topic", store.int_field(r, "id", 0), store.str_field(r, "title", ""),
+                store.str_field(r, "username", ""), store.str_field(r, "body", ""),
+                ui.fmt_time(store.int_field(r, "created_at", 0)), store.str_field(r, "review_note", ""), u))
+        }
+    }
+    if kind == "" or kind == "reply" {
+        var rs = store.query(db, "SELECT r.id,r.body,r.created_at,r.review_note,u.username,r.topic_id"
+            + " FROM forum_replies r JOIN users u ON u.id=r.author_id WHERE r.status='pending' ORDER BY r.id LIMIT 50", [])
+        for rs to r {
+            items.add(review_item("reply", store.int_field(r, "id", 0), "主题 #" + store.str_field(r, "topic_id", ""),
+                store.str_field(r, "username", ""), store.str_field(r, "body", ""),
+                ui.fmt_time(store.int_field(r, "created_at", 0)), store.str_field(r, "review_note", ""), u))
+        }
+    }
+    if kind == "" or kind == "resource" {
+        var rs = store.query(db, "SELECT r.id,r.name,r.description,r.created_at,r.review_note,u.username,r.version,r.platform"
+            + " FROM resources r JOIN users u ON u.id=r.owner_id WHERE r.status='pending' ORDER BY r.id LIMIT 50", [])
+        for rs to r {
+            items.add(review_item("resource", store.int_field(r, "id", 0), store.str_field(r, "name", ""),
+                store.str_field(r, "username", ""), store.str_field(r, "description", "")
+                + "\n版本：" + store.str_field(r, "version", "") + " 平台：" + store.str_field(r, "platform", ""),
+                ui.fmt_time(store.int_field(r, "created_at", 0)), store.str_field(r, "review_note", ""), u))
+        }
+    }
+    string list = strings.join(items, "")
+    if list == "" { list = "<p class=\"community-card community-muted\">当前没有待审内容。</p>" }
+    string body = "<h1>内容审核</h1><nav class=\"admin-tabs\">" + strings.join(tabs, "") + "</nav>" + list
+    return http.html(ui.page("内容审核", body, u, ""))
+}
+
+export func review_action(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    string g = gate(db, u)
+    if g == "login" { return ui.redirect_see_other("/login") }
+    if g == "deny" { return deny() }
+    string bad = require_write(req, db, u, cfg)
+    if bad != "" { return http.status(400, bad) }
+    Dict ps = req.get("params", null) as Dict
+    string kind = _str(ps.get("kind", ""))
+    int id = http.intParam(req, "id", 0)
+    string action = f(req, "action")
+    string note = strings.trim(f(req, "note"))
+    if id <= 0 or note.len() > 500 { return http.status(400, "参数不合法") }
+    Dict result = {ok: false, error: "不支持的审核类型"}
+    if kind == "post" {
+        if action == "publish" {
+            Dict rev = store.one(db, "SELECT id FROM post_revisions WHERE post_id=? AND reason='pending_update' ORDER BY id DESC LIMIT 1", [id])
+            if store.int_field(rev, "id", 0) > 0 {
+                result = blog.apply_revision(db, id, store.int_field(rev, "id", 0), u.id, note)
+            } else {
+                result = post_simple_review(db, id, u, action, note)
+            }
+        } else { result = post_simple_review(db, id, u, action, note) }
+    } else if kind == "resource" {
+        result = resource_review(db, id, u, action, note)
+    } else if kind == "comment" {
+        result = comment_review(db, id, u, action, note)
+    } else if kind == "topic" or kind == "reply" {
+        result = forum.review_action(db, kind, id, action, u.id, note)
+    }
+    if not store.int_field(result, "ok", 0) and not _bool(result.get("ok", false)) {
+        return http.status(400, store.str_field(result, "error", "审核失败"))
+    }
+    auth.audit(db, u, "review." + action, kind, id, "", note, "")
+    return ui.redirect_see_other("/admin/review?kind=" + kind + "&done=1")
+}
+
+func _bool(any v): bool {
+    if v == null { return false }
+    if v is bool => b { return b }
+    return _str(v) == "true" or _str(v) == "1"
+}
+
+func post_simple_review(Database db, int id, CurrentUser u, string action, string note): Dict {
+    Dict old = store.one(db, "SELECT author_id,status,title FROM posts WHERE id=?", [id])
+    if old.len() == 0 { return {ok: false, error: "文章不存在"} }
+    string status = review_status(action)
+    if status == "" { return {ok: false, error: "不支持的动作"} }
+    int now = store.now()
+    int published_at = now
+    if status != "published" { published_at = store.int_field(old, "published_at", 0) }
+    store.exec(db, "UPDATE posts SET status=?,review_note=?,reviewed_by=?,reviewed_at=?,published_at=?,updated_at=? WHERE id=?",
+        [status, note, u.id, now, published_at, now, id])
+    auth.notify(db, store.int_field(old, "author_id", 0), "post_review", "文章审核：" + status_label(status),
+        note, "/me/posts")
+    return {ok: true}
+}
+
+func comment_review(Database db, int id, CurrentUser u, string action, string note): Dict {
+    Dict old = store.one(db, "SELECT author_id,status FROM comments WHERE id=?", [id])
+    if old.len() == 0 { return {ok: false, error: "评论不存在"} }
+    string status = review_status(action)
+    if status == "" { return {ok: false, error: "不支持的动作"} }
+    store.exec(db, "UPDATE comments SET status=?,review_note=?,reviewed_by=?,reviewed_at=? WHERE id=?",
+        [status, note, u.id, store.now(), id])
+    auth.notify(db, store.int_field(old, "author_id", 0), "comment_review", "评论审核：" + status_label(status), note, "/me")
+    return {ok: true}
+}
+
+func resource_review(Database db, int id, CurrentUser u, string action, string note): Dict {
+    Dict old = store.one(db, "SELECT owner_id,status,name FROM resources WHERE id=?", [id])
+    if old.len() == 0 { return {ok: false, error: "资源不存在"} }
+    string status = review_status(action)
+    if status == "" { return {ok: false, error: "不支持的动作"} }
+    int now = store.now()
+    store.exec(db, "UPDATE resources SET status=?,review_note=?,reviewed_by=?,reviewed_at=?,published_at=?,updated_at=? WHERE id=?",
+        [status, note, u.id, now, now, now, id])
+    auth.notify(db, store.int_field(old, "owner_id", 0), "resource_review", "资源审核：" + status_label(status), note, "/resources/" + _str(id))
+    return {ok: true}
+}
+
+func review_status(string action): string {
+    if action == "publish" or action == "restore" { return "published" }
+    if action == "reject" { return "rejected" }
+    if action == "hidden" or action == "hide" { return "hidden" }
+    if action == "delete" { return "deleted" }
+    return ""
+}
+
+export func reports_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    string g = gate(db, u)
+    if g != "" { return deny() }
+    var rs = store.query(db, "SELECT r.*,u.username AS reporter FROM reports r JOIN users u ON u.id=r.reporter_id"
+        + " WHERE r.status='open' ORDER BY r.id DESC LIMIT 100", [])
+    Array[string] items = []
+    for rs to r {
+        int id = store.int_field(r, "id", 0)
+        items.add("<article class=\"community-card\"><h2>" + http.esc(store.str_field(r, "target_type", ""))
+            + " #" + _str(store.int_field(r, "target_id", 0)) + "</h2><p>"
+            + http.esc(store.str_field(r, "reason", "")) + " · " + http.esc(store.str_field(r, "detail", ""))
+            + "</p><p class=\"community-muted\">举报者 " + http.esc(store.str_field(r, "reporter", ""))
+            + " · " + ui.fmt_time(store.int_field(r, "created_at", 0)) + "</p>"
+            + "<form method=\"post\" action=\"/admin/reports/" + _str(id) + "/handle\" class=\"inline-form\">"
+            + ui.csrf_field(u) + "<button name=\"status\" value=\"closed\" class=\"community-btn\">标记已处理</button>"
+            + "<button name=\"status\" value=\"dismissed\" class=\"community-btn\">忽略</button></form></article>")
+    }
+    string list = strings.join(items, "")
+    if list == "" { list = "<p class=\"community-card community-muted\">没有待处理举报。</p>" }
+    return http.html(ui.page("举报队列", "<h1>举报队列</h1>" + list, u, ""))
+}
+
+export func report_handle(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    string g = gate(db, u)
+    if g != "" { return deny() }
+    string bad = require_write(req, db, u, cfg)
+    if bad != "" { return http.status(400, bad) }
+    int id = http.intParam(req, "id", 0)
+    string status = f(req, "status")
+    if status != "closed" and status != "dismissed" { return http.status(400, "不支持的处理状态") }
+    store.exec(db, "UPDATE reports SET status=?,handled_by=?,handled_at=? WHERE id=? AND status='open'",
+        [status, u.id, store.now(), id])
+    auth.audit(db, u, "report." + status, "report", id, "", "", "")
+    return ui.redirect_see_other("/admin/reports")
+}
+
+export func users_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    if not auth.is_admin(u) { return deny() }
+    string q = strings.trim(http.query(req, "q", ""))
+    var rs = store.query(db, "SELECT id,username,role,status,trust_level,created_at,last_login_at"
+        + " FROM users WHERE username LIKE ? ESCAPE '!' ORDER BY id DESC LIMIT 100", ["%" + q + "%"])
+    Array[string] rows = []
+    for rs to r {
+        int id = store.int_field(r, "id", 0)
+        string uname = store.str_field(r, "username", "")
+        rows.add("<tr><td>" + _str(id) + "</td><td>" + http.esc(uname) + "</td><td>"
+            + http.esc(store.str_field(r, "role", "")) + "</td><td>" + http.esc(store.str_field(r, "status", ""))
+            + "</td><td>" + _str(store.int_field(r, "trust_level", 0)) + "</td><td>"
+            + ui.fmt_time(store.int_field(r, "last_login_at", 0)) + "</td><td>"
+            + "<form method=\"post\" action=\"/admin/users/" + _str(id) + "\" class=\"user-actions\">" + ui.csrf_field(u)
+            + "<select name=\"role\"><option value=\"user\">user</option><option value=\"trusted\">trusted</option>"
+            + "<option value=\"moderator\">moderator</option><option value=\"admin\">admin</option></select>"
+            + "<select name=\"status\"><option value=\"active\">active</option><option value=\"banned\">banned</option></select>"
+            + "<select name=\"trust\"><option value=\"0\">先审后发</option><option value=\"1\">免初审</option></select>"
+            + "<button name=\"action\" value=\"save\" class=\"community-btn small\">保存</button>"
+            + "<button name=\"action\" value=\"revoke\" class=\"community-btn small\">撤销会话</button>"
+            + "</form></td></tr>")
+    }
+    return http.html(ui.page("用户管理", "<h1>用户管理</h1><form class=\"community-form\"><input name=\"q\" value=\""
+        + http.esc(q) + "\" placeholder=\"按用户名搜索\"><button class=\"community-btn\">搜索</button></form>"
+        + "<div class=\"table-wrap\"><table class=\"admin-table\"><thead><tr><th>ID</th><th>用户</th><th>角色</th>"
+        + "<th>状态</th><th>信任</th><th>最近登录</th><th>操作</th></tr></thead><tbody>"
+        + strings.join(rows, "") + "</tbody></table></div>", u, ""))
+}
+
+export func user_action(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    if not auth.is_admin(u) { return deny() }
+    string bad = require_write(req, db, u, cfg)
+    if bad != "" { return http.status(400, bad) }
+    int id = http.intParam(req, "id", 0)
+    Dict target = store.one(db, "SELECT username,role,status,trust_level FROM users WHERE id=?", [id])
+    if target.len() == 0 { return http.status(404, "用户不存在") }
+    string action = f(req, "action")
+    if action == "revoke" {
+        auth.revoke_all(db, id)
+        auth.audit(db, u, "user.revoke_sessions", "user", id, "", "", "")
+        return ui.redirect_see_other("/admin/users")
+    }
+    if action != "save" { return http.status(400, "不支持的操作") }
+    string role = f(req, "role")
+    string status = f(req, "status")
+    int trust = _int(f(req, "trust"))
+    Array[string] roles = ["user", "trusted", "moderator", "admin"]
+    Array[string] statuses = ["active", "banned"]
+    if not roles.has(role) or not statuses.has(status) or (trust != 0 and trust != 1) { return http.status(400, "角色/状态参数不合法") }
+    if id == u.id and (role != "admin" or status != "active") { return http.status(400, "不能移除或封禁当前登录的管理员自己") }
+    int admins = store.scalar(db, "SELECT count(*) AS n FROM users WHERE role='admin' AND status='active' AND id<>?", [id])
+    if store.str_field(target, "role", "") == "admin" and admins == 1 and (role != "admin" or status != "active") {
+        return http.status(400, "必须保留至少一名启用中的管理员")
+    }
+    store.exec(db, "UPDATE users SET role=?,status=?,trust_level=?,updated_at=? WHERE id=?",
+        [role, status, trust, store.now(), id])
+    if status == "banned" { auth.revoke_all(db, id) }
+    auth.audit(db, u, "user.update", "user", id, "", role + "/" + status + "/trust=" + _str(trust), "")
+    return ui.redirect_see_other("/admin/users")
+}
+
+export func audit_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    if not auth.can_moderate(u) { return deny() }
+    var rs = store.query(db, "SELECT a.*,u.username FROM audit_logs a LEFT JOIN users u ON u.id=a.actor_id"
+        + " ORDER BY a.id DESC LIMIT 200", [])
+    Array[string] rows = []
+    for rs to r {
+        rows.add("<tr><td>" + ui.fmt_time(store.int_field(r, "created_at", 0)) + "</td><td>"
+            + http.esc(store.str_field(r, "username", "#" + store.str_field(r, "actor_id", ""))) + "</td><td>"
+            + http.esc(store.str_field(r, "action", "")) + "</td><td>"
+            + http.esc(store.str_field(r, "target_type", "")) + " #" + _str(store.int_field(r, "target_id", 0))
+            + "</td><td>" + http.esc(store.str_field(r, "after_json", "")) + "</td></tr>")
+    }
+    return http.html(ui.page("审计日志", "<h1>审计日志</h1><div class=\"table-wrap\"><table class=\"admin-table\">"
+        + "<thead><tr><th>时间</th><th>操作者</th><th>动作</th><th>目标</th><th>备注</th></tr></thead><tbody>"
+        + strings.join(rows, "") + "</tbody></table></div>", u, ""))
+}
+
+export func system_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    if not auth.is_admin(u) { return deny() }
+    int users = store.scalar(db, "SELECT count(*) AS n FROM users", [])
+    int posts = store.scalar(db, "SELECT count(*) AS n FROM posts", [])
+    int topics = store.scalar(db, "SELECT count(*) AS n FROM forum_topics", [])
+    string body = "<h1>系统状态</h1><div class=\"community-card\"><p>数据库迁移版本："
+        + _str(store.SCHEMA_VERSION) + "</p><p>用户 " + _str(users) + " · 文章 " + _str(posts)
+        + " · 主题 " + _str(topics) + "</p><p>community.db：" + http.esc(cfg.community_db)
+        + "</p><p>docs.db：" + http.esc(cfg.docs_db) + "</p><p>备份目录：" + http.esc(cfg.backup_dir) + "</p>"
+        + "<form method=\"post\" action=\"/admin/backup\">" + ui.csrf_field(u)
+        + "<button class=\"community-btn primary\" name=\"action\" value=\"backup\">立即一致性备份</button></form></div>"
+    return http.html(ui.page("系统状态", body, u, ""))
+}
+
+export func backup_post(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    if not auth.is_admin(u) { return deny() }
+    string bad = require_write(req, db, u, cfg)
+    if bad != "" { return http.status(400, bad) }
+    try {
+        string path = store.backup_to_dir(db, cfg.backup_dir)
+        auth.audit(db, u, "db.backup", "database", 0, "", path, "")
+        return ui.redirect_see_other("/admin/system?backup=ok")
+    } catch e {
+        return http.status(500, "备份失败：" + _str(e))
+    }
+}

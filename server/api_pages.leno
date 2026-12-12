@@ -1,0 +1,125 @@
+// api_pages.leno —— API 检索页与只读 JSON 接口。
+import strings
+import jsons
+import "HTTP" as http
+import "docs_search.leno" as search
+use search.Database
+
+func db_unavailable(): Dict {
+    return http.jsonStatus(503, {ok: false, error: "API 索引暂不可用，请先运行 tools/api_index.leno"})
+}
+
+export func api_search(Dict req, Database db): Dict {
+    if not db.isOk() { return db_unavailable() }
+    string q = http.query(req, "q", "")
+    string module = http.query(req, "module", "")
+    string kind = http.query(req, "kind", "")
+    int limit = http.queryInt(req, "limit", 20)
+    int offset = http.queryInt(req, "offset", 0)
+    try {
+        return http.json(search.search(db, q, module, kind, limit, offset))
+    } catch e {
+        return http.jsonStatus(500, {ok: false, error: "搜索失败：" + _str(e)})
+    }
+}
+
+export func api_doc(Dict req, Database db): Dict {
+    if not db.isOk() { return db_unavailable() }
+    int id = http.intParam(req, "id", 0)
+    if id <= 0 { return http.jsonStatus(400, {ok: false, error: "bad id"}) }
+    try {
+        Dict result = search.api_detail(db, id)
+        if not result.has("ok") { return http.jsonStatus(404, result) }
+        return http.json(result)
+    } catch e {
+        return http.jsonStatus(500, {ok: false, error: "读取 API 详情失败：" + _str(e)})
+    }
+}
+
+func options(Array[Dict] values, string selected): string {
+    Array[string] out = []
+    for values to v {
+        string name = _str(v.get("module", ""))
+        string n = _str(v.get("n", "0"))
+        string sel = if name == selected then " selected" else ""
+        out.add("<option value=\"" + http.esc(name) + "\"" + sel + ">"
+                + http.esc(name) + " (" + http.esc(n) + ")</option>")
+    }
+    return strings.join(out, "")
+}
+
+export func reference_page(Dict req, Database db): Dict {
+    string q = http.query(req, "q", "")
+    string module = http.query(req, "module", "")
+    string kind = http.query(req, "kind", "")
+    Array[Dict] mods = []
+    Dict meta = {}
+    string error = ""
+    if db.isOk() {
+        try {
+            mods = search.modules(db)
+            meta = search.meta(db)
+        } catch e { error = _str(e) }
+    } else {
+        error = "尚未生成 docs.db。请在 LenoDocsSrc 目录运行 leno.exe tools/api_index.leno。"
+    }
+    string total = _str(meta.get("apis", "—"))
+    string generated = _str(meta.get("generated_at", ""))
+    string err_html = ""
+    if error != "" { err_html = "<div class=\"api-error\">" + http.esc(error) + "</div>" }
+    string kind_api = if kind == "api" then " selected" else ""
+    string kind_docs = if kind == "docs" then " selected" else ""
+    string body = $@"
+<main class=""api-ref-wrap"">
+  <section class=""api-ref-hero"">
+    <div class=""api-kicker"">API REFERENCE · {http.esc(total)} 个条目</div>
+    <h1>查函数、参数与示例</h1>
+    <p>覆盖内置模块和扩展模块。结果来自 Markdown 原文的结构化索引，详情可跳回文档锚点。</p>
+    <form id=""api-search-form"" class=""api-search-bar"" action=""/api/reference"" method=""get"">
+      <input id=""api-q"" name=""q"" type=""search"" value=""{http.esc(q)}"" placeholder=""例如 strings.find、abspath、HTTP、中文说明…"" autocomplete=""off"" autofocus>
+      <select id=""api-module"" name=""module"">
+        <option value="""">全部模块</option>
+        {options(mods, module)}
+      </select>
+      <select id=""api-kind"" name=""kind"">
+        <option value="""">API + 文档</option>
+        <option value=""api""{kind_api}>只看 API</option>
+        <option value=""docs""{kind_docs}>文档章节</option>
+      </select>
+      <button type=""submit"">搜索</button>
+    </form>
+    <div class=""api-hint"">提示：至少 3 个字符使用全文索引；两个汉字等短词自动使用模糊匹配。 {http.esc(generated)}</div>
+    {err_html}
+  </section>
+  <section class=""api-results-head""><span id=""api-total"">正在读取…</span><span>按相关度排序</span></section>
+  <section id=""api-results"" class=""api-results"" aria-live=""polite""></section>
+  <nav class=""api-pager""><button id=""api-prev"" type=""button"">上一页</button><span id=""api-page""></span><button id=""api-next"" type=""button"">下一页</button></nav>
+</main>
+<script>window.__API_INIT__=__INIT_JSON__;</script>
+<script src=""/assets/reference.js"" defer></script>
+"
+    // 初始值通过 JSON 安全注入，并转义 '<'，防止查询文本闭合 script。
+    string init_json = jsons.encode({q: q, module: module, kind: kind})
+    init_json = strings.replace(init_json, "<", "\\u003c")
+    body = strings.replace(body, "__INIT_JSON__", init_json)
+
+    string html = "<!doctype html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\">"
+        + "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
+        + "<meta name=\"color-scheme\" content=\"light dark\">"
+        + "<title>API 检索 · Leno</title>"
+        + "<script src=\"/assets/theme-init.js\"></script>"
+        + "<link rel=\"stylesheet\" href=\"/assets/style.css\">"
+        + "<link rel=\"stylesheet\" href=\"/assets/community.css\">"
+        + "</head><body class=\"api-page\">"
+        + "<header class=\"topbar\"><a class=\"brand\" href=\"/index.html\">"
+        + "<img class=\"brand-logo\" src=\"/favicon.png\" alt=\"\">Leno</a>"
+        + "<span class=\"crumb\">API 检索</span></header>"
+        + "<nav class=\"tutorialbar\"><div class=\"tb-inner\">"
+        + "<a href=\"/index.html\">首页</a><a href=\"/apps.html\">作品</a>"
+        + "<a href=\"/docs.html\">文档</a><a class=\"on\" href=\"/api/reference\">API</a>"
+        + "<a href=\"/download.html\">下载</a><a href=\"/source.html\">源码</a>"
+        + "<a href=\"/updates.html\">更新</a></div></nav>"
+        + body
+        + "</body></html>"
+    return http.html(html)
+}

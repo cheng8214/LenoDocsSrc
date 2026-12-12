@@ -1,0 +1,86 @@
+// site_config.leno —— 站点路径与安全相关配置。
+import dirs
+import files
+import strings
+
+export struct SiteConfig {
+    string root = ""
+    string data_dir = ""
+    string docs_db = ""
+    string community_db = ""
+    string storage_dir = ""
+    string backup_dir = ""
+    string log_dir = ""
+    bool production = false
+    string public_origin = ""
+    bool cookie_secure = false
+    bool trust_proxy = false
+    string trusted_ip_header = "X-Forwarded-For"
+    int session_ttl = 604800
+    int max_upload_bytes = 4194304
+}
+
+func env_str(string key, string def): string {
+    var v = _env(key)
+    if v == null { return def }
+    string s = strings.trim(_str(v))
+    if s == "" { return def }
+    return s
+}
+
+func env_bool(string key, bool def): bool {
+    string s = strings.to_lower(env_str(key, ""))
+    if s == "" { return def }
+    return s == "1" or s == "true" or s == "yes" or s == "on"
+}
+
+func env_int(string key, int def): int {
+    string s = env_str(key, "")
+    if s == "" { return def }
+    try { return _int(s) } catch e { return def }
+}
+
+export func load_config(string root): SiteConfig {
+    SiteConfig c = new SiteConfig()
+    c.root = root
+    string base = dirs.abspath(dirs.join(root, ".."))
+    c.data_dir = env_str("DOCS_DATA_DIR", dirs.join(base, "data"))
+    c.docs_db = env_str("DOCS_DB", dirs.join(c.data_dir, "docs.db"))
+    c.community_db = env_str("COMMUNITY_DB", dirs.join(c.data_dir, "community.db"))
+    c.storage_dir = env_str("DOCS_STORAGE_DIR", dirs.join(base, "storage"))
+    c.backup_dir = env_str("DOCS_BACKUP_DIR", dirs.join(base, "backups"))
+    c.log_dir = env_str("DOCS_LOG_DIR", base)
+    c.production = env_bool("DOCS_PRODUCTION", false) or env_str("DOCS_ENV", "development") == "production"
+    c.public_origin = env_str("DOCS_PUBLIC_ORIGIN", "")
+    // 生产默认 Secure；本地 http://127.0.0.1 开发默认关闭。显式 DOCS_COOKIE_SECURE 优先。
+    string secure_env = env_str("DOCS_COOKIE_SECURE", "")
+    c.cookie_secure = if secure_env == "" then c.production else env_bool("DOCS_COOKIE_SECURE", c.production)
+    c.trust_proxy = env_bool("DOCS_TRUST_PROXY", false)
+    c.trusted_ip_header = env_str("DOCS_TRUSTED_IP_HEADER", "X-Forwarded-For")
+    c.session_ttl = env_int("DOCS_SESSION_TTL", 604800)
+    if c.session_ttl < 300 { c.session_ttl = 300 }
+    c.max_upload_bytes = env_int("DOCS_MAX_UPLOAD_BYTES", 4194304)
+    if c.max_upload_bytes < 1024 { c.max_upload_bytes = 1024 }
+    if c.max_upload_bytes > 8 * 1024 * 1024 { c.max_upload_bytes = 8 * 1024 * 1024 }
+    return c
+}
+
+export func ensure_data_dirs(SiteConfig c) {
+    dirs.mkdir_p(c.data_dir)
+    dirs.mkdir_p(c.storage_dir)
+    dirs.mkdir_p(c.backup_dir)
+}
+
+export func validate(SiteConfig c): Array[string] {
+    Array[string] warnings = []
+    if c.trust_proxy and c.trusted_ip_header == "" {
+        warnings.add("DOCS_TRUST_PROXY=1 但未配置可信代理头，已退回直接连接 IP")
+    }
+    if c.production and not c.cookie_secure {
+        warnings.add("生产环境关闭了 Secure Cookie：仅允许在确认 TLS 终止/回源方案后临时使用")
+    }
+    if not files.exists(c.docs_db) {
+        warnings.add("docs.db 不存在：API 检索暂不可用，请运行 tools/api_index.leno")
+    }
+    return warnings
+}

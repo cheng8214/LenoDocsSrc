@@ -1,0 +1,159 @@
+// docs_search.leno —— docs.db 的只读查询与 JSON 序列化。
+// 每个 HTTP worker 打开自己的连接；这里不保存跨请求的 Ptr 全局变量。
+import strings
+import "sqlite3" as sql
+use sql.(Database, Statement)
+
+export func open_readonly(string path): Database {
+    sql.initialize()
+    var db = sql.openReadonly(path)
+    if db.isOk() {
+        db.busyTimeout(3000)
+        db.exec("PRAGMA query_only=ON")
+    }
+    return db
+}
+
+func rows(Database db, string query_sql, Array params): Array[Dict] {
+    Array[Dict] out = []
+    db.queryWithParams(query_sql, params, func(Statement st): bool {
+        Dict row = {}
+        for 0:st.columnCount() - 1 to i {
+            row.set(st.columnName(i), st.column_text(i))
+        }
+        out.add(row)
+        return true
+    })
+    return out
+}
+
+func first(Database db, string query_sql, Array params): Dict {
+    Array[Dict] all = rows(db, query_sql, params)
+    if all.len() == 0 { return {} }
+    return all[0]
+}
+
+func count_rows(Database db, string query_sql, Array params): int {
+    Dict r = first(db, query_sql, params)
+    if r.len() == 0 { return 0 }
+    return _int(_str(r.get("n", "0")))
+}
+
+func like_escape(string s): string {
+    var t = strings.replace(s, "!", "!!")
+    t = strings.replace(t, "%", "!%")
+    t = strings.replace(t, "_", "!_")
+    return t
+}
+
+func fts_match_expr(string q): string {
+    Array[string] terms = []
+    for strings.split(strings.trim(q), " ") to raw {
+        string t = strings.trim(raw)
+        if t == "" { continue }
+        t = strings.replace(t, "\"", "\"\"")
+        terms.add("\"" + t + "\"")
+    }
+    return strings.join(terms, " AND ")
+}
+
+func kind_clause(string kind): string {
+    if kind == "api" { return " AND e.kind = 'api'" }
+    if kind == "docs" { return " AND e.kind IN ('document', 'section')" }
+    return ""
+}
+
+func module_clause(string module): string {
+    if module == "" { return "" }
+    return " AND e.module = ?"
+}
+
+export func modules(Database db): Array[Dict] {
+    return rows(db, "SELECT module, COUNT(*) AS n FROM api_items GROUP BY module ORDER BY module", [])
+}
+
+export func meta(Database db): Dict {
+    Array[Dict] rs = rows(db, "SELECT key, value FROM meta", [])
+    Dict out = {}
+    for rs to r { out.set(_str(r.get("key", "")), _str(r.get("value", ""))) }
+    return out
+}
+
+export func search(Database db, string q, string module, string kind, int limit, int offset): Dict {
+    if limit < 1 { limit = 20 }
+    if limit > 50 { limit = 50 }
+    if offset < 0 { offset = 0 }
+    if offset > 10000 { offset = 10000 }
+    q = strings.trim(q)
+    module = strings.trim(module)
+    bool use_fts = q.len() >= 3
+    string match = fts_match_expr(q)
+    if match == "" { use_fts = false }
+
+    string from_sql = " FROM search_entries e"
+    string where = " WHERE 1=1"
+    Array[any] params = []
+    if q != "" {
+        if use_fts {
+            from_sql = " FROM docs_fts f JOIN search_entries e ON e.id = f.rowid"
+            where += " AND docs_fts MATCH ?"
+            params.add(match)
+        } else {
+            string pattern = "%" + like_escape(q) + "%"
+            where += " AND (e.title LIKE ? ESCAPE '!' OR e.signature LIKE ? ESCAPE '!'"
+                     + " OR e.body LIKE ? ESCAPE '!' OR e.module LIKE ? ESCAPE '!')"
+            params.add(pattern); params.add(pattern); params.add(pattern); params.add(pattern)
+        }
+    }
+    if module != "" {
+        where += module_clause(module)
+        params.add(module)
+    }
+    where += kind_clause(kind)
+
+    int total = count_rows(db, "SELECT COUNT(*) AS n" + from_sql + where, params)
+    string order_sql = " ORDER BY e.id DESC"
+    if q != "" {
+        if use_fts {
+            order_sql = " ORDER BY rank"
+        } else {
+            order_sql = " ORDER BY CASE WHEN lower(e.title) = lower(?) THEN 0"
+                       + " WHEN lower(e.title) LIKE lower(?) ESCAPE '!' THEN 1"
+                       + " WHEN e.kind = 'api' THEN 2 ELSE 3 END, e.id DESC"
+            params.add(q)
+            params.add(like_escape(q) + "%")
+        }
+    } else {
+        order_sql = " ORDER BY CASE e.kind WHEN 'api' THEN 0 ELSE 1 END, e.module, e.title"
+    }
+    Array[any] query_params = []
+    for params to pv { query_params.add(pv) }
+    query_params.add(limit)
+    query_params.add(offset)
+    Array[Dict] items = rows(db,
+        "SELECT e.id, e.kind, e.ref_id, e.title, e.module, e.signature,"
+        + " substr(e.body, 1, 280) AS body, e.url, e.api_id"
+        + from_sql + where + order_sql + " LIMIT ? OFFSET ?", query_params)
+    return {ok: true, q: q, module: module, kind: kind, total: total,
+            limit: limit, offset: offset, items: items}
+}
+
+export func api_detail(Database db, int api_id): Dict {
+    Dict item = first(db,
+        "SELECT a.id, a.module, a.full_name, a.display_name, a.kind, a.signature,"
+        + " a.summary, a.returns, a.source_doc, a.anchor, a.confidence,"
+        + " d.title AS document_title, d.html_url AS document_url, d.archived"
+        + " FROM api_items a JOIN documents d ON d.rel_path = a.source_doc"
+        + " WHERE a.id = ?", [api_id])
+    if item.len() == 0 { return {ok: false, error: "not found"} }
+    Array[Dict] params = rows(db,
+        "SELECT ord, name, type, default_value, required, description"
+        + " FROM api_params WHERE api_id = ? ORDER BY ord", [api_id])
+    Array[Dict] examples = rows(db,
+        "SELECT ord, language, code FROM api_examples WHERE api_id = ? ORDER BY ord", [api_id])
+    string source = _str(item.get("document_url", ""))
+    string anchor = _str(item.get("anchor", ""))
+    if anchor != "" { source += "#" + anchor }
+    item.set("source_url", source)
+    return {ok: true, item: item, params: params, examples: examples}
+}

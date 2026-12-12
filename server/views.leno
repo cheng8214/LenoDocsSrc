@@ -1,0 +1,76 @@
+// views.leno —— 动态页面骨架、表单错误和 CSRF 隐藏域。
+import strings
+import times
+import "HTTP" as http
+import "auth.leno" as auth
+use auth.CurrentUser
+
+export func fmt_time(int ts): string {
+    if ts <= 0 { return "—" }
+    return times.format(ts, "%Y-%m-%d %H:%M")
+}
+
+export func error_box(string msg): string {
+    if msg == "" { return "" }
+    return "<div class=\"community-alert error\" role=\"alert\">" + http.esc(msg) + "</div>"
+}
+
+export func ok_box(string msg): string {
+    if msg == "" { return "" }
+    return "<div class=\"community-alert ok\" role=\"status\">" + http.esc(msg) + "</div>"
+}
+
+export func csrf_field(CurrentUser u): string {
+    if u.id == 0 { return "" }
+    return "<input type=\"hidden\" name=\"_csrf\" value=\"" + http.esc(u.csrf) + "\">"
+}
+
+export func page(string title, string body, CurrentUser u, string active): string {
+    Array[string] nav = []
+    nav.add("<a href=\"/docs.html\">文档</a>")
+    nav.add("<a href=\"/api/reference\"" + (if active == "api" then " class=\"on\"" else "") + ">API</a>")
+    nav.add("<a href=\"/blog\"" + (if active == "blog" then " class=\"on\"" else "") + ">博客</a>")
+    nav.add("<a href=\"/forum\"" + (if active == "forum" then " class=\"on\"" else "") + ">论坛</a>")
+    nav.add("<a href=\"/resources\"" + (if active == "resources" then " class=\"on\"" else "") + ">资源</a>")
+    nav.add("<a href=\"/download.html\">下载</a>")
+    string account = ""
+    if u.id == 0 {
+        account = "<a href=\"/login\">登录</a><a class=\"community-btn small\" href=\"/register\">注册</a>"
+    } else {
+        account = "<a href=\"/me\" class=\"community-user\">" + http.esc(u.username) + "</a>"
+        if auth.can_moderate(u) { account += "<a href=\"/admin/review\">审核</a>" }
+        account += "<form method=\"post\" action=\"/logout\" class=\"inline-form\">"
+            + csrf_field(u) + "<button class=\"link-btn\" type=\"submit\">退出</button></form>"
+    }
+    return "<!doctype html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\">"
+        + "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
+        + "<meta name=\"color-scheme\" content=\"light dark\">"
+        + "<title>" + http.esc(title) + " · Leno 开发者社区</title>"
+        + "<script src=\"/assets/theme-init.js\"></script>"
+        + "<link rel=\"stylesheet\" href=\"/assets/style.css\">"
+        + "<link rel=\"stylesheet\" href=\"/assets/community.css\">"
+        + "</head><body class=\"community-page\">"
+        + "<header class=\"topbar\"><a class=\"brand\" href=\"/index.html\">"
+        + "<img class=\"brand-logo\" src=\"/favicon.png\" alt=\"\">Leno</a>"
+        + "<span class=\"crumb\">开发者社区</span><div class=\"community-account\">" + account + "</div></header>"
+        + "<nav class=\"tutorialbar\"><div class=\"tb-inner\">" + strings.join(nav, "") + "</div></nav>"
+        + "<main class=\"community-wrap\">" + body + "</main>"
+        + "<footer class=\"community-footer\"><a href=\"/index.html\">Leno 官网</a> · "
+        + "<a href=\"/docs.html\">文档</a> · <a href=\"/api/reference\">API 检索</a></footer>"
+        + "</body></html>"
+}
+
+export func redirect_see_other(string location): Dict {
+    // 303：POST 后统一 PRG，避免刷新重复提交。
+    return {status: 303, body: "", headers: {Location: location}, contentType: "text/plain; charset=utf-8"}
+}
+
+export func forbid(CurrentUser u): Dict {
+    return http.html(page("没有权限", error_box("你没有执行此操作的权限。")
+        + "<p><a href=\"/\">返回首页</a></p>", u, ""))
+}
+
+export func not_found(CurrentUser u, string what): Dict {
+    return http.html(page("未找到", error_box(what + "不存在、尚未发布，或你没有查看权限。")
+        + "<p><a href=\"/forum\">返回社区</a></p>", u, ""))
+}

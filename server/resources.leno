@@ -1,0 +1,250 @@
+// resources.leno —— 官方下载元数据与审核制用户资源。
+// 官方大包仍由现有 /dlc/:name -> /dl/:name 和静态 Range 发送；
+// 用户文件放 storage/，只能经权限检查后的 /download/:id 读取。
+import dirs
+import files
+import strings
+import "HTTP" as http
+import "Crypto" as crypto
+import "db.leno" as store
+import "auth.leno" as auth
+import "views.leno" as ui
+import "accounts.leno" as accounts
+import "comments.leno" as comments
+import "site_config.leno" as cfgmod
+use store.Database
+use auth.CurrentUser
+use cfgmod.SiteConfig
+
+func form(Dict req, string key): string {
+    var f = req.get("form", null) as Dict
+    if f == null { return "" }
+    return _str(f.get(key, ""))
+}
+
+// 上传的原始文件名会被写进 Content-Disposition：拒绝控制字符、引号与路径分隔符。
+// 不用 strings.has(s, "\x00") 判：`"\x00"` 进不了普通字符串，退化成空串后 has 恒为真。
+func bad_filename(string s): bool {
+    for 0:s.byte_len() - 1 to i {
+        int b = s.byte(i)
+        if b < 32 or b == 127 or b == 34 or b == 47 or b == 92 { return true }
+    }
+    return false
+}
+
+func slugify(string title): string {
+    string lower = strings.to_lower(title)
+    Array[string] chars = []
+    var dash = false
+    for lower to c {
+        bool ok = (c >= "a" and c <= "z") or (c >= "0" and c <= "9") or c == "_"
+        if ok { chars.add(c); dash = false }
+        else if not dash and chars.len() > 0 { chars.add("-"); dash = true }
+    }
+    string s = strings.join(chars, "")
+    while strings.has(s, "--") { s = strings.replace(s, "--", "-") }
+    while strings.starts_with(s, "-") { s = s.slice(1, s.len() - 1) }
+    while strings.ends_with(s, "-") { s = s.slice(0, s.len() - 2) }
+    if s == "" { s = "resource" }
+    if s.len() > 80 { s = s.slice(0, 79) }
+    return s
+}
+
+export func resource_list(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    // LEFT JOIN：官方发行包 owner_id=0，没有用户行，内连接会把它们整条丢掉。
+    var rs = store.query(db, "SELECT r.id,r.name,slug,source_type,r.version,r.platform,r.description,"
+        + "r.size_bytes,r.download_count,r.published_at,u.username"
+        + " FROM resources r LEFT JOIN users u ON u.id=r.owner_id WHERE r.status='published'"
+        + " ORDER BY (r.source_type='official') DESC,r.published_at DESC,r.id DESC LIMIT 100", [])
+    Array[string] items = []
+    for rs to r {
+        int id = store.int_field(r, "id", 0)
+        string official = if store.str_field(r, "source_type", "") == "official" then " <span class=\"status-badge\">官方</span>" else ""
+        items.add("<article class=\"community-card resource-item\"><h2><a href=\"/resources/" + _str(id) + "\">"
+            + http.esc(store.str_field(r, "name", "")) + "</a>" + official + "</h2><p>"
+            + http.esc(store.str_field(r, "description", "")) + "</p><p class=\"community-muted\">"
+            + http.esc(store.str_field(r, "version", "")) + " · " + http.esc(store.str_field(r, "platform", ""))
+            + " · " + http.esc(strings.fmt_size(store.int_field(r, "size_bytes", 0)))
+            + " · 下载 " + _str(store.int_field(r, "download_count", 0)) + "</p></article>")
+    }
+    string list = strings.join(items, "")
+    if list == "" { list = "<p class=\"community-card community-muted\">还没有公开的用户资源。</p>" }
+    string body = "<div class=\"page-head\"><h1>资源中心</h1><p>官方发行包、示例项目、模块和工具。用户上传资源经审核后公开。</p>"
+        + (if u.id > 0 then "<a class=\"community-btn primary\" href=\"/resources/submit\">提交资源</a>" else "<a href=\"/login\">登录后提交资源</a>")
+        + "</div><p><a href=\"/download.html\">官方发行包与 SHA256 明细 →</a></p>" + list
+    return http.html(ui.page("资源中心", body, u, "resources"))
+}
+
+export func resource_detail(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    int id = http.intParam(req, "id", 0)
+    Dict r = store.one(db, "SELECT r.*,u.username FROM resources r LEFT JOIN users u ON u.id=r.owner_id WHERE r.id=?", [id])
+    if r.len() == 0 { return ui.not_found(u, "资源") }
+    string status = store.str_field(r, "status", "")
+    int owner = store.int_field(r, "owner_id", 0)
+    if status != "published" and not auth.can_view_unpublished(u, owner) { return ui.not_found(u, "资源") }
+    string note = ""
+    if status != "published" { note = ui.error_box("当前状态：" + status + "。" + store.str_field(r, "review_note", "")) }
+    bool official = store.str_field(r, "source_type", "") == "official"
+    int size = store.int_field(r, "size_bytes", 0)
+    string sha = store.str_field(r, "sha256", "")
+    string author = if official then "官方" else store.str_field(r, "username", "")
+    // 官方大包不进 storage/：按钮直接指向 /dlc/<文件名>（记一次下载计数再 302 到 /dl/）。
+    string download_html = ""
+    if status == "published" {
+        if official and store.str_field(r, "source_key", "") != "" {
+            download_html = "<p><a class=\"community-btn primary\" href=\"/dlc/"
+                + http.esc(store.str_field(r, "source_key", "")) + "\">下载安装包</a>"
+                + " <a class=\"community-btn\" href=\"/download.html\">全部版本与校验值</a></p>"
+        } else if store.str_field(r, "file_path", "") != "" {
+            download_html = "<form method=\"post\" action=\"/resources/" + _str(id) + "/download\">" + ui.csrf_field(u)
+                + "<button class=\"community-btn primary\" type=\"submit\">下载资源</button></form>"
+        }
+    }
+    string badge = if official then " <span class=\"status-badge\">官方</span>" else ""
+    string body = "<article class=\"community-card\"><h1>" + http.esc(store.str_field(r, "name", "")) + badge + "</h1>" + note
+        + "<p class=\"community-muted\">发布者 " + http.esc(author)
+        + " · 版本 " + http.esc(store.str_field(r, "version", "")) + " · 平台 "
+        + http.esc(store.str_field(r, "platform", "")) + "</p>"
+        + "<div class=\"markdown-body\">" + http.esc(store.str_field(r, "description", "")) + "</div>"
+        + "<p>大小：" + http.esc(strings.fmt_size(size)) + "<br>SHA256：<code>" + http.esc(sha) + "</code></p>"
+        + download_html
+        + "</article>"
+        + comments.comments_html(db, "resource", id, "/resources/" + _str(id), u, cfg)
+    return http.html(ui.page(store.str_field(r, "name", "资源"), body, u, "resources"))
+}
+
+export func submit_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    if u.id == 0 { return ui.redirect_see_other("/login") }
+    string body = "<section class=\"community-card narrow\"><h1>提交资源</h1>"
+        + "<p class=\"community-muted\">首期支持 " + _str(cfg.max_upload_bytes) + " 字节以内的小文件。"
+        + "大文件请先联系管理员录入；所有资源审核通过后才会公开。</p>"
+        + "<form method=\"post\" action=\"/resources/submit\" enctype=\"multipart/form-data\" class=\"community-form\">"
+        + ui.csrf_field(u)
+        + "<label>资源名称<input name=\"name\" required maxlength=\"120\"></label>"
+        + "<label>版本<input name=\"version\" maxlength=\"40\"></label>"
+        + "<label>平台<input name=\"platform\" maxlength=\"80\" placeholder=\"Windows / Linux / 跨平台\"></label>"
+        + "<label>说明与使用方法<textarea name=\"description\" rows=\"8\" maxlength=\"20000\" required></textarea></label>"
+        + "<label>许可证 / 来源<input name=\"license\" maxlength=\"120\" placeholder=\"MIT / 原创 / 来源链接\"></label>"
+        + "<label>文件<input type=\"file\" name=\"file\" required></label>"
+        + "<button class=\"community-btn primary\" type=\"submit\">提交审核</button></form></section>"
+    return http.html(ui.page("提交资源", body, u, "resources"))
+}
+
+export func submit_post(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    if u.id == 0 { return ui.redirect_see_other("/login") }
+    if not auth.csrf_ok(req, u) or not accounts.same_origin(req, cfg) { return http.status(400, "CSRF/来源校验失败") }
+    string name = strings.trim(form(req, "name"))
+    string description = strings.trim(form(req, "description"))
+    if name.len() < 2 or name.len() > 120 or description.len() < 2 or description.len() > 20000 {
+        return http.status(400, "名称或说明长度不合法")
+    }
+    // req["files"] 是 Array[Dict]（每项 {name, filename, contentType, body}）；http.file 按 name 取。
+    Dict file = http.file(req, "file")
+    if file.len() == 0 { return http.status(400, "请选择要上传的文件") }
+    string data = store.str_field(file, "body", "")
+    int size = data.byte_len()
+    if size <= 0 or size > cfg.max_upload_bytes { return http.status(413, "文件为空或超过允许大小") }
+    string original = store.str_field(file, "filename", "resource.bin")
+    if original.len() > 240 or bad_filename(original) { return http.status(400, "文件名不合法") }
+
+    string sha = crypto.sha256(data)
+    string stored = crypto.random_hex(24) + ".bin"
+    string dir = dirs.join(cfg.storage_dir, "pending")
+    dirs.mkdir_p(dir)
+    string path = dirs.join(dir, stored)
+    // files.write 返回 null（不返回 bool）：写完用 exists 复核，别用 `if not files.write(...)`。
+    files.write(path, data)
+    if not files.exists(path) { return http.status(500, "文件保存失败") }
+    int now = store.now()
+    string slug = unique_slug(db, slugify(name))
+    int id = 0
+    try {
+        id = store.insert(db, "INSERT INTO resources"
+            + "(owner_id,source_type,name,slug,version,platform,description,file_path,original_name,mime,"
+            + " size_bytes,sha256,license,status,created_at,updated_at)"
+            + " VALUES (?,'user',?,?,?,?,?,?,?,?,?,?,?,'pending',?,?)",
+            [u.id, name, slug, form(req, "version"), form(req, "platform"), description, path,
+             original, "application/octet-stream", size, sha, form(req, "license"), now, now])
+    } catch e {
+        try { files.delete(path) } catch e2 { print("[resources] 清理失败上传：" + _str(e2) + "\n") }
+        throw e
+    }
+    auth.notify(db, u.id, "resource_submitted", "资源已提交审核", name, "/resources/" + _str(id))
+    return ui.redirect_see_other("/resources/" + _str(id) + "?submitted=1")
+}
+
+func unique_slug(Database db, string base): string {
+    string candidate = base
+    int n = 2
+    while store.scalar(db, "SELECT count(*) AS n FROM resources WHERE slug=?", [candidate]) > 0 {
+        candidate = base + "-" + _str(n)
+        n += 1
+        if n > 1000 { candidate = base + "-" + crypto.random_hex(4); break }
+    }
+    return candidate
+}
+
+// 下载用 POST，避免第三方页面通过 GET 强制触发下载/计数；登录用户与游客都可下载已发布资源。
+export func download(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    if u.id > 0 and (not auth.csrf_ok(req, u) or not accounts.same_origin(req, cfg)) {
+        return http.status(400, "CSRF/来源校验失败")
+    }
+    int id = http.intParam(req, "id", 0)
+    Dict r = store.one(db, "SELECT * FROM resources WHERE id=?", [id])
+    if r.len() == 0 { return http.status(404, "not found") }
+    string status = store.str_field(r, "status", "")
+    int owner = store.int_field(r, "owner_id", 0)
+    if status != "published" and not auth.can_view_unpublished(u, owner) { return http.status(404, "not found") }
+    // 官方发行包不落在 storage/：转给 /dlc/<文件名>（那里记下载计数再 302 到 /dl/，支持 Range）。
+    if store.str_field(r, "source_type", "") == "official" {
+        string key = store.str_field(r, "source_key", "")
+        if key == "" { return http.status(404, "not found") }
+        return ui.redirect_see_other("/dlc/" + key)
+    }
+    string path = store.str_field(r, "file_path", "")
+    if path == "" or not files.exists(path) { return http.status(404, "文件不存在，请联系管理员") }
+    string data = _str(files.read(path))
+    string original = store.str_field(r, "original_name", "resource.bin")
+    // filename 同时给 ASCII fallback 与 UTF-8 filename*，避免中文文件名响应头乱码。
+    string ascii = "resource-" + _str(id) + ".bin"
+    Dict headers = {
+        "Content-Disposition": "attachment; filename=\"" + ascii + "\"; filename*=UTF-8''" + url_encode(original),
+        "Cache-Control": "private, no-store",
+        "X-Content-Type-Options": "nosniff"
+    }
+    store.exec(db, "UPDATE resources SET download_count=download_count+1 WHERE id=?", [id])
+    store.insert(db, "INSERT INTO download_events(resource_id,user_id,ip_hash,created_at) VALUES (?,?,?,?)",
+        [id, u.id, auth.client_ip_hash(req, cfg.trust_proxy, cfg.trusted_ip_header), store.now()])
+    return {status: 200, body: data, contentType: "application/octet-stream", headers: headers}
+}
+
+func url_encode(string s): string {
+    // RFC 3986 percent-encoding，中文文件名走 filename*=UTF-8''。
+    return http.urlEncode(s, false)
+}
+
+export func sync_official(Database db, Array[Dict] items) {
+    // 官方元数据以 source_key upsert；绝不删除用户资源，也不覆盖用户上传文件路径。
+    for items to r {
+        string key = store.str_field(r, "source_key", "")
+        if key == "" { throw "官方下载元数据缺少 source_key" }
+        int n = store.scalar(db, "SELECT count(*) AS n FROM resources WHERE source_type='official' AND source_key=?", [key])
+        int now = store.now()
+        if n == 0 {
+            store.insert(db, "INSERT INTO resources"
+                + "(owner_id,source_type,source_key,name,slug,version,platform,description,file_path,original_name,"
+                + "mime,size_bytes,sha256,license,status,published_at,created_at,updated_at,reviewed_at)"
+                + " VALUES (0,'official',?,?,?,?,?,?,?,?,?,?,?,?,'published',?,?,?,?)",
+                [key, store.str_field(r, "name", key), "official-" + key, store.str_field(r, "version", ""),
+                 store.str_field(r, "platform", ""), store.str_field(r, "description", ""), "", key,
+                 "application/octet-stream", store.int_field(r, "size_bytes", 0), store.str_field(r, "sha256", ""),
+                 "", now, now, now, now])
+        } else {
+            store.exec(db, "UPDATE resources SET name=?,version=?,platform=?,description=?,size_bytes=?,sha256=?,updated_at=?"
+                + " WHERE source_type='official' AND source_key=?",
+                [store.str_field(r, "name", key), store.str_field(r, "version", ""),
+                 store.str_field(r, "platform", ""), store.str_field(r, "description", ""),
+                 store.int_field(r, "size_bytes", 0), store.str_field(r, "sha256", ""), now, key])
+        }
+    }
+}

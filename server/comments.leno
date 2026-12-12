@@ -1,0 +1,137 @@
+// comments.leno —— 文章/资源评论、通用举报。
+import strings
+import "HTTP" as http
+import "Markdown" as md
+import "db.leno" as store
+import "auth.leno" as auth
+import "views.leno" as ui
+import "accounts.leno" as accounts
+import "site_config.leno" as cfgmod
+use store.Database
+use auth.CurrentUser
+use cfgmod.SiteConfig
+
+func form_value(Dict req, string key): string {
+    var f = req.get("form", null) as Dict
+    if f == null { return "" }
+    return _str(f.get(key, ""))
+}
+
+// 表单整数：缺字段 / 空串 / 非数字一律给默认值（绝不抛），避免扫一个坏请求就 500。
+func form_int(Dict req, string key): int {
+    string raw = strings.trim(form_value(req, key))
+    if raw == "" { return 0 }
+    try { return _int(raw) } catch e { return 0 }
+}
+
+func safe_target(string target_type): bool {
+    return target_type == "post" or target_type == "resource"
+}
+
+export func target_visible(Database db, string target_type, int target_id, CurrentUser u): bool {
+    if target_id <= 0 or not safe_target(target_type) { return false }
+    if target_type == "post" {
+        Dict p = store.one(db, "SELECT author_id,status FROM posts WHERE id=?", [target_id])
+        if p.len() == 0 { return false }
+        if store.str_field(p, "status", "") == "published" { return true }
+        return auth.can_view_unpublished(u, store.int_field(p, "author_id", 0))
+    }
+    Dict r = store.one(db, "SELECT owner_id,status FROM resources WHERE id=?", [target_id])
+    if r.len() == 0 { return false }
+    if store.str_field(r, "status", "") == "published" { return true }
+    return auth.can_view_unpublished(u, store.int_field(r, "owner_id", 0))
+}
+
+export func create_comment(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    if u.id == 0 { return ui.redirect_see_other("/login") }
+    if not auth.csrf_ok(req, u) or not accounts.same_origin(req, cfg) { return http.status(400, "CSRF/来源校验失败") }
+    if not auth.rate_ok(db, "comment", auth.client_ip_hash(req, cfg.trust_proxy, cfg.trusted_ip_header), auth.WRITE_WINDOW, auth.WRITE_MAX) {
+        return http.status(429, "评论过于频繁，请稍后再试")
+    }
+    string target_type = form_value(req, "target_type")
+    // 表单里可能缺字段或为空串：`_int("")` 会抛异常 ⇒ 500，这里按"非数字给默认值"处理。
+    int target_id = form_int(req, "target_id")
+    int parent_id = form_int(req, "parent_id")
+    string body = strings.trim(form_value(req, "body"))
+    string back = form_value(req, "back")
+    if back == "" or not strings.starts_with(back, "/") or strings.starts_with(back, "//") { back = "/" }
+    if not target_visible(db, target_type, target_id, u) { return ui.not_found(u, "评论目标") }
+    if body.len() < 2 or body.len() > 10000 { return http.status(400, "评论长度需为 2–10000 字符") }
+    if parent_id > 0 {
+        Dict parent = store.one(db, "SELECT id,target_type,target_id FROM comments WHERE id=?", [parent_id])
+        if store.int_field(parent, "target_id", 0) != target_id or store.str_field(parent, "target_type", "") != target_type {
+            return http.status(400, "回复的评论不属于该目标")
+        }
+    }
+    string status = "pending"
+    if u.trust_level > 0 or auth.can_moderate(u) { status = "published" }
+    int cid = store.insert(db, "INSERT INTO comments"
+        + "(target_type,target_id,parent_id,author_id,body,status,created_at)"
+        + " VALUES (?,?,?,?,?,?,?)",
+        [target_type, target_id, parent_id, u.id, body, status, store.now()])
+    if status == "pending" {
+        return ui.redirect_see_other(back + (if strings.has(back, "?") then "&" else "?") + "comment=pending#comment-" + _str(cid))
+    }
+    return ui.redirect_see_other(back + "#comment-" + _str(cid))
+}
+
+export func comments_html(Database db, string target_type, int target_id, string back_path,
+                          CurrentUser u, SiteConfig cfg): string {
+    Array[Dict] rows = store.query(db,
+        "SELECT c.id,c.parent_id,c.body,c.status,c.created_at,c.author_id,u.username"
+        + " FROM comments c JOIN users u ON u.id=c.author_id"
+        + " WHERE c.target_type=? AND c.target_id=? AND c.deleted_at=0"
+        + " AND (c.status='published' OR (? AND c.status='pending') OR c.author_id=?)"
+        + " ORDER BY c.created_at ASC,c.id ASC LIMIT 200",
+        [target_type, target_id, auth.can_moderate(u), u.id])
+    Array[string] out = ["<section class=\"community-card comments\"><h2>评论</h2>"]
+    if u.id == 0 {
+        out.add("<p class=\"community-muted\"><a href=\"/login\">登录</a> 后参与讨论。新用户评论需审核。</p>")
+    } else {
+        out.add("<form method=\"post\" action=\"/comments\" class=\"community-form\">" + ui.csrf_field(u)
+            + "<input type=\"hidden\" name=\"target_type\" value=\"" + http.esc(target_type) + "\">"
+            + "<input type=\"hidden\" name=\"target_id\" value=\"" + _str(target_id) + "\">"
+            + "<input type=\"hidden\" name=\"back\" value=\"" + http.esc(back_path) + "\">"
+            + "<label>写下你的评论<textarea name=\"body\" rows=\"4\" minlength=\"2\" maxlength=\"10000\" required></textarea></label>"
+            + "<button class=\"community-btn primary\" type=\"submit\">提交评论</button></form>")
+    }
+    if rows.len() == 0 { out.add("<p class=\"community-muted\">还没有评论。</p>") }
+    for rows to c {
+        string status = store.str_field(c, "status", "")
+        string badge = if status == "published" then "" else " <span class=\"status-badge\">" + http.esc(status) + "</span>"
+        string body = md.to_html_safe(store.str_field(c, "body", ""))
+        out.add("<article class=\"comment\" id=\"comment-" + _str(store.int_field(c, "id", 0)) + "\">"
+            + "<div class=\"comment-meta\"><b>" + http.esc(store.str_field(c, "username", "")) + "</b>"
+            + badge + " · " + ui.fmt_time(store.int_field(c, "created_at", 0)) + "</div>"
+            + "<div class=\"markdown-body comment-body\">" + body + "</div>"
+            + (if u.id > 0 then "<form method=\"post\" action=\"/reports\" class=\"inline-form\">" + ui.csrf_field(u)
+                + "<input type=\"hidden\" name=\"target_type\" value=\"comment\">"
+                + "<input type=\"hidden\" name=\"target_id\" value=\"" + _str(store.int_field(c, "id", 0)) + "\">"
+                + "<input type=\"hidden\" name=\"back\" value=\"" + http.esc(back_path) + "\">"
+                + "<input type=\"hidden\" name=\"reason\" value=\"举报评论\"><button class=\"link-btn\">举报</button></form>" else "")
+            + "</article>")
+    }
+    out.add("</section>")
+    return strings.join(out, "")
+}
+
+export func report_post(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    if u.id == 0 { return ui.redirect_see_other("/login") }
+    if not auth.csrf_ok(req, u) or not accounts.same_origin(req, cfg) { return http.status(400, "CSRF/来源校验失败") }
+    string target_type = form_value(req, "target_type")
+    int target_id = form_int(req, "target_id")
+    string reason = strings.trim(form_value(req, "reason"))
+    string detail = strings.trim(form_value(req, "detail"))
+    string back = form_value(req, "back")
+    if not strings.starts_with(back, "/") or strings.starts_with(back, "//") { back = "/forum" }
+    Array[string] allowed = ["post", "comment", "topic", "reply", "resource"]
+    if not allowed.has(target_type) or target_id <= 0 { return http.status(400, "不支持的举报目标") }
+    if reason == "" or reason.len() > 100 or detail.len() > 2000 { return http.status(400, "请填写举报原因（最多 2000 字补充说明）") }
+    int existing = store.scalar(db, "SELECT COUNT(*) AS n FROM reports WHERE reporter_id=? AND target_type=? AND target_id=? AND status='open'",
+        [u.id, target_type, target_id])
+    if existing == 0 {
+        store.insert(db, "INSERT INTO reports(target_type,target_id,reporter_id,reason,detail,created_at)"
+            + " VALUES (?,?,?,?,?,?)", [target_type, target_id, u.id, reason, detail, store.now()])
+    }
+    return ui.redirect_see_other(back + "?reported=1")
+}

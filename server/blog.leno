@@ -1,0 +1,713 @@
+// blog.leno —— 博客文章、用户投稿、修订审核数据约定与 RSS。
+//
+// 修订模型（重要）：
+//   1. posts 始终保存“当前公开/当前工作版本”。published 文章的普通作者再编辑时，
+//      不覆盖 posts，而是把新标题/摘要/Markdown 写入 post_revisions：
+//        reason='pending_update'：已提交，等待审核；
+//        reason='draft_update' ：尚未提交的修订草稿。
+//      同一文章只保留一条活动修订；新保存会把旧的活动修订改为 'superseded'。
+//   2. 审核后台可用最新 reason='pending_update' 的修订调用 apply_revision()。
+//      通过后该修订内容才被复制回 posts，selected reason 改为 'applied'，
+//      其它活动修订改为 'superseded'；posts.published_at 保留首次发布时间。
+//   3. 新投稿没有“线上版本”，其待审内容直接存 posts；审核通过走普通状态变更即可。
+//      非 published 文章的作者编辑也直接更新 posts，并另存历史修订。
+import strings
+import times
+import jsons
+import "HTTP" as http
+import "Markdown" as md
+import "db.leno" as store
+import "auth.leno" as auth
+import "views.leno" as ui
+import "accounts.leno" as accounts
+import "site_config.leno" as cfgmod
+use store.Database
+use auth.CurrentUser
+use cfgmod.SiteConfig
+
+const int PAGE_SIZE = 20
+const int MAX_MARKDOWN = 100000
+const int MAX_SUMMARY = 500
+
+func form_value(Dict req, string key): string {
+    var form = req.get("form", null) as Dict
+    if form == null { return "" }
+    return _str(form.get(key, ""))
+}
+
+func status_label(string status): string {
+    if status == "draft" { return "草稿" }
+    if status == "pending" { return "待审核" }
+    if status == "published" { return "已发布" }
+    if status == "rejected" { return "已驳回" }
+    if status == "hidden" { return "已隐藏" }
+    if status == "deleted" { return "已删除" }
+    return status
+}
+
+func is_direct_publisher(CurrentUser u): bool {
+    return u.trust_level > 0 or auth.can_moderate(u)
+}
+
+func can_edit_post(Dict post, CurrentUser u): bool {
+    if u.id == 0 { return false }
+    int author_id = store.int_field(post, "author_id", 0)
+    string status = store.str_field(post, "status", "")
+    if auth.is_admin(u) { return true }
+    if u.id == author_id { return status != "deleted" }
+    // 草稿只允许作者本人或管理员编辑；其他状态允许审核员协助修改。
+    if auth.can_moderate(u) { return status != "draft" }
+    return false
+}
+
+func can_delete_post(Dict post, CurrentUser u): bool {
+    if u.id == 0 { return false }
+    if auth.can_moderate(u) { return true }
+    return u.id == store.int_field(post, "author_id", 0)
+}
+
+func error_page(CurrentUser u, string title, string message, int code): Dict {
+    string body = "<section class=\"community-card narrow\"><h1>" + http.esc(title) + "</h1>"
+        + ui.error_box(message) + "<p><a href=\"/blog\">返回博客列表</a> · <a href=\"/me/posts\">我的投稿</a></p></section>"
+    return {status: code, body: ui.page(title, body, u, "blog"),
+            contentType: "text/html; charset=utf-8", headers: {}}
+}
+
+func load_post(Database db, int post_id): Dict {
+    return store.one(db, "SELECT p.*,u.username FROM posts p JOIN users u ON u.id=p.author_id WHERE p.id=?", [post_id])
+}
+
+func validate_content(string title, string summary, string markdown): string {
+    if title.len() < 3 or title.len() > 120 { return "标题需为 3–120 个字符" }
+    if summary.len() > MAX_SUMMARY { return "摘要不能超过 500 个字符" }
+    if markdown.len() > MAX_MARKDOWN { return "正文不能超过 100000 个字符" }
+    return ""
+}
+
+func slugify(string title): string {
+    string lower = strings.to_lower(strings.trim(title))
+    Array[string] chars = []
+    bool dash = false
+    for lower to c {
+        int cp = c.codepoint_at(0)
+        bool ascii_word = (cp >= 48 and cp <= 57) or (cp >= 65 and cp <= 90) or (cp >= 97 and cp <= 122)
+        bool chinese = (cp >= 0x4E00 and cp <= 0x9FFF) or (cp >= 0x3400 and cp <= 0x4DBF)
+        if ascii_word or chinese {
+            chars.add(c)
+            dash = false
+        } else if chars.len() > 0 and not dash {
+            chars.add("-")
+            dash = true
+        }
+    }
+    string s = strings.join(chars, "")
+    while s.len() > 0 and s.slice(s.len() - 1, s.len() - 1) == "-" {
+        s = s.slice(0, s.len() - 2)
+    }
+    if s == "" { s = "post" }
+    if s.len() > 80 { s = s.slice(0, 79) }
+    while s.len() > 0 and s.slice(s.len() - 1, s.len() - 1) == "-" {
+        s = s.slice(0, s.len() - 2)
+    }
+    return s
+}
+
+func unique_slug(Database db, string base): string {
+    string candidate = base
+    int n = 2
+    while store.scalar(db, "SELECT COUNT(*) AS n FROM posts WHERE slug=?", [candidate]) > 0 {
+        string suffix = "-" + _str(n)
+        int keep = 80 - suffix.len()
+        if keep < 1 { keep = 1 }
+        string stem = base
+        if stem.len() > keep { stem = stem.slice(0, keep - 1) }
+        candidate = stem + suffix
+        n += 1
+    }
+    return candidate
+}
+
+func insert_revision(Database db, int post_id, int editor_id, string title,
+                     string summary, string markdown, string reason): int {
+    return store.insert(db, "INSERT INTO post_revisions"
+        + "(post_id,editor_id,title,summary,markdown,created_at,reason) VALUES (?,?,?,?,?,?,?)",
+        [post_id, editor_id, title, summary, markdown, store.now(), reason])
+}
+
+func supersede_editable_revisions(Database db, int post_id) {
+    store.exec(db, "UPDATE post_revisions SET reason='superseded'"
+        + " WHERE post_id=? AND reason IN ('pending_update','draft_update')", [post_id])
+}
+
+// 已发布正文在下一次修订前留一份不可变快照；内容未变时不重复插入。
+func ensure_published_snapshot(Database db, Dict post) {
+    int post_id = store.int_field(post, "id", 0)
+    Dict last = store.one(db, "SELECT title,summary,markdown FROM post_revisions"
+        + " WHERE post_id=? AND reason='published_snapshot' ORDER BY id DESC LIMIT 1", [post_id])
+    string title = store.str_field(post, "title", "")
+    string summary = store.str_field(post, "summary", "")
+    string markdown = store.str_field(post, "markdown", "")
+    if last.len() > 0 and store.str_field(last, "title", "") == title
+        and store.str_field(last, "summary", "") == summary
+        and store.str_field(last, "markdown", "") == markdown { return }
+    insert_revision(db, post_id, store.int_field(post, "author_id", 0),
+        title, summary, markdown, "published_snapshot")
+}
+
+func rollback_quiet(Database db) {
+    try { store.exec(db, "ROLLBACK", []) } catch e2 { print("[blog] 回滚失败：" + _str(e2) + "\n") }
+}
+
+func editor_response(CurrentUser u, int post_id, string title, string summary, string markdown,
+                     string error, string notice, int status_code, string context): Dict {
+    string action = if post_id > 0 then "/blog/edit/" + _str(post_id) else "/blog/submit"
+    string submit_label = "提交审核"
+    if is_direct_publisher(u) { submit_label = "直接发布" }
+    if post_id > 0 and context == "published_author" { submit_label = "提交修订审核" }
+    string context_html = ""
+    if context == "published_author" {
+        context_html = "<p class=\"community-muted\">线上已发布内容不会被覆盖。提交后生成待审修订；"
+            + "“保存草稿”只保存你的修订草稿。</p>"
+    } else if context == "published_reviewer" {
+        context_html = "<p class=\"community-muted\">审核员保存并发布将直接更新线上正文；"
+            + "若只需暂存，请使用“保存草稿”，线上版本保持不变。</p>"
+    }
+    string body = "<section class=\"community-card\"><h1>"
+        + (if post_id > 0 then "编辑文章" else "写投稿") + "</h1>"
+        + context_html + ui.error_box(error) + ui.ok_box(notice)
+        + "<form method=\"post\" action=\"" + action + "\" class=\"community-form\">"
+        + ui.csrf_field(u)
+        + "<label>标题（3–120 字符）<input name=\"title\" value=\"" + http.esc(title)
+        + "\" required minlength=\"3\" maxlength=\"120\"></label>"
+        + "<label>摘要（最多 500 字符）<textarea name=\"summary\" rows=\"3\" maxlength=\"500\">"
+        + http.esc(summary) + "</textarea></label>"
+        + "<label>Markdown 正文（最多 100000 字符）<textarea name=\"markdown\" rows=\"20\" "
+        + "maxlength=\"100000\">" + http.esc(markdown) + "</textarea></label>"
+        + "<p><button class=\"community-btn\" type=\"submit\" name=\"action\" value=\"draft\">保存草稿</button> "
+        + "<button class=\"community-btn primary\" type=\"submit\" name=\"action\" value=\"publish\">"
+        + submit_label + "</button></p></form>"
+        + "<p><a href=\"/me/posts\">返回我的投稿</a></p></section>"
+    return {status: status_code, body: ui.page(if post_id > 0 then "编辑文章" else "写投稿", body, u, "blog"),
+            contentType: "text/html; charset=utf-8", headers: {}}
+}
+
+export func blog_list(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    int page = http.queryInt(req, "page", 1)
+    if page < 1 { page = 1 }
+    int total = store.scalar(db, "SELECT COUNT(*) AS n FROM posts WHERE status='published'", [])
+    int total_pages = (total + PAGE_SIZE - 1) / PAGE_SIZE
+    if total_pages < 1 { total_pages = 1 }
+    if page > total_pages { page = total_pages }
+    int offset = (page - 1) * PAGE_SIZE
+    Array[Dict] rows = store.query(db,
+        "SELECT p.id,p.title,p.slug,p.summary,p.published_at,p.view_count,u.username"
+        + " FROM posts p JOIN users u ON u.id=p.author_id"
+        + " WHERE p.status='published' ORDER BY p.published_at DESC,p.id DESC LIMIT ? OFFSET ?",
+        [PAGE_SIZE, offset])
+    Array[string] items = []
+    for rows to p {
+        string slug = store.str_field(p, "slug", "")
+        string summary = store.str_field(p, "summary", "")
+        string summary_html = if summary != ""
+            then "<p>" + http.esc(summary) + "</p>"
+            else "<p class=\"community-muted\">暂无摘要。</p>"
+        items.add("<article class=\"community-card community-card-post\"><h2><a href=\"/blog/"
+            + http.esc(slug) + "\">" + http.esc(store.str_field(p, "title", "")) + "</a></h2>"
+            + summary_html + "<p class=\"community-muted\">作者 "
+            + http.esc(store.str_field(p, "username", "")) + " · "
+            + ui.fmt_time(store.int_field(p, "published_at", 0)) + " · 阅读 "
+            + _str(store.int_field(p, "view_count", 0)) + "</p></article>")
+    }
+    string list = strings.join(items, "")
+    if list == "" { list = "<p class=\"community-card community-muted\">还没有发布的文章。</p>" }
+    string pager = "<nav class=\"community-pager\">"
+    if page > 1 { pager += "<a class=\"community-btn\" href=\"/blog?page=" + _str(page - 1) + "\">上一页</a> " }
+    pager += "<span class=\"community-muted\">第 " + _str(page) + " / " + _str(total_pages) + " 页 · 共 " + _str(total) + " 篇</span>"
+    if page < total_pages { pager += " <a class=\"community-btn\" href=\"/blog?page=" + _str(page + 1) + "\">下一页</a>" }
+    pager += "</nav>"
+    string write = if u.id > 0
+        then "<a class=\"community-btn primary\" href=\"/blog/submit\">写投稿</a>"
+        else "<a class=\"community-btn\" href=\"/login\">登录后投稿</a>"
+    string body = "<div class=\"page-head\"><h1>博客</h1><p>Leno 模块、开发经验与用户文章。</p>"
+        + write + " <a class=\"community-btn\" href=\"/blog/rss.xml\">RSS</a></div>" + list + pager
+    return http.html(ui.page("博客", body, u, "blog"))
+}
+
+export func blog_detail(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    var params = req.get("params", null) as Dict
+    string slug = ""
+    if params != null { slug = _str(params.get("slug", "")) }
+    if slug == "" { return error_page(u, "未找到文章", "文章链接缺少 slug。", 404) }
+    Dict post = store.one(db,
+        "SELECT p.*,u.username FROM posts p JOIN users u ON u.id=p.author_id WHERE p.slug=?", [slug])
+    if post.len() == 0 { return error_page(u, "未找到文章", "文章不存在。", 404) }
+    int post_id = store.int_field(post, "id", 0)
+    int author_id = store.int_field(post, "author_id", 0)
+    string status = store.str_field(post, "status", "")
+    bool privileged = auth.can_view_unpublished(u, author_id)
+    if status != "published" and not privileged {
+        return error_page(u, "未找到文章", "文章不存在、尚未发布，或你没有查看权限。", 404)
+    }
+    if status == "deleted" and not auth.can_moderate(u) {
+        return error_page(u, "未找到文章", "文章不存在或已删除。", 404)
+    }
+    if status == "published" {
+        store.exec(db, "UPDATE posts SET view_count=view_count+1 WHERE id=? AND status='published'", [post_id])
+    }
+
+    string title = store.str_field(post, "title", "")
+    string summary = store.str_field(post, "summary", "")
+    string markdown = store.str_field(post, "markdown", "")
+    string notice = ""
+    string pending_html = ""
+    Dict pending = {}
+    if privileged and status == "published" {
+        pending = store.one(db, "SELECT id,title,summary,markdown,reason,created_at FROM post_revisions"
+            + " WHERE post_id=? AND reason IN ('pending_update','draft_update') ORDER BY id DESC LIMIT 1", [post_id])
+        if pending.len() > 0 {
+            string reason = store.str_field(pending, "reason", "")
+            string rid = _str(store.int_field(pending, "id", 0))
+            if reason == "pending_update" {
+                notice = ui.error_box("线上版本仍在公开显示；修订 #" + rid + " 正在等待审核。")
+                pending_html = "<section class=\"community-card\"><h2>待审修订预览</h2>"
+                    + "<p class=\"community-muted\">提交于 "
+                    + ui.fmt_time(store.int_field(pending, "created_at", 0)) + "</p>"
+                    + "<h3>" + http.esc(store.str_field(pending, "title", "")) + "</h3>"
+                    + "<div class=\"markdown-body\">" + md.to_html_safe(store.str_field(pending, "markdown", ""))
+                    + "</div></section>"
+            } else {
+                notice = ui.ok_box("你有一份未提交的修订草稿 #" + rid + "；线上版本未改变。")
+            }
+        }
+    }
+    if privileged and status != "published" {
+        notice = ui.error_box("当前状态：" + status_label(status) + "。"
+            + store.str_field(post, "review_note", ""))
+    } else if privileged and store.str_field(post, "review_note", "") != "" {
+        notice = ui.error_box("最近审核备注：" + store.str_field(post, "review_note", ""))
+    }
+
+    string controls = ""
+    if can_edit_post(post, u) {
+        controls += "<a class=\"community-btn\" href=\"/blog/edit/" + _str(post_id) + "\">编辑</a> "
+    }
+    if can_delete_post(post, u) and status != "deleted" {
+        controls += "<form method=\"post\" action=\"/blog/delete/" + _str(post_id) + "\" class=\"inline-form\">"
+            + ui.csrf_field(u)
+            + "<button class=\"community-btn\" type=\"submit\" name=\"action\" value=\"hide\">隐藏</button> "
+            + "<button class=\"community-btn danger\" type=\"submit\" name=\"action\" value=\"delete\">删除</button>"
+            + "</form>"
+    }
+    string submitted = http.query(req, "submitted", "")
+    if submitted != "" { notice += ui.ok_box("已保存并提交，等待审核。") }
+    string published = http.query(req, "published", "")
+    if published != "" { notice += ui.ok_box("文章已发布。") }
+    string revised = http.query(req, "revised", "")
+    if revised == "pending" { notice += ui.ok_box("修订已提交审核，线上正文暂时保持不变。") }
+
+    string body = "<article class=\"community-card\"><h1>" + http.esc(title) + "</h1>"
+        + notice
+        + "<p class=\"community-muted\">作者 " + http.esc(store.str_field(post, "username", ""))
+        + " · 发布于 " + ui.fmt_time(store.int_field(post, "published_at", 0))
+        + " · 更新于 " + ui.fmt_time(store.int_field(post, "updated_at", 0))
+        + " · 阅读 " + _str(store.int_field(post, "view_count", 0)) + "</p>"
+        + (if summary != "" then "<p class=\"post-summary\">" + http.esc(summary) + "</p>" else "")
+        + "<div class=\"markdown-body\">" + md.to_html_safe(markdown) + "</div>"
+        + "<p>" + controls + "</p></article>" + pending_html
+        + "<p><a href=\"/blog\">← 返回博客列表</a></p>"
+    return http.html(ui.page(title, body, u, "blog"))
+}
+
+export func my_posts(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    if u.id == 0 { return ui.redirect_see_other("/login") }
+    Array[Dict] rows = store.query(db,
+        "SELECT p.*,(SELECT r.id FROM post_revisions r WHERE r.post_id=p.id"
+        + " AND r.reason='pending_update' ORDER BY r.id DESC LIMIT 1) AS pending_revision_id"
+        + " FROM posts p WHERE p.author_id=? ORDER BY p.updated_at DESC,p.id DESC LIMIT 200", [u.id])
+    Array[string] items = []
+    for rows to p {
+        int pid = store.int_field(p, "id", 0)
+        string status = store.str_field(p, "status", "")
+        string title = store.str_field(p, "title", "")
+        string slug = store.str_field(p, "slug", "")
+        string title_link = http.esc(title)
+        if status != "deleted" {
+            title_link = "<a href=\"/blog/" + http.esc(slug) + "\">" + title_link + "</a>"
+        }
+        string note = store.str_field(p, "review_note", "")
+        string note_html = if note != ""
+            then "<p class=\"community-alert\">审核备注：" + http.esc(note) + "</p>" else ""
+        int pending_rev = store.int_field(p, "pending_revision_id", 0)
+        string pending_html = if pending_rev > 0
+            then "<p class=\"community-muted\">有待审修订 #" + _str(pending_rev) + "，线上正文仍为旧版本。</p>" else ""
+        string actions = ""
+        if can_edit_post(p, u) {
+            actions += "<a class=\"community-btn small\" href=\"/blog/edit/" + _str(pid) + "\">编辑</a> "
+        }
+        if status != "deleted" {
+            actions += "<form method=\"post\" action=\"/blog/delete/" + _str(pid) + "\" class=\"inline-form\">"
+                + ui.csrf_field(u)
+                + "<button class=\"community-btn small\" name=\"action\" value=\"hide\">隐藏</button> "
+                + "<button class=\"community-btn small danger\" name=\"action\" value=\"delete\">删除</button></form>"
+        }
+        items.add("<article class=\"community-card\"><h2>" + title_link + " <span class=\"status-badge\">"
+            + http.esc(status_label(status)) + "</span></h2>"
+            + "<p class=\"community-muted\">创建 " + ui.fmt_time(store.int_field(p, "created_at", 0))
+            + " · 更新 " + ui.fmt_time(store.int_field(p, "updated_at", 0))
+            + " · 发布 " + ui.fmt_time(store.int_field(p, "published_at", 0)) + "</p>"
+            + note_html + pending_html + "<p>" + actions + "</p></article>")
+    }
+    string list = strings.join(items, "")
+    if list == "" { list = "<p class=\"community-card community-muted\">还没有投稿。"
+        + "<a href=\"/blog/submit\">写第一篇文章</a>。</p>" }
+    string flash = ""
+    string saved = http.query(req, "saved", "")
+    if saved == "draft" { flash = ui.ok_box("草稿已保存。") }
+    if saved == "pending" { flash = ui.ok_box("已提交审核。") }
+    if saved == "published" { flash = ui.ok_box("文章已发布。") }
+    string hidden = http.query(req, "hidden", "")
+    if hidden == "1" { flash = ui.ok_box("文章已隐藏。") }
+    string deleted = http.query(req, "deleted", "")
+    if deleted == "1" { flash = ui.ok_box("文章已删除。") }
+    string body = "<div class=\"page-head\"><h1>我的投稿</h1>"
+        + "<a class=\"community-btn primary\" href=\"/blog/submit\">写投稿</a></div>"
+        + flash + list
+    return http.html(ui.page("我的投稿", body, u, "blog"))
+}
+
+export func submit_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    if u.id == 0 { return ui.redirect_see_other("/login") }
+    return editor_response(u, 0, "", "", "", "", "", 200, "new")
+}
+
+export func submit_post(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    if u.id == 0 { return ui.redirect_see_other("/login") }
+    if not auth.csrf_ok(req, u) or not accounts.same_origin(req, cfg) {
+        return http.status(400, "CSRF/来源校验失败，请刷新页面后重试")
+    }
+    string title = strings.trim(form_value(req, "title"))
+    string summary = strings.trim(form_value(req, "summary"))
+    string markdown = form_value(req, "markdown")
+    string action = form_value(req, "action")
+    if action != "draft" and action != "publish" and action != "submit" {
+        return editor_response(u, 0, title, summary, markdown, "未知的保存动作。", "", 400, "new")
+    }
+    string invalid = validate_content(title, summary, markdown)
+    if invalid != "" { return editor_response(u, 0, title, summary, markdown, invalid, "", 400, "new") }
+    bool draft = action == "draft"
+    string status = "pending"
+    if draft { status = "draft" }
+    if not draft and is_direct_publisher(u) { status = "published" }
+    int now = store.now()
+    int published_at = 0
+    if status == "published" { published_at = now }
+    string slug = ""
+    string reason = "submitted"
+    if draft { reason = "draft" }
+    if status == "published" { reason = "published_direct" }
+    store.exec(db, "BEGIN IMMEDIATE", [])
+    int post_id = 0
+    try {
+        // 写事务内生成唯一 slug，避免并发投稿拿到同一候选值。
+        slug = unique_slug(db, slugify(title))
+        post_id = store.insert(db, "INSERT INTO posts"
+            + "(author_id,title,slug,summary,markdown,status,review_note,published_at,created_at,updated_at)"
+            + " VALUES (?,?,?,?,?,?,'',?,?,?)",
+            [u.id, title, slug, summary, markdown, status, published_at, now, now])
+        insert_revision(db, post_id, u.id, title, summary, markdown, reason)
+        if status == "pending" {
+            auth.notify(db, u.id, "post_submitted", "投稿已提交审核", title, "/blog/" + slug)
+        } else if status == "published" {
+            auth.notify(db, u.id, "post_published", "文章已发布", title, "/blog/" + slug)
+        }
+        store.exec(db, "COMMIT", [])
+    } catch e {
+        rollback_quiet(db)
+        throw e
+    }
+    if draft { return ui.redirect_see_other("/blog/edit/" + _str(post_id) + "?saved=draft") }
+    if status == "published" { return ui.redirect_see_other("/blog/" + slug + "?published=1") }
+    return ui.redirect_see_other("/blog/" + slug + "?submitted=1")
+}
+
+export func edit_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    if u.id == 0 { return ui.redirect_see_other("/login") }
+    int post_id = http.intParam(req, "id", 0)
+    Dict post = load_post(db, post_id)
+    if post.len() == 0 { return error_page(u, "未找到文章", "文章不存在。", 404) }
+    if not can_edit_post(post, u) { return error_page(u, "没有权限", "你不能编辑这篇文章；草稿仅作者或管理员可编辑。", 403) }
+    string title = store.str_field(post, "title", "")
+    string summary = store.str_field(post, "summary", "")
+    string markdown = store.str_field(post, "markdown", "")
+    string context = "ordinary"
+    string notice = ""
+    string status = store.str_field(post, "status", "")
+    if status == "published" {
+        context = if auth.can_moderate(u) then "published_reviewer" else "published_author"
+        Dict rev = store.one(db, "SELECT title,summary,markdown,reason,id FROM post_revisions"
+            + " WHERE post_id=? AND reason IN ('pending_update','draft_update') ORDER BY id DESC LIMIT 1", [post_id])
+        if rev.len() > 0 {
+            title = store.str_field(rev, "title", title)
+            summary = store.str_field(rev, "summary", summary)
+            markdown = store.str_field(rev, "markdown", markdown)
+            notice = "已载入未处理的" + (if store.str_field(rev, "reason", "") == "pending_update"
+                then "待审修订" else "修订草稿") + " #" + _str(store.int_field(rev, "id", 0)) + "。"
+        }
+    }
+    string saved = http.query(req, "saved", "")
+    if saved == "draft" { notice += " 草稿已保存。" }
+    if saved == "pending" { notice += " 修订已提交审核。" }
+    if saved == "published" { notice += " 已直接发布。" }
+    return editor_response(u, post_id, title, summary, markdown, "", notice, 200, context)
+}
+
+export func edit_post(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    if u.id == 0 { return ui.redirect_see_other("/login") }
+    if not auth.csrf_ok(req, u) or not accounts.same_origin(req, cfg) {
+        return http.status(400, "CSRF/来源校验失败，请刷新页面后重试")
+    }
+    int post_id = http.intParam(req, "id", 0)
+    Dict old = load_post(db, post_id)
+    if old.len() == 0 { return error_page(u, "未找到文章", "文章不存在。", 404) }
+    if not can_edit_post(old, u) { return error_page(u, "没有权限", "你不能编辑这篇文章。", 403) }
+    string title = strings.trim(form_value(req, "title"))
+    string summary = strings.trim(form_value(req, "summary"))
+    string markdown = form_value(req, "markdown")
+    string action = form_value(req, "action")
+    if action != "draft" and action != "publish" and action != "submit" {
+        return editor_response(u, post_id, title, summary, markdown, "未知的保存动作。", "", 400, "")
+    }
+    string invalid = validate_content(title, summary, markdown)
+    if invalid != "" { return editor_response(u, post_id, title, summary, markdown, invalid, "", 400, "") }
+
+    string old_status = store.str_field(old, "status", "")
+    string slug = store.str_field(old, "slug", "")
+    bool draft = action == "draft"
+    int now = store.now()
+
+    // 已发布文章：普通作者只写修订；审核员只有“发布”动作可直接覆盖线上版本。
+    if old_status == "published" and (draft or not auth.can_moderate(u)) {
+        string reason = if draft then "draft_update" else "pending_update"
+        store.exec(db, "BEGIN IMMEDIATE", [])
+        int revision_id = 0
+        try {
+            ensure_published_snapshot(db, old)
+            supersede_editable_revisions(db, post_id)
+            revision_id = insert_revision(db, post_id, u.id, title, summary, markdown, reason)
+            store.exec(db, "UPDATE posts SET updated_at=? WHERE id=?", [now, post_id])
+            if not draft {
+                auth.notify(db, u.id, "post_revision_submitted", "文章修订已提交审核", title, "/blog/" + slug)
+            }
+            store.exec(db, "COMMIT", [])
+        } catch e {
+            rollback_quiet(db)
+            throw e
+        }
+        if draft { return ui.redirect_see_other("/blog/edit/" + _str(post_id) + "?saved=draft") }
+        return ui.redirect_see_other("/blog/" + slug + "?revised=pending")
+    }
+
+    int published_at = store.int_field(old, "published_at", 0)
+    string new_status = "draft"
+    if not draft {
+        new_status = "pending"
+        // 曾发布后被隐藏/驳回的文章，作者不能凭信任级别自行恢复公开；
+        // 即使先存成 draft，published_at 仍在，重新提交也必须再次审核。
+        bool needs_review_before_republish = published_at > 0 and not auth.can_moderate(u)
+        if is_direct_publisher(u) and not needs_review_before_republish { new_status = "published" }
+    }
+    if new_status == "published" and published_at <= 0 { published_at = now }
+    string review_note = store.str_field(old, "review_note", "")
+    int reviewed_by = store.int_field(old, "reviewed_by", 0)
+    int reviewed_at = store.int_field(old, "reviewed_at", 0)
+    if new_status == "pending" {
+        review_note = ""
+        reviewed_by = 0
+        reviewed_at = 0
+    } else if new_status == "published" {
+        review_note = ""
+        if auth.can_moderate(u) {
+            reviewed_by = u.id
+            reviewed_at = now
+        }
+    }
+    string reason = "submitted"
+    if new_status == "draft" { reason = "draft_save" }
+    if new_status == "published" { reason = "published_direct" }
+    store.exec(db, "BEGIN IMMEDIATE", [])
+    try {
+        if old_status == "published" { ensure_published_snapshot(db, old) }
+        store.exec(db, "UPDATE posts SET title=?,summary=?,markdown=?,status=?,review_note=?,"
+            + "published_at=?,updated_at=?,reviewed_by=?,reviewed_at=? WHERE id=?",
+            [title, summary, markdown, new_status, review_note, published_at, now, reviewed_by, reviewed_at, post_id])
+        insert_revision(db, post_id, u.id, title, summary, markdown, reason)
+        if old_status != new_status {
+            auth.notify(db, store.int_field(old, "author_id", 0), "post_status",
+                "文章状态：" + status_label(new_status), title, "/me/posts")
+        } else if new_status == "pending" {
+            auth.notify(db, store.int_field(old, "author_id", 0), "post_submitted",
+                "文章已重新提交审核", title, "/blog/" + slug)
+        }
+        if u.id != store.int_field(old, "author_id", 0) {
+            auth.audit(db, u, "post.edit", "post", post_id, old_status, new_status,
+                auth.client_ip_hash(req, cfg.trust_proxy, cfg.trusted_ip_header))
+        }
+        store.exec(db, "COMMIT", [])
+    } catch e {
+        rollback_quiet(db)
+        throw e
+    }
+    if draft { return ui.redirect_see_other("/me/posts?saved=draft") }
+    if new_status == "published" { return ui.redirect_see_other("/blog/" + slug + "?published=1") }
+    return ui.redirect_see_other("/blog/" + slug + "?submitted=1")
+}
+
+export func delete_post(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    if u.id == 0 { return ui.redirect_see_other("/login") }
+    if not auth.csrf_ok(req, u) or not accounts.same_origin(req, cfg) {
+        return http.status(400, "CSRF/来源校验失败，请刷新页面后重试")
+    }
+    int post_id = http.intParam(req, "id", 0)
+    Dict old = load_post(db, post_id)
+    if old.len() == 0 { return error_page(u, "未找到文章", "文章不存在。", 404) }
+    if not can_delete_post(old, u) { return error_page(u, "没有权限", "你不能删除或隐藏这篇文章。", 403) }
+    string action = form_value(req, "action")
+    if action != "delete" and action != "hide" and action != "hidden" {
+        return http.status(400, "不支持的删除/隐藏动作")
+    }
+    string new_status = if action == "delete" then "deleted" else "hidden"
+    if store.str_field(old, "status", "") == "deleted" and new_status == "deleted" {
+        return ui.redirect_see_other("/me/posts?deleted=1")
+    }
+    string note = strings.trim(form_value(req, "note"))
+    if note.len() > 500 { return http.status(400, "审核备注不能超过 500 个字符") }
+    bool moderator = auth.can_moderate(u)
+    if note == "" { note = store.str_field(old, "review_note", "") }
+    int reviewed_by = store.int_field(old, "reviewed_by", 0)
+    int reviewed_at = store.int_field(old, "reviewed_at", 0)
+    if moderator {
+        reviewed_by = u.id
+        reviewed_at = store.now()
+    }
+    int now = store.now()
+    int author_id = store.int_field(old, "author_id", 0)
+    string title = store.str_field(old, "title", "")
+    store.exec(db, "BEGIN IMMEDIATE", [])
+    try {
+        // 隐藏/删除后，旧的待审内容不得被后台一键恢复到线上；历史版本仍保留。
+        supersede_editable_revisions(db, post_id)
+        store.exec(db, "UPDATE posts SET status=?,review_note=?,reviewed_by=?,reviewed_at=?,updated_at=? WHERE id=?",
+            [new_status, note, reviewed_by, reviewed_at, now, post_id])
+        insert_revision(db, post_id, u.id, title, store.str_field(old, "summary", ""),
+            store.str_field(old, "markdown", ""), "status_" + new_status)
+        auth.notify(db, author_id, "post_status", "文章状态：" + status_label(new_status),
+            title + (if note != "" then "｜" + note else ""), "/me/posts")
+        auth.audit(db, u, "post." + new_status, "post", post_id,
+            store.str_field(old, "status", ""), new_status,
+            auth.client_ip_hash(req, cfg.trust_proxy, cfg.trusted_ip_header))
+        store.exec(db, "COMMIT", [])
+    } catch e {
+        rollback_quiet(db)
+        throw e
+    }
+    if new_status == "hidden" { return ui.redirect_see_other("/me/posts?hidden=1") }
+    return ui.redirect_see_other("/me/posts?deleted=1")
+}
+
+// 审核通过指定修订：修订必须属于该文章。成功后 posts 被替换为修订内容并发布；
+// selected revision -> applied，其余活动修订 -> superseded。返回 {ok,...} 供后台直接判断。
+export func apply_revision(Database db, int post_id, int revision_id, int reviewer_id, string note): Dict {
+    if post_id <= 0 or revision_id <= 0 { return {ok: false, error: "post_id/revision_id 不合法"} }
+    if note.len() > 500 { return {ok: false, error: "审核备注不能超过 500 个字符"} }
+    CurrentUser reviewer = new CurrentUser()
+    reviewer.id = reviewer_id
+    int now = store.now()
+    store.exec(db, "BEGIN IMMEDIATE", [])
+    try {
+        Dict post = store.one(db, "SELECT * FROM posts WHERE id=?", [post_id])
+        if post.len() == 0 {
+            rollback_quiet(db)
+            return {ok: false, error: "文章不存在"}
+        }
+        Dict rev = store.one(db, "SELECT * FROM post_revisions WHERE id=? AND post_id=?", [revision_id, post_id])
+        if rev.len() == 0 {
+            rollback_quiet(db)
+            return {ok: false, error: "修订不存在或不属于该文章"}
+        }
+        int published_at = store.int_field(post, "published_at", 0)
+        if published_at <= 0 { published_at = now }
+        if store.str_field(post, "status", "") == "published" { ensure_published_snapshot(db, post) }
+        string title = store.str_field(rev, "title", "")
+        string summary = store.str_field(rev, "summary", "")
+        string markdown = store.str_field(rev, "markdown", "")
+        store.exec(db, "UPDATE posts SET title=?,summary=?,markdown=?,status='published',review_note=?,"
+            + "published_at=?,updated_at=?,reviewed_by=?,reviewed_at=? WHERE id=?",
+            [title, summary, markdown, note, published_at, now, reviewer_id, now, post_id])
+        store.exec(db, "UPDATE post_revisions SET reason='superseded' WHERE post_id=? AND id<>?"
+            + " AND reason IN ('pending_update','draft_update')", [post_id, revision_id])
+        store.exec(db, "UPDATE post_revisions SET reason='applied' WHERE id=?", [revision_id])
+        string before_json = jsons.encode(post)
+        string after_json = jsons.encode(rev)
+        auth.audit(db, reviewer, "blog.apply_revision", "post", post_id, before_json, after_json, "")
+        string slug = store.str_field(post, "slug", "")
+        auth.notify(db, store.int_field(post, "author_id", 0), "post_review", "文章修订已通过",
+            title + (if note != "" then "｜" + note else ""), "/blog/" + slug)
+        store.exec(db, "COMMIT", [])
+        return {ok: true, post_id: post_id, revision_id: revision_id}
+    } catch e {
+        rollback_quiet(db)
+        print("[blog] apply_revision 失败 post=" + _str(post_id) + " rev=" + _str(revision_id)
+            + "：" + _str(e) + "\n")
+        return {ok: false, error: "应用修订失败，请检查文章与修订数据"}
+    }
+}
+
+func xml_escape(string s): string {
+    string out = strings.replace(s, "&", "&amp;")
+    out = strings.replace(out, "<", "&lt;")
+    out = strings.replace(out, ">", "&gt;")
+    out = strings.replace(out, "\"", "&quot;")
+    out = strings.replace(out, "'", "&apos;")
+    return out
+}
+
+func rfc822_time(int ts): string {
+    if ts <= 0 { return "" }
+    return times.format(ts, "%a, %d %b %Y %H:%M:%S %z")
+}
+
+export func rss(Dict req, Database db): Dict {
+    Array[Dict] rows = store.query(db,
+        "SELECT p.id,p.title,p.slug,p.summary,p.published_at,u.username"
+        + " FROM posts p JOIN users u ON u.id=p.author_id WHERE p.status='published'"
+        + " ORDER BY p.published_at DESC,p.id DESC LIMIT 20", [])
+    string host = http.header(req, "Host", "")
+    string scheme = strings.to_lower(http.header(req, "X-Forwarded-Proto", ""))
+    if scheme != "https" { scheme = "http" }
+    string base = ""
+    if host != "" { base = scheme + "://" + host }
+    Array[string] xml = []
+    xml.add("<?xml version=\"1.0\" encoding=\"UTF-8\"?>")
+    xml.add("<rss version=\"2.0\"><channel>")
+    xml.add("<title>Leno 开发者社区 · 博客</title>")
+    xml.add("<link>" + xml_escape(base + "/blog") + "</link>")
+    xml.add("<description>Leno 模块、开发经验与用户文章</description>")
+    xml.add("<lastBuildDate>" + rfc822_time(store.now()) + "</lastBuildDate>")
+    for rows to p {
+        string slug = http.urlEncode(store.str_field(p, "slug", ""), false)
+        string link = base + "/blog/" + slug
+        string published = rfc822_time(store.int_field(p, "published_at", 0))
+        string item = "<item><title>" + xml_escape(store.str_field(p, "title", "")) + "</title>"
+            + "<link>" + xml_escape(link) + "</link>"
+            + "<guid isPermaLink=\"true\">" + xml_escape(link) + "</guid>"
+            + "<description>" + xml_escape(store.str_field(p, "summary", "")) + "</description>"
+            + "<author>" + xml_escape(store.str_field(p, "username", "")) + "</author>"
+        if published != "" { item += "<pubDate>" + published + "</pubDate>" }
+        item += "</item>"
+        xml.add(item)
+    }
+    xml.add("</channel></rss>")
+    Dict headers = {"Cache-Control": "public, max-age=300"}
+    return {status: 200, body: strings.join(xml, "\n"),
+            contentType: "application/rss+xml; charset=utf-8", headers: headers}
+}
