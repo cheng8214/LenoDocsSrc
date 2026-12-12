@@ -303,23 +303,28 @@ struct/face/enum 的注册顺序都会变），风险远大于收益。<strong>�
   都能进（实测 ✗）。实现：<code>pri_imported_method_private</code> 在查完目标 struct 的 methods 后，
   再扫各导入模块符号表的 <strong>extends 段</strong> ✓（本模块自己的扩展方法不在导入表里 ⇒ 自己调自己放行 ✓）</li>
 </ul>
-<h3 id="5-5-方法数上限-2026-11-04">5.5 方法数上限（2026-11-04）</h3>
-<p><strong>单个跨模块 <code>extend</code> 块最多 255 个方法</strong> —— <code>OP_STRUCT_EXTEND</code> 的 <code>add_count</code> 是 <strong>u8</strong>
-（codegen 里 <code>cw_u8(add_count)</code>）。超出会被截断成 <code>n &amp; 0xFF</code>，紧随其后的方法元数据被当成
-字节码 ⇒ 模块反序列化失败 / 运行期「类型 'X' 没有方法 'lm256'」。</p>
+<h3 id="5-5-方法数上限-2026-11-04-加检查-2026-12-13-抬到-65535">5.5 方法数上限（2026-11-04 加检查；2026-12-13 抬到 65535）</h3>
+<p><strong>单个跨模块 <code>extend</code> 块最多 65535 个方法</strong> —— <code>OP_STRUCT_EXTEND</code> 的 <code>add_count</code> 是 <strong>u16</strong>
+（codegen 里 <code>cw_u16(add_count)</code>；2026-12-13 由 u8 抬宽）。旧实现 1 字节时第 256 个会被
+截断成 <code>n &amp; 0xFF</code>，紧随其后的方法元数据被当成字节码 ⇒ 模块反序列化失败 / 运行期
+「类型 'X' 没有方法 'lm256'」。</p>
 <ul>
-<li>修复前实测 260 个方法：<code>--check</code> <strong>全绿</strong>，只有运行期才炸（<code>[警告] 内存反序列化失败(6)</code>）
-  ⇒ 现在语义层（<code>visit_type_def.inc</code> 的 <code>AST_EXTEND_DEF</code> 分支）<strong>编译期报错</strong>并给出处方
-  「请拆成多个 extend 块」；codegen 在 <code>gen_struct_extend</code> 里再兜一道，保证不写出损坏的字节码。</li>
-<li>同一文件里的 <code>extend</code>（不含模块名）会被并进 struct 的 <code>methods</code>，由 struct 自身的
-  "方法数 ≤ 255" 检查覆盖（报错在 struct 定义行）。</li>
-<li>边界值 255 <strong>合法且能跑</strong>（<code>assert/test_diag_static_errors.leno</code> ⑬ 有正向对照）。</li>
+<li>struct 自身（含同文件 <code>extend</code> 合并进来的方法）同样 <strong>≤ 65535</strong>（<code>OP_STRUCT_DEF</code> 头里也是 u16）。</li>
+<li>为什么可以安全抬宽：方法派发<strong>按名字查表</strong>（<code>OP_INVOKE_METHOD_TYPED</code> / <code>OP_GET_METHOD</code> 带的是
+  名字常量，不是方法索引），抬宽只让定义头多 1 字节，运行期零成本。</li>
+<li>读取侧同步（漏一个就是整条字节码流错位）：VM 的 <code>11_struct_face_enum.inc</code>
+  （<code>OP_STRUCT_DEF</code> / <code>OP_STRUCT_EXTEND</code>）、<code>debug.c</code> 的 <code>decode_trailing</code>、
+  <code>bytecode_verify.c</code> 的 <code>scan_struct_def</code> / <code>OP_STRUCT_EXTEND</code>。</li>
+<li>格式变更 ⇒ <code>LENO_BIN_VERSION</code> <strong>v3.2.45</strong>、<code>LENO_MODCACHE_VERSION</code> <strong>v62</strong>：
+  旧 <code>.lenb</code> / <code>.lenomc</code> 自动失效重编；<code>-p</code> 打包要先用 <code>build_vm.bat</code> 重建内嵌 VM。</li>
+<li>边界验证：<code>assert/test_diag_static_errors.leno</code> ⑬/⑮ 现在跑 <strong>300 个方法</strong>
+  （跨模块 extend、struct + 同文件 extend 各一条）；不再生成 6 万条用例拖慢套件。</li>
 </ul>
 <blockquote>
-<p><strong>同类上限（2026-11-04 一并补齐）</strong>：<code>OP_ENUM_DEF</code> 的成员数、<code>OP_STRUCT_DEF</code> 的
+<p><strong>仍是 u8 的同类上限（2026-12-13 复核）</strong>：<code>OP_ENUM_DEF</code> 的成员数、<code>OP_STRUCT_DEF</code> 的
 关联常量数 / impl 数 / 泛型参数数、<code>OP_CSTRUCT_DEF</code> 的字段数、<code>OP_FACE_DEF</code> 的
-方法数 / 泛型参数数<strong>都是 u8</strong> ⇒ 256 会写成 0（<code>--check</code> 全绿、运行期反序列化失败）。
-现在全部在语义层编译期报「超出上限（最多 255 个）」。注意 face 的检查必须放在
+方法数 / 泛型参数数<strong>仍是 u8</strong> ⇒ 256 会写成 0（<code>--check</code> 全绿、运行期反序列化失败）。
+这些都在语义层编译期报「超出上限（最多 255 个）」。注意 face 的检查必须放在
 <strong>预注册复用分支之外</strong>（否则预注册已建好符号时根本执行不到检查 ✗）。
 负例 + 255 正向对照都在 <code>assert/test_diag_static_errors.leno</code> ⑭ ✓。</p>
 </blockquote>
@@ -539,7 +544,7 @@ error: extend 不能扩展 face / enum / cstruct（'Widget'）
 <li><strong>具名实参</strong>：拆出去后函数签名会变长，具名调用能降低调用点维护成本。</li>
 </ul>
 </main>
-  <aside class="side"><div class="catnav"><div class="side-title">按分类导航</div><div class="cn-list"><a href="index.html#docs">入门 · 先读这些<span>14</span></a><a href="index.html#docs">模块 API 参考<span>21</span></a><a href="index.html#docs">使用指南<span>11</span></a><a href="index.html#docs">语言设计与实现<span>12</span></a><a href="index.html#docs">GUI · 平台<span>15</span></a><a href="index.html#docs">案例 · 真实项目<span>9</span></a><a href="index.html#docs">开发台账<span>7</span></a><a href="index.html#docs">扩展模块（独立包）<span>29</span></a><a href="index.html#docs">性能 · 排查 · 历史<span>32</span></a></div></div><div class="side-title">本页目录</div><ul><li><a href="#0-实现状态-2026-11-02">0. 实现状态（2026-11-02）</a></li><li><a href="#1-背景-为什么需要它">1. 背景：为什么需要它</a></li><li><a href="#2-目标与非目标">2. 目标与非目标</a></li><ul class="lv3"><li><a href="#目标">目标</a></li><li><a href="#非目标-一期不做">非目标（一期不做）</a></li></ul><li><a href="#3-语法">3. 语法</a></li><ul class="lv3"><li><a href="#与-impl-的区别-写进实现注释-也要写进文档">与 impl 的区别（写进实现注释，也要写进文档）</a></li></ul><li><a href="#4-ast">4. AST</a></li><li><a href="#5-语义">5. 语义</a></li><ul class="lv3"><li><a href="#5-1-合并-核心">5.1 合并（核心）</a></li><li><a href="#5-2-顺序无关性">5.2 顺序无关性</a></li><li><a href="#5-3-重名">5.3 重名</a></li><li><a href="#5-4-可见性">5.4 可见性</a></li><li><a href="#5-5-方法数上限-2026-11-04">5.5 方法数上限（2026-11-04）</a></li></ul><li><a href="#6-落点">6. 落点</a></li><ul class="lv3"><li><a href="#6-1-parser">6.1 parser</a></li><li><a href="#6-2-semantic">6.2 semantic</a></li><li><a href="#6-3-跨模块-工作量最大的一块">6.3 跨模块（工作量最大的一块）</a></li><li><a href="#6-4-codegen">6.4 codegen</a></li></ul><li><a href="#7-诊断文案">7. 诊断文案</a></li><li><a href="#8-迁移路径-aria-试拆">8. 迁移路径（Aria 试拆）</a></li><li><a href="#9-验收清单">9. 验收清单</a></li><li><a href="#10-风险与取舍">10. 风险与取舍</a></li><li><a href="#12-跨模块-extend-三条路-成本差很多">12. 跨模块 extend：三条路，成本差很多</a></li><li><a href="#11-后续-不在本期">11. 后续（不在本期）</a></li></ul></aside>
+  <aside class="side"><div class="catnav"><div class="side-title">按分类导航</div><div class="cn-list"><a href="index.html#docs">入门 · 先读这些<span>14</span></a><a href="index.html#docs">模块 API 参考<span>21</span></a><a href="index.html#docs">使用指南<span>11</span></a><a href="index.html#docs">语言设计与实现<span>12</span></a><a href="index.html#docs">GUI · 平台<span>15</span></a><a href="index.html#docs">案例 · 真实项目<span>9</span></a><a href="index.html#docs">开发台账<span>7</span></a><a href="index.html#docs">扩展模块（独立包）<span>29</span></a><a href="index.html#docs">性能 · 排查 · 历史<span>32</span></a></div></div><div class="side-title">本页目录</div><ul><li><a href="#0-实现状态-2026-11-02">0. 实现状态（2026-11-02）</a></li><li><a href="#1-背景-为什么需要它">1. 背景：为什么需要它</a></li><li><a href="#2-目标与非目标">2. 目标与非目标</a></li><ul class="lv3"><li><a href="#目标">目标</a></li><li><a href="#非目标-一期不做">非目标（一期不做）</a></li></ul><li><a href="#3-语法">3. 语法</a></li><ul class="lv3"><li><a href="#与-impl-的区别-写进实现注释-也要写进文档">与 impl 的区别（写进实现注释，也要写进文档）</a></li></ul><li><a href="#4-ast">4. AST</a></li><li><a href="#5-语义">5. 语义</a></li><ul class="lv3"><li><a href="#5-1-合并-核心">5.1 合并（核心）</a></li><li><a href="#5-2-顺序无关性">5.2 顺序无关性</a></li><li><a href="#5-3-重名">5.3 重名</a></li><li><a href="#5-4-可见性">5.4 可见性</a></li><li><a href="#5-5-方法数上限-2026-11-04-加检查-2026-12-13-抬到-65535">5.5 方法数上限（2026-11-04 加检查；2026-12-13 抬到 65535）</a></li></ul><li><a href="#6-落点">6. 落点</a></li><ul class="lv3"><li><a href="#6-1-parser">6.1 parser</a></li><li><a href="#6-2-semantic">6.2 semantic</a></li><li><a href="#6-3-跨模块-工作量最大的一块">6.3 跨模块（工作量最大的一块）</a></li><li><a href="#6-4-codegen">6.4 codegen</a></li></ul><li><a href="#7-诊断文案">7. 诊断文案</a></li><li><a href="#8-迁移路径-aria-试拆">8. 迁移路径（Aria 试拆）</a></li><li><a href="#9-验收清单">9. 验收清单</a></li><li><a href="#10-风险与取舍">10. 风险与取舍</a></li><li><a href="#12-跨模块-extend-三条路-成本差很多">12. 跨模块 extend：三条路，成本差很多</a></li><li><a href="#11-后续-不在本期">11. 后续（不在本期）</a></li></ul></aside>
 </div>
 <nav class="pager"><a href="struct 里const可行性.html">← 上一篇</a><a href="cstruct_packed_align_设计文档.html">下一篇 →</a></nav>
 <a class="totop" href="#top" title="返回顶部">↑</a>

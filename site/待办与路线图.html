@@ -8408,8 +8408,8 @@ LenoQR / LenoCLI / LenoGlob / LenoFS / LenoStats / LenoLog / LenoUUID / LenoResu
 </tr>
 <tr>
 <td>大结构</td>
-<td>struct 字段数 255 → <strong>65535</strong>（宽索引指令）</td>
-<td>1 字节编码的宽/窄两套指令，字段 &gt;255 不再受限</td>
+<td>struct 字段数 255 → <strong>65535</strong>（宽索引指令）；方法数 255 → <strong>65535</strong>（2026-12-13，u16）</td>
+<td>字段走宽/窄两套指令；方法派发按名字查表，抬宽零开销</td>
 </tr>
 <tr>
 <td>快分支</td>

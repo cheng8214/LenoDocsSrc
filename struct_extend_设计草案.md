@@ -210,23 +210,28 @@ struct {
   都能进（实测 ✗）。实现：`pri_imported_method_private` 在查完目标 struct 的 methods 后，
   再扫各导入模块符号表的 **extends 段** ✓（本模块自己的扩展方法不在导入表里 ⇒ 自己调自己放行 ✓）
 
-### 5.5 方法数上限（2026-11-04）
+### 5.5 方法数上限（2026-11-04 加检查；2026-12-13 抬到 65535）
 
-**单个跨模块 `extend` 块最多 255 个方法** —— `OP_STRUCT_EXTEND` 的 `add_count` 是 **u8**
-（codegen 里 `cw_u8(add_count)`）。超出会被截断成 `n & 0xFF`，紧随其后的方法元数据被当成
-字节码 ⇒ 模块反序列化失败 / 运行期「类型 'X' 没有方法 'lm256'」。
+**单个跨模块 `extend` 块最多 65535 个方法** —— `OP_STRUCT_EXTEND` 的 `add_count` 是 **u16**
+（codegen 里 `cw_u16(add_count)`；2026-12-13 由 u8 抬宽）。旧实现 1 字节时第 256 个会被
+截断成 `n & 0xFF`，紧随其后的方法元数据被当成字节码 ⇒ 模块反序列化失败 / 运行期
+「类型 'X' 没有方法 'lm256'」。
 
-- 修复前实测 260 个方法：`--check` **全绿**，只有运行期才炸（`[警告] 内存反序列化失败(6)`）
-  ⇒ 现在语义层（`visit_type_def.inc` 的 `AST_EXTEND_DEF` 分支）**编译期报错**并给出处方
-  「请拆成多个 extend 块」；codegen 在 `gen_struct_extend` 里再兜一道，保证不写出损坏的字节码。
-- 同一文件里的 `extend`（不含模块名）会被并进 struct 的 `methods`，由 struct 自身的
-  "方法数 ≤ 255" 检查覆盖（报错在 struct 定义行）。
-- 边界值 255 **合法且能跑**（`assert/test_diag_static_errors.leno` ⑬ 有正向对照）。
+- struct 自身（含同文件 `extend` 合并进来的方法）同样 **≤ 65535**（`OP_STRUCT_DEF` 头里也是 u16）。
+- 为什么可以安全抬宽：方法派发**按名字查表**（`OP_INVOKE_METHOD_TYPED` / `OP_GET_METHOD` 带的是
+  名字常量，不是方法索引），抬宽只让定义头多 1 字节，运行期零成本。
+- 读取侧同步（漏一个就是整条字节码流错位）：VM 的 `11_struct_face_enum.inc`
+  （`OP_STRUCT_DEF` / `OP_STRUCT_EXTEND`）、`debug.c` 的 `decode_trailing`、
+  `bytecode_verify.c` 的 `scan_struct_def` / `OP_STRUCT_EXTEND`。
+- 格式变更 ⇒ `LENO_BIN_VERSION` **v3.2.45**、`LENO_MODCACHE_VERSION` **v62**：
+  旧 `.lenb` / `.lenomc` 自动失效重编；`-p` 打包要先用 `build_vm.bat` 重建内嵌 VM。
+- 边界验证：`assert/test_diag_static_errors.leno` ⑬/⑮ 现在跑 **300 个方法**
+  （跨模块 extend、struct + 同文件 extend 各一条）；不再生成 6 万条用例拖慢套件。
 
-> **同类上限（2026-11-04 一并补齐）**：`OP_ENUM_DEF` 的成员数、`OP_STRUCT_DEF` 的
+> **仍是 u8 的同类上限（2026-12-13 复核）**：`OP_ENUM_DEF` 的成员数、`OP_STRUCT_DEF` 的
 > 关联常量数 / impl 数 / 泛型参数数、`OP_CSTRUCT_DEF` 的字段数、`OP_FACE_DEF` 的
-> 方法数 / 泛型参数数**都是 u8** ⇒ 256 会写成 0（`--check` 全绿、运行期反序列化失败）。
-> 现在全部在语义层编译期报「超出上限（最多 255 个）」。注意 face 的检查必须放在
+> 方法数 / 泛型参数数**仍是 u8** ⇒ 256 会写成 0（`--check` 全绿、运行期反序列化失败）。
+> 这些都在语义层编译期报「超出上限（最多 255 个）」。注意 face 的检查必须放在
 > **预注册复用分支之外**（否则预注册已建好符号时根本执行不到检查 ✗）。
 > 负例 + 255 正向对照都在 `assert/test_diag_static_errors.leno` ⑭ ✓。
 
