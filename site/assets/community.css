@@ -137,6 +137,20 @@
 .media-status.error { color: #b42318; }
 .media-status:empty { display: none; }
 
+/* Markdown 编辑工具栏（论坛发帖/回复/快速发帖共用；按钮只插语法） */
+.md-toolbar { position: relative; display: flex; align-items: center; gap: 2px; flex-wrap: wrap; padding: 4px 6px; border: 1px solid var(--line); border-bottom: 0; border-radius: 3px 3px 0 0; background: var(--code-bg); }
+.md-toolbar button { min-width: 26px; padding: 2px 7px; border: 1px solid transparent; border-radius: 3px; background: transparent; color: var(--ink); font: 13px/1.6 inherit; cursor: pointer; }
+.md-toolbar button:hover { border-color: var(--line); background: var(--panel); color: #f26d00; }
+.md-sep { width: 1px; height: 16px; margin: 0 4px; background: var(--line); }
+.md-count { margin-left: auto; padding: 0 6px; color: var(--muted); font-size: 11.5px; }
+.md-count.error { color: #b42318; }
+.md-advanced { padding: 0 6px; color: var(--muted); font-size: 12px; text-decoration: none; }
+.md-advanced:hover { color: #f26d00; }
+.md-emoji-panel { position: absolute; top: 100%; left: 0; z-index: 30; display: grid; grid-template-columns: repeat(12, 28px); gap: 2px; padding: 6px; border: 1px solid var(--line); border-radius: 3px; background: var(--panel); box-shadow: var(--shadow-2); }
+.md-emoji-panel[hidden] { display: none; }
+.md-emoji-panel button { min-width: 24px; padding: 2px; font-size: 15px; }
+.md-toolbar + textarea { border-radius: 0 0 3px 3px; }
+
 /* ==================== 论坛：BBS 版式（2026-12-12 按参考图重做） ====================
    列表 = 工具条(发帖+数字分页) / 板块条 / 筛选行 / 表格；
    帖子 = 左侧作者栏 + 右侧正文，楼层号在 meta 行右侧。

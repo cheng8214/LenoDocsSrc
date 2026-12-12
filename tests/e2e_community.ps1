@@ -112,8 +112,9 @@ $csrfA = Csrf $alice
 Check 'csrf token present' ($csrfA.Length -eq 48) ("len=" + $csrfA.Length)
 $r = Get-Page $alice '/forum'
 Check 'member quick reply form' ($r.Content -match 'bbs-quick-form' -and $r.Content -match 'action="/forum/new"' -and $r.Content -match 'media-input')
+Check 'editor toolbar present' ($r.Content -match 'md-toolbar' -and $r.Content -match 'data-md="bold"' -and $r.Content -match 'md-emoji-panel' -and $r.Content -match 'md-count')
 $r = Get-Page $alice '/forum/new'
-Check 'topic form has image picker' ($r.Content -match 'data-media-file' -and $r.Content -match 'assets/community.js')
+Check 'topic form has image picker' ($r.Content -match 'data-media-file' -and $r.Content -match 'assets/community.js' -and $r.Content -match 'data-md="code"')
 
 # ==================== 2. 管理员登录 ====================
 $admin = NewSess

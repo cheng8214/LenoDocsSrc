@@ -219,6 +219,7 @@ func quick_reply_html(Array[Dict] cats, CurrentUser u, int default_cid): string 
         + "<div class=\"bbs-quick-row\"><select name=\"category_id\">" + strings.join(opts, "") + "</select>"
         + "<input class=\"bbs-quick-title\" name=\"title\" placeholder=\"标题（3–120 字）\""
         + " minlength=\"3\" maxlength=\"120\" required></div>"
+        + editor_toolbar()
         + "<textarea name=\"body\" rows=\"6\" placeholder=\"正文（2–20000 字符，支持 Markdown）\""
         + " minlength=\"2\" maxlength=\"20000\" required></textarea>"
         + media_input()
@@ -364,7 +365,8 @@ func new_topic_response(CurrentUser u, Array[Dict] cats, string title, string bo
         + category_options(cats, category_id) + "</select></label>"
         + "<label>标题<input name=\"title\" value=\"" + http.esc(title)
         + "\" required minlength=\"3\" maxlength=\"120\"></label>"
-        + "<label>正文<textarea name=\"body\" rows=\"14\" required minlength=\"2\" maxlength=\"50000\">"
+        + "<label>正文" + editor_toolbar()
+        + "<textarea name=\"body\" rows=\"14\" required minlength=\"2\" maxlength=\"50000\">"
         + http.esc(body) + "</textarea></label>"
         + media_input()
         + "<button class=\"community-btn primary\" type=\"submit\">提交主题</button>"
@@ -424,6 +426,33 @@ func reply_visibility_where(CurrentUser u): string {
         + " AND (r.author_id=? OR ?=1)))"
 }
 
+// Markdown 编辑工具栏（参考 Discuz 的按钮条）：按钮只负责往 textarea 里插语法，
+//   真正的处理在 /assets/community.js；「高级模式」回发帖页（要选板块/预览时用）。
+func editor_toolbar(): string {
+    Array[string] emoji = ["😀", "😁", "😂", "🤣", "😊", "😍", "🤔", "😅", "😭", "😡",
+                           "👍", "👎", "👏", "🙏", "💪", "🎉", "🔥", "⭐", "✅", "❌", "💡", "📌", "🚀"]
+    Array[string] picks = []
+    for emoji to e {
+        picks.add("<button type=\"button\" data-emoji=\"" + e + "\" title=\"" + e + "\">" + e + "</button>")
+    }
+    return "<div class=\"md-toolbar\" role=\"toolbar\" aria-label=\"编辑工具栏\">"
+        + "<button type=\"button\" data-md=\"bold\" title=\"加粗\"><b>B</b></button>"
+        + "<button type=\"button\" data-md=\"italic\" title=\"斜体\"><i>I</i></button>"
+        + "<button type=\"button\" data-md=\"strike\" title=\"删除线\"><s>S</s></button>"
+        + "<span class=\"md-sep\"></span>"
+        + "<button type=\"button\" data-md=\"quote\" title=\"引用\">引用</button>"
+        + "<button type=\"button\" data-md=\"code\" title=\"代码\">代码</button>"
+        + "<button type=\"button\" data-md=\"list\" title=\"列表\">列表</button>"
+        + "<button type=\"button\" data-md=\"link\" title=\"链接\">链接</button>"
+        + "<span class=\"md-sep\"></span>"
+        + "<button type=\"button\" data-md=\"image\" title=\"插入图片\">图片</button>"
+        + "<button type=\"button\" data-md=\"emoji\" title=\"表情\">表情</button>"
+        + "<span class=\"md-count\" aria-live=\"off\"></span>"
+        + "<a class=\"md-advanced\" href=\"/forum/new\">高级模式</a>"
+        + "<div class=\"md-emoji-panel\" hidden>" + strings.join(picks, "") + "</div>"
+        + "</div>"
+}
+
 // 贴图控件：选择文件或直接粘贴截图 → /assets/community.js 上传 /media/upload，
 // 成功后把 ![](/media/…) 插到同一表单正文 textarea 的光标处。
 func media_input(): string {
@@ -453,6 +482,7 @@ func reply_form_html(Dict t, CurrentUser u, int reply_to): string {
         + "<input type=\"hidden\" name=\"reply_to\" value=\"" + _str(reply_to) + "\">"
         + quoting
         + "<label>写下回复（2–20000 字符，支持 Markdown）"
+        + editor_toolbar()
         + "<textarea name=\"body\" rows=\"6\" minlength=\"2\" maxlength=\"20000\" required></textarea></label>"
         + media_input()
         + "<button class=\"community-btn primary\" type=\"submit\">提交回复</button></form>"
