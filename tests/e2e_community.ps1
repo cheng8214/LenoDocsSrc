@@ -5,8 +5,9 @@
 #
 # 前提：站点已用 build_html.leno 生成到 site/；D:\CLeno\Leno\build\leno.exe 可用。
 # 流程：删临时库 → CLI 建管理员 → 起服务（2 worker）→ 跑断言 → 关服务。
-# 覆盖：静态站不受影响、注册/登录/CSRF、新用户投稿先审后发、审核发布、XSS 不执行、
-#       论坛主题与回复计数、越权与无 CSRF 拒绝、资源上传/审核/下载、RSS、后台权限、退出。
+# 覆盖：静态站不受影响、注册/登录/CSRF、论坛主题与回复先审后发、XSS 不执行、
+#       论坛主题与回复计数、越权与无 CSRF 拒绝、资源上传/审核/下载/评论、论坛 RSS、
+#       博客下线后的 302 跳转、后台权限、退出。
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 
@@ -87,12 +88,20 @@ $r = Get-Page $g '/dlc/nope.zip'
 Check 'dlc missing 404' ($r.StatusCode -eq 404)
 
 # 三类页面（静态 / API / 社区）顶部导航必须一模一样——以前各写一份，点进去会少几个入口
-$navExpect = '首页,作品,文档,API,博客,论坛,下载'
-foreach ($p in @('/docs.html', '/api/reference', '/forum', '/resources', '/blog')) {
+$navExpect = '首页,作品,文档,API,论坛,下载'
+foreach ($p in @('/docs.html', '/api/reference', '/forum', '/resources', '/download.html')) {
     $html = (Get-Page $g $p).Content
     $m = [regex]::Match($html, '<nav class="tutorialbar"[^>]*>(.*?)</nav>', 'Singleline')
     $items = ([regex]::Matches($m.Groups[1].Value, '>([^<>]+)</a>') | ForEach-Object { $_.Groups[1].Value }) -join ','
-    Check ('nav 7 项一致 ' + $p) ($items -eq $navExpect) ('实际=' + $items)
+    Check ('nav 6 项一致 ' + $p) ($items -eq $navExpect) ('实际=' + $items)
+}
+
+# 博客已下线（2026-12-12：只留论坛）⇒ 旧链接 GET 一律 301 到论坛，且不再出现在导航/sitemap
+#   ⚠ 不用 Invoke-WebRequest -MaximumRedirection 0：它在 PS7 会直接抛异常（$ErrorActionPreference=Stop 下脚本中断）
+foreach ($p in @('/blog', '/blog/rss.xml', '/blog/任意旧文章', '/me/posts')) {
+    $line = (curl.exe -s -o NUL -w '%{http_code} %{redirect_url}' ([uri]::EscapeUriString($base + $p)) | Out-String).Trim()
+    $parts = $line -split ' '
+    Check ('blog redirect ' + $p) ($parts[0] -eq '301' -and $parts[1] -match '/forum') ("got=" + $line)
 }
 
 # ==================== 1. 注册 / 会话 / CSRF ====================
@@ -102,56 +111,15 @@ Check 'register alice' ($r.StatusCode -eq 200 -and $r.Content -match 'alice') ("
 $csrfA = Csrf $alice
 Check 'csrf token present' ($csrfA.Length -eq 48) ("len=" + $csrfA.Length)
 
-# 未登录不能投稿
-$r = Post-Form $g '/blog/submit' @{ title = 'x'; markdown = 'y'; action = 'publish' }
-Check 'guest cannot submit post' ($r.StatusCode -eq 200 -and $r.Content -match '登录')
-
-# ==================== 2. 新用户投稿 → pending ====================
-$md = "这是端到端测试正文。`n`n<script>alert('xss')</script>`n`n[坏链接](javascript:alert(1))"
-$r = Post-Form $alice '/blog/submit' @{ _csrf = $csrfA; title = '端到端测试文章'; summary = '摘要'; markdown = $md; action = 'publish' }
-Check 'new user post -> pending' ($r.Content -match '等待审核') ("status=" + $r.StatusCode)
-$loc = $r.BaseResponse.RequestMessage.RequestUri.AbsolutePath
-$slug = [uri]::UnescapeDataString(($loc -replace '^/blog/', ''))
-Check 'slug has chinese' ($slug -match '端到端测试文章') ("slug=" + $slug)
-$slugEsc = [uri]::EscapeDataString($slug)
-
-$r = Get-Page $alice '/me/posts'
-Check 'author sees pending post' ($r.Content -match '端到端测试文章' -and $r.Content -match '待审核')
-
-$r = Get-Page $g '/blog'
-Check 'guest list hides pending' (-not ($r.Content -match '端到端测试文章'))
-$r = Get-Page $g ('/blog/' + $slugEsc)
-Check 'guest cannot open pending' ($r.StatusCode -eq 404) ("status=" + $r.StatusCode)
-$r = Get-Page $alice ('/blog/' + $slugEsc)
-Check 'author can open pending' ($r.StatusCode -eq 200 -and $r.Content -match '待审核')
-
-$pid_post = [regex]::Match($r.Content, '/blog/edit/(\d+)').Groups[1].Value
-Check 'post id parsed' ($pid_post -ne '') ("id=" + $pid_post)
-
-# ==================== 3. 管理员审核发布 ====================
+# ==================== 2. 管理员登录 ====================
 $admin = NewSess
 $r = Post-Form $admin '/login' @{ username = 'root'; password = 'AdminPass12345!' }
 Check 'admin login' ($r.StatusCode -eq 200 -and $r.Content -notmatch '用户名或密码') ("status=" + $r.StatusCode)
 $csrfAd = Csrf $admin
-$r = Get-Page $admin '/admin/review?kind=post'
-Check 'review page lists post' ($r.Content -match '端到端测试文章')
-$reviewId = [regex]::Match($r.Content, '/admin/review/post/(\d+)').Groups[1].Value
-Check 'review id parsed' ($reviewId -ne '')
 
-$r = Post-Form $admin ('/admin/review/post/' + $reviewId) @{ _csrf = $csrfAd; action = 'publish'; note = '内容合格' }
-Check 'approve post 200' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode)
-
-$r = Get-Page $g '/blog'
-Check 'guest list shows published' ($r.Content -match '端到端测试文章')
-$r = Get-Page $g ('/blog/' + $slugEsc)
-Check 'guest can open published' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode)
-Check 'script escaped' ($r.Content -match '&lt;script&gt;' -and -not ($r.Content -match '<script>alert'))
-Check 'javascript: link stripped' (-not ($r.Content -match 'href="javascript:'))
-Check 'live script tags none' (-not ($r.Content -match '<script>alert'))
-
-# ==================== 4. 论坛：主题 pending → 审核 ====================
+# ==================== 3. 论坛：主题 pending → 审核 ====================
 # 正文带小标题：worker 线程渲染 Markdown 的标题去重路径（2026-12-12 线上 500 的回归点）
-$r = Post-Form $alice '/forum/new' @{ _csrf = $csrfA; category_id = '1'; title = '端到端测试主题'; body = "主题正文`n`n## 小节标题`n`n<img src=x onerror=alert(1)>" }
+$r = Post-Form $alice '/forum/new' @{ _csrf = $csrfA; category_id = '1'; title = '端到端测试主题'; body = "主题正文`n`n## 小节标题`n`n<img src=x onerror=alert(1)>`n`n<script>alert('xss')</script>`n`n[坏链接](javascript:alert(1))" }
 Check 'topic created' ($r.StatusCode -eq 200 -and $r.Content -match '端到端测试主题') ("status=" + $r.StatusCode)
 $r = Get-Page $g '/forum'
 Check 'guest list hides pending topic' (-not ($r.Content -match '端到端测试主题'))
@@ -168,6 +136,8 @@ $r = Get-Page $g ('/forum/t/' + $tid)
 Check 'guest topic detail 200' ($r.StatusCode -eq 200)
 Check 'topic markdown heading' ($r.Content -match '<h2 id="小节标题"')
 Check 'topic img escaped' ($r.Content -match '&lt;img' -and -not ($r.Content -match '<img src=x'))
+Check 'topic script escaped' ($r.Content -match '&lt;script&gt;alert' -and -not ($r.Content -match '<script>alert'))
+Check 'topic javascript link stripped' (-not ($r.Content -match 'href="javascript:'))
 
 # ==================== 5. 回复计数 / 审核 ====================
 $bob = NewSess
@@ -185,21 +155,22 @@ $r = Post-Form $admin ('/admin/review/reply/' + $rid) @{ _csrf = $csrfAd; action
 Check 'approve reply' ($r.StatusCode -eq 200)
 $r = Get-Page $g ('/forum/t/' + $tid)
 Check 'guest sees published reply' ($r.Content -match '这是一条测试回复')
-Check 'reply count 1' ($r.Content -match '回复 1')
+Check 'reply count 1' ($r.Content -match '回复: 1')
 
 # ==================== 6. 越权与 CSRF ====================
-$r = Post-Form $bob ('/blog/edit/' + $pid_post) @{ _csrf = $csrfB; title = '劫持标题'; summary = ''; markdown = '劫持正文'; action = 'publish' }
-Check 'bob cannot edit alice post' ($r.StatusCode -eq 403 -or $r.StatusCode -eq 404) ("status=" + $r.StatusCode)
-$r = Get-Page $alice ('/blog/edit/' + $pid_post)
-Check 'author edit page 200' ($r.StatusCode -eq 200 -and $r.Content -match '编辑文章') ("status=" + $r.StatusCode)
+# 越权：bob 不能替 alice 改主题状态（版主接口对普通用户只给"没有权限"页）
+$r = Post-Form $bob ('/forum/t/' + $tid + '/moderate') @{ _csrf = $csrfB; action = 'publish' }
+Check 'bob cannot moderate topic' ($r.Content -match '没有权限') ("status=" + $r.StatusCode)
 
-$r = Post-Form $alice '/comments' @{ target_type = 'post'; target_id = $pid_post; body = '无 csrf 的评论' }
-Check 'comment without csrf rejected' ($r.StatusCode -eq 400) ("status=" + $r.StatusCode)
+$r = Post-Form $alice '/forum/new' @{ title = '无 csrf 的帖子'; category_id = '1'; body = '正文内容' }
+Check 'topic without csrf rejected' ($r.StatusCode -eq 400) ("status=" + $r.StatusCode)
 
-$r = Post-Form $alice '/blog/submit' @{ title = '跨站提交'; markdown = '正文内容'; action = 'publish' }
-Check 'post without csrf rejected' ($r.StatusCode -eq 400) ("status=" + $r.StatusCode)
+# 博客已下线：旧投稿接口不再接受写入（302 到论坛，不会落库）
+$sidA = ($alice.Cookies.GetCookies($base) | Where-Object { $_.Name -eq 'leno_sid' }).Value
+$code = (curl.exe -s -o NUL -w '%{http_code}' -b "leno_sid=$sidA" -d 'title=x&markdown=y' ($base + '/blog/submit') | Out-String).Trim()
+Check 'blog submit redirects' ($code -eq '303') ("status=" + $code)
 
-# ==================== 7. 资源上传 → 审核 → 下载 ====================
+# ==================== 7. 资源上传 → 审核 → 下载 → 评论 ====================
 # PowerShell 的 -Form 发的 multipart 不合规（name 不带引号、缺首个分隔符），这里用 curl 模拟浏览器。
 $tmp = Join-Path $env:TEMP 'leno_e2e_upload.txt'
 Set-Content -LiteralPath $tmp -Value 'hello leno resource' -Encoding utf8
@@ -222,6 +193,16 @@ $r = Invoke-WebRequest -UseBasicParsing -WebSession $g -Uri ($base + '/resources
 Check 'guest download 200' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode)
 Check 'download has filename*' ($r.Headers['Content-Disposition'] -match "filename\*=UTF-8''") (($r.Headers['Content-Disposition'] -join ';'))
 
+# 评论只挂在资源上（博客下线后 post 目标已关闭）
+$r = Post-Form $alice '/comments' @{ target_type = 'resource'; target_id = $resId; body = '无 csrf 的评论' }
+Check 'comment without csrf rejected' ($r.StatusCode -eq 400) ("status=" + $r.StatusCode)
+$r = Post-Form $alice '/comments' @{ _csrf = $csrfA; target_type = 'resource'; target_id = $resId; body = '这是一条资源评论'; back = '/resources/' + $resId }
+Check 'comment accepted' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode)
+$r = Get-Page $alice ('/resources/' + $resId)
+Check 'author sees own comment' ($r.Content -match '这是一条资源评论')
+$r = Post-Form $alice '/comments' @{ _csrf = $csrfA; target_type = 'post'; target_id = '1'; body = '旧博客目标' }
+Check 'post target rejected' ($r.Content -match '不存在') ("status=" + $r.StatusCode)
+
 # ==================== 7.1 官方发行包（启动时按 _tpl/dl_data.leno 同步进 resources） ====================
 $r = Get-Page $g '/resources'
 Check 'official resource listed' ($r.Content -match 'Leno 语言' -and $r.Content -match '官方')
@@ -233,15 +214,16 @@ Check 'official downloads via /dlc' ($r.Content -match 'href="/dlc/')
 Check 'official has sha256' ($r.Content -match 'SHA256')
 
 # ==================== 8. RSS / sitemap / 通知 / 后台权限 ====================
-$r = Get-Page $g '/blog/rss.xml'
-Check 'rss 200' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode)
-Check 'rss has post' ($r.Content -match '端到端测试文章')
+$r = Get-Page $g '/forum/rss.xml'
+Check 'forum rss 200' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode)
+Check 'forum rss has topic' ($r.Content -match '端到端测试主题')
+Check 'forum rss content type' ($r.Headers['Content-Type'] -match 'application/rss\+xml') (($r.Headers['Content-Type'] -join ';'))
 
 $r = Get-Page $g '/sitemap.xml'
 Check 'sitemap 200' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode)
 Check 'sitemap keeps static urls' ($r.Content -match '/module_strings.html')
-Check 'sitemap has blog post' ($r.Content -match [regex]::Escape('/blog/' + $slugEsc))
 Check 'sitemap has forum topic' ($r.Content -match ('/forum/t/' + $tid))
+Check 'sitemap drops blog' (-not ($r.Content -match '/blog'))
 
 $r = Get-Page $alice '/me'
 Check 'notifications unread badge' ($r.Content -match '条未读')

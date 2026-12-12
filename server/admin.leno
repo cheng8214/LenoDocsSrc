@@ -5,7 +5,6 @@ import "db.leno" as store
 import "auth.leno" as auth
 import "views.leno" as ui
 import "accounts.leno" as accounts
-import "blog.leno" as blog
 import "forum.leno" as forum
 import "site_config.leno" as cfgmod
 use store.Database
@@ -46,14 +45,12 @@ export func admin_home(Dict req, Database db, CurrentUser u, SiteConfig cfg): Di
     string g = gate(db, u)
     if g == "login" { return ui.redirect_see_other("/login") }
     if g == "deny" { return deny() }
-    int posts = store.scalar(db, "SELECT count(*) AS n FROM posts WHERE status='pending'", [])
     int comments = store.scalar(db, "SELECT count(*) AS n FROM comments WHERE status='pending'", [])
     int topics = store.scalar(db, "SELECT count(*) AS n FROM forum_topics WHERE status='pending'", [])
     int replies = store.scalar(db, "SELECT count(*) AS n FROM forum_replies WHERE status='pending'", [])
     int resources = store.scalar(db, "SELECT count(*) AS n FROM resources WHERE status='pending'", [])
     int reports = store.scalar(db, "SELECT count(*) AS n FROM reports WHERE status='open'", [])
     string body = "<h1>管理后台</h1><div class=\"admin-cards\">"
-    body += card("文章投稿", posts, "/admin/review?kind=post")
     body += card("评论", comments, "/admin/review?kind=comment")
     body += card("论坛主题", topics, "/admin/review?kind=topic")
     body += card("论坛回复", replies, "/admin/review?kind=reply")
@@ -91,22 +88,13 @@ export func review_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): D
     if g == "login" { return ui.redirect_see_other("/login") }
     if g == "deny" { return deny() }
     string kind = http.query(req, "kind", "")
-    Array[string] kinds = ["post", "comment", "topic", "reply", "resource"]
+    Array[string] kinds = ["comment", "topic", "reply", "resource"]
     Array[string] tabs = []
     for kinds to k {
         string cls = if kind == k then " class=\"on\"" else ""
         tabs.add("<a href=\"/admin/review?kind=" + k + "\"" + cls + ">" + k + "</a>")
     }
     Array[string] items = []
-    if kind == "" or kind == "post" {
-        var rs = store.query(db, "SELECT p.id,p.title,p.markdown,p.summary,p.created_at,p.review_note,u.username"
-            + " FROM posts p JOIN users u ON u.id=p.author_id WHERE p.status='pending' ORDER BY p.id LIMIT 50", [])
-        for rs to r {
-            items.add(review_item("post", store.int_field(r, "id", 0), store.str_field(r, "title", ""),
-                store.str_field(r, "username", ""), store.str_field(r, "markdown", ""),
-                ui.fmt_time(store.int_field(r, "created_at", 0)), store.str_field(r, "review_note", ""), u))
-        }
-    }
     if kind == "" or kind == "comment" {
         var rs = store.query(db, "SELECT c.id,c.body,c.created_at,c.review_note,u.username,c.target_type,c.target_id"
             + " FROM comments c JOIN users u ON u.id=c.author_id WHERE c.status='pending' ORDER BY c.id LIMIT 50", [])
@@ -164,16 +152,7 @@ export func review_action(Dict req, Database db, CurrentUser u, SiteConfig cfg):
     string note = strings.trim(f(req, "note"))
     if id <= 0 or note.len() > 500 { return http.status(400, "参数不合法") }
     Dict result = {ok: false, error: "不支持的审核类型"}
-    if kind == "post" {
-        if action == "publish" {
-            Dict rev = store.one(db, "SELECT id FROM post_revisions WHERE post_id=? AND reason='pending_update' ORDER BY id DESC LIMIT 1", [id])
-            if store.int_field(rev, "id", 0) > 0 {
-                result = blog.apply_revision(db, id, store.int_field(rev, "id", 0), u.id, note)
-            } else {
-                result = post_simple_review(db, id, u, action, note)
-            }
-        } else { result = post_simple_review(db, id, u, action, note) }
-    } else if kind == "resource" {
+    if kind == "resource" {
         result = resource_review(db, id, u, action, note)
     } else if kind == "comment" {
         result = comment_review(db, id, u, action, note)
@@ -191,21 +170,6 @@ func _bool(any v): bool {
     if v == null { return false }
     if v is bool => b { return b }
     return _str(v) == "true" or _str(v) == "1"
-}
-
-func post_simple_review(Database db, int id, CurrentUser u, string action, string note): Dict {
-    Dict old = store.one(db, "SELECT author_id,status,title FROM posts WHERE id=?", [id])
-    if old.len() == 0 { return {ok: false, error: "文章不存在"} }
-    string status = review_status(action)
-    if status == "" { return {ok: false, error: "不支持的动作"} }
-    int now = store.now()
-    int published_at = now
-    if status != "published" { published_at = store.int_field(old, "published_at", 0) }
-    store.exec(db, "UPDATE posts SET status=?,review_note=?,reviewed_by=?,reviewed_at=?,published_at=?,updated_at=? WHERE id=?",
-        [status, note, u.id, now, published_at, now, id])
-    auth.notify(db, store.int_field(old, "author_id", 0), "post_review", "文章审核：" + status_label(status),
-        note, "/me/posts")
-    return {ok: true}
 }
 
 func comment_review(Database db, int id, CurrentUser u, string action, string note): Dict {
@@ -356,10 +320,9 @@ export func audit_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): Di
 export func system_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
     if not auth.is_admin(u) { return deny() }
     int users = store.scalar(db, "SELECT count(*) AS n FROM users", [])
-    int posts = store.scalar(db, "SELECT count(*) AS n FROM posts", [])
     int topics = store.scalar(db, "SELECT count(*) AS n FROM forum_topics", [])
     string body = "<h1>系统状态</h1><div class=\"community-card\"><p>数据库迁移版本："
-        + _str(store.SCHEMA_VERSION) + "</p><p>用户 " + _str(users) + " · 文章 " + _str(posts)
+        + _str(store.SCHEMA_VERSION) + "</p><p>用户 " + _str(users)
         + " · 主题 " + _str(topics) + "</p><p>community.db：" + http.esc(cfg.community_db)
         + "</p><p>docs.db：" + http.esc(cfg.docs_db) + "</p><p>备份目录：" + http.esc(cfg.backup_dir) + "</p>"
         + "<form method=\"post\" action=\"/admin/backup\">" + ui.csrf_field(u)

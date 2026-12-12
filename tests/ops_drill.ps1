@@ -85,14 +85,16 @@ $csrfAd = Csrf $admin
 $alice = NewSess
 $null = Post-Form $alice '/register' @{ username = 'alice'; password = $PW; password2 = $PW }
 $csrfA = Csrf $alice
-$null = Post-Form $alice '/blog/submit' @{ _csrf = $csrfA; title = '演练文章'; summary = '摘要'; markdown = '恢复演练用正文'; action = 'publish' }
-$postId = [regex]::Match((Get-Page $admin '/admin/review?kind=post').Content, '/admin/review/post/(\d+)').Groups[1].Value
-Check '准备：投稿进入待审' ($postId -ne '') ("id=" + $postId)
-$null = Post-Form $admin ('/admin/review/post/' + $postId) @{ _csrf = $csrfAd; action = 'publish' }
-$slug = [uri]::UnescapeDataString([regex]::Match((Get-Page $alice '/me/posts').Content, 'href="/blog/([^"]+)">演练文章').Groups[1].Value)
+$null = Post-Form $alice '/forum/new' @{ _csrf = $csrfA; category_id = '1'; title = '演练主题'; body = '恢复演练用正文' }
+$tid = [regex]::Match((Get-Page $admin '/admin/review?kind=topic').Content, '/admin/review/topic/(\d+)').Groups[1].Value
+Check '准备：主题进入待审' ($tid -ne '') ("id=" + $tid)
+$null = Post-Form $admin ('/admin/review/topic/' + $tid) @{ _csrf = $csrfAd; action = 'publish' }
 $guest = NewSess
-$r = Get-Page $guest ('/blog/' + [uri]::EscapeDataString($slug))
-Check '准备：文章已公开' ($r.StatusCode -eq 200 -and $r.Content -match '恢复演练用正文') ("status=" + $r.StatusCode + " slug=" + $slug)
+$r = Get-Page $guest ('/forum/t/' + $tid)
+Check '准备：主题已公开' ($r.StatusCode -eq 200 -and $r.Content -match '恢复演练用正文') ("status=" + $r.StatusCode + " tid=" + $tid)
+# 评论只挂在资源上（博客下线）：用启动时同步进来的官方发行包做并发写的目标
+$oid = [regex]::Match((Get-Page $guest '/resources').Content, '/resources/(\d+)">Leno 语言').Groups[1].Value
+Check '准备：官方资源存在' ($oid -ne '') ("id=" + $oid)
 
 $bob = NewSess
 $null = Post-Form $bob '/register' @{ username = 'bob'; password = $PW; password2 = $PW }
@@ -101,7 +103,7 @@ $sidB = ($bob.Cookies.GetCookies($base) | Where-Object { $_.Name -eq 'leno_sid' 
 
 # ==================== ① 并发读：60 次，不允许 5xx ====================
 Step '并发读 60 次'
-$urls = @('/forum', '/blog', '/resources', '/sitemap.xml', '/module_strings.html', '/api/reference')
+$urls = @('/forum', '/forum/rss.xml', '/resources', '/sitemap.xml', '/module_strings.html', '/api/reference')
 $codeDir = Join-Path $tmp 'codes'
 New-Item -ItemType Directory -Force -Path $codeDir | Out-Null
 $procs = @()
@@ -123,7 +125,7 @@ New-Item -ItemType Directory -Force -Path $writeDir | Out-Null
 $wprocs = @()
 for ($i = 0; $i -lt 25; $i++) {
     $out = Join-Path $writeDir ("w_" + $i + ".txt")
-    $body = "body=并发评论第" + $i + "条&target_type=post&target_id=" + $postId + "&_csrf=" + $csrfB
+    $body = "body=并发评论第" + $i + "条&target_type=resource&target_id=" + $oid + "&_csrf=" + $csrfB
     $wprocs += Start-Process -FilePath 'curl.exe' -ArgumentList @(
         '-s', '-m', '30', '-o', 'NUL', '-w', '%{http_code}', '-b', "leno_sid=$sidB", '-d', $body, ($base + '/comments')) `
         -NoNewWindow -PassThru -RedirectStandardOutput $out
@@ -158,10 +160,10 @@ $srv2 = Start-Server
 $alice2 = NewSess
 $r = Post-Form $alice2 '/login' @{ username = 'alice'; password = $PW }
 Check '恢复后能登录' ($r.StatusCode -eq 200 -and $r.Content -notmatch '用户名或密码') ("status=" + $r.StatusCode)
-$r = Get-Page $alice2 '/me/posts'
-Check '恢复后文章仍在' ($r.Content -match '演练文章')
-$r = Get-Page $alice2 ('/blog/' + [uri]::EscapeDataString($slug))
-Check '恢复后正文可读' ($r.StatusCode -eq 200 -and $r.Content -match '恢复演练用正文') ("status=" + $r.StatusCode)
+$r = Get-Page $alice2 '/me'
+Check '恢复后能进个人中心' ($r.Content -match 'alice')
+$r = Get-Page $alice2 ('/forum/t/' + $tid)
+Check '恢复后主题正文可读' ($r.StatusCode -eq 200 -and $r.Content -match '恢复演练用正文') ("status=" + $r.StatusCode)
 $r = Get-Page $alice2 '/resources'
 Check '恢复后官方资源仍在' ($r.Content -match 'Leno 语言')
 

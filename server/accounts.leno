@@ -38,14 +38,14 @@ func login_form(Dict req, CurrentUser u, SiteConfig cfg, string msg, int status)
         + "<label>用户名<input name=\"username\" autocomplete=\"username\" required maxlength=\"20\"></label>"
         + "<label>密码<input name=\"password\" type=\"password\" autocomplete=\"current-password\" required></label>"
         + "<button class=\"community-btn primary\" type=\"submit\">登录</button></form>"
-        + "<p class=\"community-muted\">还没有账号？<a href=\"/register\">注册并投稿</a></p></section>"
+        + "<p class=\"community-muted\">还没有账号？<a href=\"/register\">注册并发帖</a></p></section>"
     return {status: status, body: ui.page("登录", body, u, ""),
             contentType: "text/html; charset=utf-8", headers: {}}
 }
 
 func register_form(Dict req, CurrentUser u, SiteConfig cfg, string msg, int status): Dict {
     string body = "<section class=\"community-card narrow\"><h1>注册</h1>" + ui.error_box(msg)
-        + "<p class=\"community-muted\">注册后可投稿、评论和发帖。新用户的首次内容需要审核。</p>"
+        + "<p class=\"community-muted\">注册后可以发帖、评论和上传资源。新用户的首次内容需要审核。</p>"
         + "<form method=\"post\" action=\"/register\" class=\"community-form\">"
         + "<label>用户名（3–20 位字母、数字、下划线）<input name=\"username\" autocomplete=\"username\" required minlength=\"3\" maxlength=\"20\"></label>"
         + "<label>密码（至少 10 个字符）<input name=\"password\" type=\"password\" autocomplete=\"new-password\" required minlength=\"10\" maxlength=\"256\"></label>"
@@ -145,7 +145,7 @@ export func me_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict 
             + "<button class=\"community-btn small\" type=\"submit\">全部标记已读</button></form>"
     }
     string welcome = ""
-    if http.query(req, "welcome", "") != "" { welcome = ui.ok_box("注册成功。欢迎投稿和参与讨论！") }
+    if http.query(req, "welcome", "") != "" { welcome = ui.ok_box("注册成功。欢迎参与讨论！") }
     string change = ""
     if http.query(req, "change", "") != "" or u.must_change_password == 1 {
         change = ui.error_box("管理员设置的一次性密码需要先修改。")
@@ -155,8 +155,7 @@ export func me_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict 
         + http.esc(u.role) + " · 信任级别 " + _str(u.trust_level) + "</p>"
         + "<p>注册于 " + ui.fmt_time(store.int_field(full, "created_at", 0))
         + " · 最近登录 " + ui.fmt_time(store.int_field(full, "last_login_at", 0)) + "</p>"
-        + "<p><a class=\"community-btn primary\" href=\"/blog/submit\">写投稿</a> "
-        + "<a class=\"community-btn\" href=\"/me/posts\">我的投稿</a> "
+        + "<p><a class=\"community-btn primary\" href=\"/forum/new\">发帖</a> "
         + "<a class=\"community-btn\" href=\"/resources\">资源中心</a></p>"
         + "<h2>修改密码</h2>" + change
         + "<form method=\"post\" action=\"/account/password\" class=\"community-form\">" + ui.csrf_field(u)

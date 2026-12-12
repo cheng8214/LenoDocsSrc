@@ -24,18 +24,14 @@ func form_int(Dict req, string key): int {
     try { return _int(raw) } catch e { return 0 }
 }
 
+// 评论目标只允许资源：博客下线（2026-12-12）后 `post` 不再是合法目标，
+//   论坛讨论走「主题 + 回复」，不再叠加评论层。
 func safe_target(string target_type): bool {
-    return target_type == "post" or target_type == "resource"
+    return target_type == "resource"
 }
 
 export func target_visible(Database db, string target_type, int target_id, CurrentUser u): bool {
     if target_id <= 0 or not safe_target(target_type) { return false }
-    if target_type == "post" {
-        Dict p = store.one(db, "SELECT author_id,status FROM posts WHERE id=?", [target_id])
-        if p.len() == 0 { return false }
-        if store.str_field(p, "status", "") == "published" { return true }
-        return auth.can_view_unpublished(u, store.int_field(p, "author_id", 0))
-    }
     Dict r = store.one(db, "SELECT owner_id,status FROM resources WHERE id=?", [target_id])
     if r.len() == 0 { return false }
     if store.str_field(r, "status", "") == "published" { return true }

@@ -159,7 +159,7 @@ func site_base(): string {
     return b
 }
 
-// sitemap：静态页（构建产物 site/sitemap.xml）+ 已发布的博客/论坛条目。
+// sitemap：静态页（构建产物 site/sitemap.xml）+ 已发布的论坛主题。
 //   静态那半由 build_html.leno 生成；这里只把动态条目插到 </urlset> 之前。
 //   社区库打不开时退回纯静态 sitemap（不让搜索入口整个 500）。
 func h_sitemap(Dict req): Dict {
@@ -167,15 +167,12 @@ func h_sitemap(Dict req): Dict {
     string xml = ""
     if files.exists(file) { xml = _str(files.read(file)) }
     string base = site_base()
-    Array[string] locs = ["/blog", "/forum", "/resources", "/api/reference"]
+    // 博客下线：/blog 已 302 到 /forum，不再进 sitemap（否则搜索引擎会收录跳转地址）
+    Array[string] locs = ["/forum", "/resources", "/api/reference"]
     try {
         var db = communitydb.open_db(g_cfg.community_db, false)
         if db.isOk() {
             try {
-                for communitydb.query(db,
-                        "SELECT slug FROM posts WHERE status='published' ORDER BY published_at DESC LIMIT 500", []) to r {
-                    locs.add("/blog/" + http.urlEncode(communitydb.str_field(r, "slug", ""), false))
-                }
                 for communitydb.query(db,
                         "SELECT id FROM forum_topics WHERE status='published' ORDER BY id DESC LIMIT 500", []) to r {
                     locs.add("/forum/t/" + _str(communitydb.int_field(r, "id", 0)))

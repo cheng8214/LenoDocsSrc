@@ -8,7 +8,6 @@ import "views.leno" as ui
 import "comments.leno" as comments
 import "admin.leno" as admin
 import "resources.leno" as resources
-import "blog.leno" as blog
 import "forum.leno" as forum
 import "site_config.leno" as cfgmod
 use store.Database
@@ -28,11 +27,12 @@ func param_map(string kind, string id): Dict {
 
 func not_found(CurrentUser u): Dict {
     return http.html(ui.page("页面不存在", ui.error_box("没有找到这个社区页面。")
-        + "<p><a href=\"/forum\">进入论坛</a> · <a href=\"/blog\">阅读博客</a></p>", u, ""))
+        + "<p><a href=\"/forum\">进入论坛</a> · <a href=\"/resources\">资源中心</a></p>", u, ""))
 }
 
 export func handles(string path): bool {
-    return path == "/api/me" or path == "/blog/rss.xml"
+    return path == "/api/me"
+        // 博客已下线：仍要接住旧链接，统一 302 到论坛（不能落到静态 404）
         or path == "/blog" or strings.starts_with(path, "/blog/")
         or path == "/forum" or strings.starts_with(path, "/forum/")
         or path == "/admin" or strings.starts_with(path, "/admin/")
@@ -71,37 +71,20 @@ export func dispatch(Dict req, Database db, CurrentUser u, SiteConfig cfg, strin
     if path == "/comments" and m == "POST" { return comments.create_comment(req, db, u, cfg) }
     if path == "/reports" and m == "POST" { return comments.report_post(req, db, u, cfg) }
 
-    // 博客 / 投稿
-    if path == "/blog" and m == "GET" { return blog.blog_list(req, db, u, cfg) }
-    if path == "/blog/rss.xml" and m == "GET" { return blog.rss(req, db) }
-    if path == "/blog/submit" {
-        if m == "GET" { return blog.submit_page(req, db, u, cfg) }
-        if m == "POST" { return blog.submit_post(req, db, u, cfg) }
-    }
-    if path == "/me/posts" and m == "GET" { return blog.my_posts(req, db, u, cfg) }
-    // 编辑/删除链接是 /blog/edit/<id>、/blog/delete/<id>（blog.leno 生成的就是这个形状）。
-    if strings.starts_with(path, "/blog/edit/") {
-        Array[string] ps = strings.split(path, "/")
-        req.set("params", param_map("id", seg(ps, 3)))
-        if m == "GET" { return blog.edit_page(req, db, u, cfg) }
-        if m == "POST" { return blog.edit_post(req, db, u, cfg) }
-    }
-    if strings.starts_with(path, "/blog/delete/") and m == "POST" {
-        Array[string] ps = strings.split(path, "/")
-        req.set("params", param_map("id", seg(ps, 3)))
-        return blog.delete_post(req, db, u, cfg)
-    }
-    if strings.starts_with(path, "/blog/") {
-        Array[string] ps = strings.split(path, "/")
-        string key = seg(ps, 2)
-        if key != "" and m == "GET" {
-            req.set("params", {slug: key})
-            return blog.blog_detail(req, db, u, cfg)
+    // 博客已下线（2026-12-12：社区只保留论坛）⇒ 旧链接一律跳论坛，
+    //   外部引用/收藏夹里的 /blog、/blog/<slug>、/blog/rss.xml、/me/posts 都还能落到有用的页面。
+    //   GET 用 301（永久迁移，搜索引擎会换掉收录），写请求用 303 避免刷新重复提交。
+    if path == "/blog" or strings.starts_with(path, "/blog/") or path == "/me/posts" {
+        if m == "GET" or m == "HEAD" {
+            return {status: 301, body: "", headers: {Location: "/forum"},
+                    contentType: "text/plain; charset=utf-8"}
         }
+        return ui.redirect_see_other("/forum")
     }
 
     // 论坛
     if path == "/forum" and m == "GET" { return forum.forum_index(req, db, u, cfg) }
+    if path == "/forum/rss.xml" and m == "GET" { return forum.rss(req, db) }
     if path == "/forum/new" {
         if m == "GET" { return forum.new_topic_page(req, db, u, cfg) }
         if m == "POST" { return forum.new_topic_post(req, db, u, cfg) }
