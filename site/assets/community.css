@@ -127,6 +127,16 @@
   .community-account { gap: 9px; }
 }
 
+/* 贴图控件（论坛发帖/回复/快速发帖共用） */
+.media-input { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 2px 0 4px; font-size: 12.5px; color: var(--muted); }
+.media-pick { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 3px; background: var(--panel); color: var(--ink); cursor: pointer; font-size: 12.5px; }
+.media-pick:hover { border-color: #f26d00; color: #f26d00; }
+.media-pick input[type="file"] { display: none; }
+.media-hint { color: var(--muted); }
+.media-status { color: var(--ok); }
+.media-status.error { color: #b42318; }
+.media-status:empty { display: none; }
+
 /* ==================== 论坛：BBS 版式（2026-12-12 按参考图重做） ====================
    列表 = 工具条(发帖+数字分页) / 板块条 / 筛选行 / 表格；
    帖子 = 左侧作者栏 + 右侧正文，楼层号在 meta 行右侧。

@@ -111,7 +111,9 @@ Check 'register alice' ($r.StatusCode -eq 200 -and $r.Content -match 'alice') ("
 $csrfA = Csrf $alice
 Check 'csrf token present' ($csrfA.Length -eq 48) ("len=" + $csrfA.Length)
 $r = Get-Page $alice '/forum'
-Check 'member quick reply form' ($r.Content -match 'bbs-quick-form' -and $r.Content -match 'action="/forum/new"')
+Check 'member quick reply form' ($r.Content -match 'bbs-quick-form' -and $r.Content -match 'action="/forum/new"' -and $r.Content -match 'media-input')
+$r = Get-Page $alice '/forum/new'
+Check 'topic form has image picker' ($r.Content -match 'data-media-file' -and $r.Content -match 'assets/community.js')
 
 # ==================== 2. 管理员登录 ====================
 $admin = NewSess
@@ -216,6 +218,40 @@ $r = Get-Page $g ('/resources/' + $oid)
 Check 'official detail 200' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode)
 Check 'official downloads via /dlc' ($r.Content -match 'href="/dlc/')
 Check 'official has sha256' ($r.Content -match 'SHA256')
+
+# ==================== 7.2 贴图：上传 → 读取 → 正文渲染 ====================
+# 1x1 透明 PNG：够小，且带真实魔数（服务端按魔数判类型，不信文件名）
+$png = Join-Path $env:TEMP 'leno_e2e_pixel.png'
+[IO.File]::WriteAllBytes($png, [Convert]::FromBase64String(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='))
+
+$code = (curl.exe -s -o NUL -w '%{http_code}' -F "image=@$png;type=image/png" ($base + '/media/upload') | Out-String).Trim()
+Check 'guest image upload rejected' ($code -eq '401') ("status=" + $code)
+
+$json = (curl.exe -s -b "leno_sid=$sidA" -F "_csrf=$csrfA" -F "image=@$png;type=image/png" ($base + '/media/upload') | Out-String)
+Check 'image uploaded' ($json -match '"ok":true' -and $json -match '/media/') ("json=" + $json)
+$murl = [regex]::Match($json, '"url":"([^"]+)"').Groups[1].Value
+$r = Get-Page $g $murl
+Check 'image served 200' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode + " url=" + $murl)
+Check 'image content type' (($r.Headers['Content-Type'] -join '') -match 'image/png') (($r.Headers['Content-Type'] -join ';'))
+
+$bad = Join-Path $env:TEMP 'leno_e2e_notimage.png'
+Set-Content -LiteralPath $bad -Value '<html>not an image</html>' -Encoding utf8
+$code = (curl.exe -s -o NUL -w '%{http_code}' -b "leno_sid=$sidA" -F "_csrf=$csrfA" -F "image=@$bad;type=image/png" ($base + '/media/upload') | Out-String).Trim()
+Check 'non-image rejected' ($code -eq '415') ("status=" + $code)
+
+$code = (curl.exe -s -o NUL -w '%{http_code}' --path-as-is ($base + '/media/../../data/_e2ert.db') | Out-String).Trim()
+Check 'media traversal 404' ($code -eq '404') ("status=" + $code)
+
+# 帖子正文里的 Markdown 图片必须真正变成 <img src="/media/…">
+$r = Post-Form $alice '/forum/new' @{ _csrf = $csrfA; category_id = '1'; title = '贴图测试主题'; body = "图片：`n`n![示意]($murl)`n`n正文结束" }
+Check 'image topic created' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode)
+$r = Get-Page $admin '/admin/review?kind=topic'
+$imgTid = [regex]::Match($r.Content, '/admin/review/topic/(\d+)').Groups[1].Value
+$null = Post-Form $admin ('/admin/review/topic/' + $imgTid) @{ _csrf = $csrfAd; action = 'publish' }
+$r = Get-Page $g ('/forum/t/' + $imgTid)
+Check 'topic renders image' ($r.Content -match ('<img[^>]+src="' + [regex]::Escape($murl) + '"')) 
+Remove-Item -LiteralPath $png, $bad -Force -ErrorAction SilentlyContinue
 
 # ==================== 8. RSS / sitemap / 通知 / 后台权限 ====================
 $r = Get-Page $g '/forum/rss.xml'

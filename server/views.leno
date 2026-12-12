@@ -64,6 +64,7 @@ export func page(string title, string body, CurrentUser u, string active): strin
         + "<script src=\"/assets/theme-init.js\"></script>"
         + "<link rel=\"stylesheet\" href=\"/assets/style.css\">"
         + "<link rel=\"stylesheet\" href=\"/assets/community.css\">"
+        + "<script src=\"/assets/community.js\" defer></script>"
         + "</head><body class=\"community-page\">"
         + "<header class=\"topbar\"><a class=\"brand\" href=\"/index.html\">"
         + "<img class=\"brand-logo\" src=\"/favicon.png\" alt=\"\">Leno</a>"

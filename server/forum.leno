@@ -221,6 +221,7 @@ func quick_reply_html(Array[Dict] cats, CurrentUser u, int default_cid): string 
         + " minlength=\"3\" maxlength=\"120\" required></div>"
         + "<textarea name=\"body\" rows=\"6\" placeholder=\"正文（2–20000 字符，支持 Markdown）\""
         + " minlength=\"2\" maxlength=\"20000\" required></textarea>"
+        + media_input()
         + "<div class=\"bbs-quick-foot\"><span class=\"bbs-quick-hint\">支持 Markdown；新用户的主题需要审核</span>"
         + "<a class=\"bbs-quick-adv\" href=\"/forum/new\">高级模式</a>"
         + "<button class=\"bbs-post-btn\" type=\"submit\">发表主题</button></div></form></section>"
@@ -365,6 +366,7 @@ func new_topic_response(CurrentUser u, Array[Dict] cats, string title, string bo
         + "\" required minlength=\"3\" maxlength=\"120\"></label>"
         + "<label>正文<textarea name=\"body\" rows=\"14\" required minlength=\"2\" maxlength=\"50000\">"
         + http.esc(body) + "</textarea></label>"
+        + media_input()
         + "<button class=\"community-btn primary\" type=\"submit\">提交主题</button>"
         + " <a class=\"community-btn\" href=\"/forum\">取消</a></form></section>"
     return {status: status_code, body: ui.page("发布主题", body_html, u, "forum"),
@@ -422,6 +424,15 @@ func reply_visibility_where(CurrentUser u): string {
         + " AND (r.author_id=? OR ?=1)))"
 }
 
+// 贴图控件：选择文件或直接粘贴截图 → /assets/community.js 上传 /media/upload，
+// 成功后把 ![](/media/…) 插到同一表单正文 textarea 的光标处。
+func media_input(): string {
+    return "<div class=\"media-input\"><label class=\"media-pick\">插入图片"
+        + "<input type=\"file\" accept=\"image/png,image/jpeg,image/gif,image/webp\" multiple data-media-file></label>"
+        + "<span class=\"media-hint\">PNG / JPEG / GIF / WEBP，单张不超过 4 MB；也可以直接粘贴截图</span>"
+        + "<span class=\"media-status\" aria-live=\"polite\"></span></div>"
+}
+
 func reply_form_html(Dict t, CurrentUser u, int reply_to): string {
     int topic_id = store.int_field(t, "id", 0)
     if u.id == 0 {
@@ -443,6 +454,7 @@ func reply_form_html(Dict t, CurrentUser u, int reply_to): string {
         + quoting
         + "<label>写下回复（2–20000 字符，支持 Markdown）"
         + "<textarea name=\"body\" rows=\"6\" minlength=\"2\" maxlength=\"20000\" required></textarea></label>"
+        + media_input()
         + "<button class=\"community-btn primary\" type=\"submit\">提交回复</button></form>"
 }
 

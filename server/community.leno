@@ -9,6 +9,7 @@ import "comments.leno" as comments
 import "admin.leno" as admin
 import "resources.leno" as resources
 import "forum.leno" as forum
+import "media.leno" as media
 import "site_config.leno" as cfgmod
 use store.Database
 use auth.CurrentUser
@@ -40,6 +41,7 @@ export func handles(string path): bool {
         or path == "/me" or strings.starts_with(path, "/me/")
         or strings.starts_with(path, "/account/")
         or path == "/comments" or path == "/reports"
+        or path == "/media/upload" or strings.starts_with(path, "/media/")
         or path == "/resources" or strings.starts_with(path, "/resources/")
 }
 
@@ -70,6 +72,10 @@ export func dispatch(Dict req, Database db, CurrentUser u, SiteConfig cfg, strin
     // 通用评论与举报
     if path == "/comments" and m == "POST" { return comments.create_comment(req, db, u, cfg) }
     if path == "/reports" and m == "POST" { return comments.report_post(req, db, u, cfg) }
+
+    // 图片：上传（登录+CSRF+限流）与读取（只认生成的文件名形状）
+    if path == "/media/upload" and m == "POST" { return media.upload(req, db, u, cfg) }
+    if strings.starts_with(path, "/media/") and m == "GET" { return media.serve_file(req, cfg) }
 
     // 博客已下线（2026-12-12：社区只保留论坛）⇒ 旧链接一律跳论坛，
     //   外部引用/收藏夹里的 /blog、/blog/<slug>、/blog/rss.xml、/me/posts 都还能落到有用的页面。
