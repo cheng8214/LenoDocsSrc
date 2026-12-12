@@ -183,7 +183,7 @@ strings.lines("a\nb\r\nc")       // 按行切，认 \r\n
 | **struct ↔ JSON 无自动转换** | `jsons.decode` 实测返回 `Dict[string, any]`（值保留运行期类型：`d["list"]` 收窄后就是 `Array[int]`），但**变不成你自己的 struct**，每层仍要 `as` 收窄 + `_str`/`_int` | 收窄成 `Dict[string, any]` 后手取；或 `jsons.dig(data, "user.name")` |
 | ~~**enum 不能带载荷**~~ | ✅ 2026-11-10 已补：`enum Msg { progress(int done, int total) }` + `case Msg.progress(d, t)`；跨模块 / `==` 按值 / `jsons.encode` 都支持 | 带数据的消息优先用它，别再手写 struct + int tag |
 | ~~**没有 `Result`**~~ | ✅ 2026-11-09 已补：`import "Result"` 提供 `Result[T]` / `Option[T]`（`ok`/`code`/`msg`/`val`，见 AGENTS.md §11） | 新代码一律用它，别再自造 `Dict{ok,err}` / `bool` / `int -1` |
-| **8 位索引上限** | struct 字段 > 255 / 函数局部量 > 255 编译报错 | 拆类型 / 拆函数（现在是**编译期报错**，不会静默） |
+| **8 位索引上限** | struct 字段 / 方法 > 65535、函数局部量 > 255 编译报错（方法 2026-12-13 起 u16；face 方法 / cstruct 字段仍 255） | 拆类型 / 拆函数（现在是**编译期报错**，不会静默） |
 | ~~**`switch` 无穷尽性检查**~~ | ✅ 2026-11-10 已补（`WARN_SWITCH_NOT_EXHAUSTIVE`，漏 case 且无 `default` 时列缺失成员）；2026-11-28 起 `import as m` 形态也覆盖（`func f(m.Status c)` / `var c = m.Status.OK` 两种主题） | 仍建议写 `default` 兜底（只警告、不报错） |
 
 ---

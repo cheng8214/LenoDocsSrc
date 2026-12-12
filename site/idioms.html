@@ -238,7 +238,7 @@ strings.lines(&quot;a\nb\r\nc&quot;)       // 按行切，认 \r\n
 </tr>
 <tr>
 <td><strong>8 位索引上限</strong></td>
-<td>struct 字段 &gt; 255 / 函数局部量 &gt; 255 编译报错</td>
+<td>struct 字段 / 方法 &gt; 65535、函数局部量 &gt; 255 编译报错（方法 2026-12-13 起 u16；face 方法 / cstruct 字段仍 255）</td>
 <td>拆类型 / 拆函数（现在是<strong>编译期报错</strong>，不会静默）</td>
 </tr>
 <tr>
