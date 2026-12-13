@@ -95,10 +95,9 @@ export func register_page(Dict req, Database db, CurrentUser u, SiteConfig cfg):
     return register_form(req, u, cfg, "", 200)
 }
 
+// 表单字段：LenoHTTP 自带 http.formValue（缺字段/无 form 都返回默认值），这里只留短名字。
 func form_value(Dict req, string key): string {
-    var form = req.get("form", null) as Dict
-    if form == null { return "" }
-    return _str(form.get(key, ""))
+    return http.formValue(req, key)
 }
 
 export func login_post(Dict req, Database db, CurrentUser u, SiteConfig cfg, string ip_hash): Dict {

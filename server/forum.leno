@@ -20,10 +20,9 @@ use cfgmod.SiteConfig
 const int INDEX_PAGE_SIZE = 20
 const int DETAIL_PAGE_SIZE = 50
 
+// 表单字段：LenoHTTP 自带 http.formValue（缺字段/无 form 都返回默认值），这里只留短名字。
 func form(Dict req, string key): string {
-    var f = req.get("form", null) as Dict
-    if f == null { return "" }
-    return _str(f.get(key, ""))
+    return http.formValue(req, key)
 }
 
 func form_int(Dict req, string key, int default_value): int {
@@ -275,11 +274,12 @@ export func avatar_html(string avatar, string name): string {
 
 // 标签输入：逗号分隔（中英文都行），去重、限 5 个、单个 1–16 字符。
 func parse_tags(string raw): Array[string] {
+    // 全角逗号归一 → 切分 → 去空白（map）→ 只留 1–16 字（filter）→ 去重且最多 5 个
+    Array[string] parts = strings.split(strings.replace(raw, "，", ","), ",")
+    var cleaned = parts.map(func(string p) { return strings.trim(p) })
+    var ok = cleaned.filter(func(string x) { return x.len() >= 1 and x.len() <= 16 })
     Array[string] out = []
-    var t = strings.replace(raw, "，", ",")
-    for strings.split(t, ",") to part {
-        string x = strings.trim(part)
-        if x.len() < 1 or x.len() > 16 { continue }
+    for ok to x {
         if not out.has(x) and out.len() < 5 { out.add(x) }
     }
     return out

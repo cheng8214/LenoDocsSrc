@@ -11,10 +11,9 @@ use store.Database
 use auth.CurrentUser
 use cfgmod.SiteConfig
 
+// 表单字段：LenoHTTP 自带 http.formValue（缺字段/无 form 都返回默认值），这里只留短名字。
 func form_value(Dict req, string key): string {
-    var f = req.get("form", null) as Dict
-    if f == null { return "" }
-    return _str(f.get(key, ""))
+    return http.formValue(req, key)
 }
 
 // 表单整数：缺字段 / 空串 / 非数字一律给默认值（绝不抛），避免扫一个坏请求就 500。

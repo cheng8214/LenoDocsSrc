@@ -154,9 +154,7 @@ export func security_event(Database db, string kind, int user_id, string ip_hash
 
 export func csrf_ok(Dict req, CurrentUser user): bool {
     if user.id == 0 or user.csrf == "" { return false }
-    var form = req.get("form", null) as Dict
-    string supplied = ""
-    if form != null { supplied = _str(form.get("_csrf", "")) }
+    string supplied = http.formValue(req, "_csrf")
     if supplied == "" { supplied = http.header(req, "X-CSRF-Token", "") }
     if supplied == "" { return false }
     return crypto.constant_time_equal(supplied, user.csrf)

@@ -3,6 +3,7 @@ import strings
 import dirs
 import files
 import "HTTP" as http
+import jsons
 import "db.leno" as store
 import "auth.leno" as auth
 import "views.leno" as ui
@@ -28,10 +29,9 @@ func require_write(Dict req, Database db, CurrentUser u, SiteConfig cfg): string
     return ""
 }
 
+// 表单字段：LenoHTTP 自带 http.formValue（缺字段/无 form 都返回默认值），这里只留短名字。
 func f(Dict req, string key): string {
-    var form = req.get("form", null) as Dict
-    if form == null { return "" }
-    return _str(form.get(key, ""))
+    return http.formValue(req, key)
 }
 
 func status_label(string s): string {
@@ -203,17 +203,12 @@ export func review_action(Dict req, Database db, CurrentUser u, SiteConfig cfg):
         if not forum.can_moderate_target(db, kind, id, u) { return deny() }
         result = forum.review_action(db, kind, id, action, u.id, note)
     }
-    if not store.int_field(result, "ok", 0) and not _bool(result.get("ok", false)) {
+    // jsons.get_bool 就是干这个的（bool/int/字符串 "true"/"1" 都能收），不必自己写 _bool。
+    if not jsons.get_bool(result, "ok", false) {
         return http.status(400, store.str_field(result, "error", "审核失败"))
     }
     auth.audit(db, u, "review." + action, kind, id, "", note, "")
     return ui.redirect_see_other("/admin/review?kind=" + kind + "&done=1")
-}
-
-func _bool(any v): bool {
-    if v == null { return false }
-    if v is bool => b { return b }
-    return _str(v) == "true" or _str(v) == "1"
 }
 
 func comment_review(Database db, int id, CurrentUser u, string action, string note): Dict {
