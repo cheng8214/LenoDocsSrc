@@ -1,5 +1,6 @@
 // accounts.leno —— 登录、注册、退出、改密和个人中心。
 import strings
+import times
 import "HTTP" as http
 import "Crypto" as crypto
 import "db.leno" as store
@@ -50,6 +51,7 @@ func register_form(Dict req, CurrentUser u, SiteConfig cfg, string msg, int stat
         + "<label>用户名（3–20 位字母、数字、下划线）<input name=\"username\" autocomplete=\"username\" required minlength=\"3\" maxlength=\"20\"></label>"
         + "<label>密码（至少 10 个字符）<input name=\"password\" type=\"password\" autocomplete=\"new-password\" required minlength=\"10\" maxlength=\"256\"></label>"
         + "<label>确认密码<input name=\"password2\" type=\"password\" autocomplete=\"new-password\" required minlength=\"10\" maxlength=\"256\"></label>"
+        + "<label>邀请码（可选，有就填）<input name=\"invite\" maxlength=\"40\" autocomplete=\"off\"></label>"
         + "<button class=\"community-btn primary\" type=\"submit\">注册</button></form>"
         + "<p class=\"community-muted\">已有账号？<a href=\"/login\">登录</a></p></section>"
     return {status: status, body: ui.page("注册", body, u, ""),
@@ -107,12 +109,77 @@ export func register_post(Dict req, Database db, CurrentUser u, SiteConfig cfg, 
         return register_form(req, u, cfg, store.str_field(r, "error", "注册失败"), 400)
     }
     int uid = store.int_field(r, "user_id", 0)
+    // 邀请码：注册成功后消费，给邀请人 +10 积分（无效/已用则忽略，不影响注册结果）
+    string invite = strings.trim(form_value(req, "invite"))
+    if invite != "" {
+        Dict inv = store.one(db, "SELECT code,inviter_id,used_by FROM invitations WHERE code=?", [invite])
+        if inv.len() > 0 and store.int_field(inv, "used_by", 0) == 0 {
+            store.exec(db, "UPDATE invitations SET used_by=?,used_at=? WHERE code=?",
+                [uid, store.now(), invite])
+            int inviter = store.int_field(inv, "inviter_id", 0)
+            store.exec(db, "UPDATE users SET points=points+10, level=1+MIN(9,(points+10)/100) WHERE id=?",
+                [inviter])
+        }
+    }
     string token = auth.create_session(db, uid, ip_hash, http.header(req, "User-Agent", ""), cfg.session_ttl)
     return session_cookie(ui.redirect_see_other("/me?welcome=1"), token, cfg, cfg.session_ttl)
 }
 
-export func logout_post(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
-    if u.id == 0 { return ui.redirect_see_other("/") }
+// 每日签到（+5 积分）：主键 (user_id, day) 保证一天一次
+export func checkin_post(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    if u.id == 0 { return ui.redirect_see_other("/login") }
+    if not auth.csrf_ok(req, u) or not same_origin(req, cfg) { return http.status(400, "CSRF 校验失败") }
+    string day = times.format(store.now(), "%Y-%m-%d")
+    if store.scalar(db, "SELECT COUNT(*) AS n FROM checkins WHERE user_id=? AND day=?", [u.id, day]) > 0 {
+        return ui.redirect_see_other("/forum?checkin=done")
+    }
+    try {
+        store.exec(db, "INSERT INTO checkins(user_id,day,points,created_at) VALUES (?,?,?,?)",
+            [u.id, day, 5, store.now()])
+    } catch e {
+        return ui.redirect_see_other("/forum?checkin=done")
+    }
+    store.exec(db, "UPDATE users SET points=points+5, level=1+MIN(9,(points+5)/100) WHERE id=?", [u.id])
+    auth.audit(db, u, "user.checkin", "user", u.id, "", day, "")
+    return ui.redirect_see_other("/forum?checkin=1")
+}
+
+// 邀请码页面：列出自己的码（未用/已用），可生成新码（上限 20 个）
+export func invite_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    if u.id == 0 { return ui.redirect_see_other("/login") }
+    Array[string] items = []
+    for store.query(db, "SELECT code,used_by,created_at FROM invitations"
+                     + " WHERE inviter_id=? ORDER BY created_at DESC LIMIT 50", [u.id]) to r {
+        bool used = store.int_field(r, "used_by", 0) > 0
+        items.add("<li><code>" + http.esc(store.str_field(r, "code", "")) + "</code>"
+            + "<span class=\"community-muted\">" + (if used then "已使用" else "未使用") + "</span></li>")
+    }
+    string list = "<p class=\"community-muted\">还没有邀请码。</p>"
+    if items.len() > 0 { list = "<ul class=\"invite-list\">" + strings.join(items, "") + "</ul>" }
+    string lim = ""
+    if http.query(req, "limit", "") != "" { lim = "邀请码最多保留 20 个" }
+    string body = "<div class=\"page-head\"><h1>邀请好友</h1>"
+        + "<p>生成邀请码给朋友，注册时填写；对方注册成功后你得 10 积分。</p></div>"
+        + ui.error_box(lim)
+        + "<form method=\"post\" action=\"/me/invite\" class=\"community-form\" style=\"max-width:280px\">"
+        + ui.csrf_field(u) + "<button class=\"community-btn primary\" type=\"submit\">生成邀请码</button></form>"
+        + list
+    return http.html(ui.page("邀请好友", body, u, ""))
+}
+
+export func invite_create(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    if u.id == 0 { return ui.redirect_see_other("/login") }
+    if not auth.csrf_ok(req, u) or not same_origin(req, cfg) { return http.status(400, "CSRF 校验失败") }
+    int n = store.scalar(db, "SELECT COUNT(*) AS n FROM invitations WHERE inviter_id=?", [u.id])
+    if n >= 20 { return ui.redirect_see_other("/me/invite?limit=1") }
+    string code = crypto.random_hex(4)
+    store.exec(db, "INSERT INTO invitations(code,inviter_id,created_at) VALUES (?,?,?)",
+        [code, u.id, store.now()])
+    auth.audit(db, u, "user.invite_create", "invite", 0, "", code, "")
+    return ui.redirect_see_other("/me/invite")
+}
+
+export func logout_post(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {    if u.id == 0 { return ui.redirect_see_other("/") }
     if not auth.csrf_ok(req, u) or not same_origin(req, cfg) { return http.status(400, "CSRF 校验失败") }
     auth.revoke_session(db, u.token)
     return session_cookie(ui.redirect_see_other("/"), "", cfg, 0)
@@ -156,7 +223,8 @@ export func me_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict 
         + "<p>注册于 " + ui.fmt_time(store.int_field(full, "created_at", 0))
         + " · 最近登录 " + ui.fmt_time(store.int_field(full, "last_login_at", 0)) + "</p>"
         + "<p><a class=\"community-btn primary\" href=\"/forum/new\">发帖</a> "
-        + "<a class=\"community-btn\" href=\"/resources\">资源中心</a></p>"
+        + "<a class=\"community-btn\" href=\"/resources\">资源中心</a> "
+        + "<a class=\"community-btn\" href=\"/me/invite\">邀请好友</a></p>"
         + "<h2>修改密码</h2>" + change
         + "<form method=\"post\" action=\"/account/password\" class=\"community-form\">" + ui.csrf_field(u)
         + "<label>当前密码<input type=\"password\" name=\"current_password\" autocomplete=\"current-password\" required></label>"

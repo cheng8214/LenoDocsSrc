@@ -330,6 +330,84 @@ Check 'sitemap keeps static urls' ($r.Content -match '/module_strings.html')
 Check 'sitemap has forum topic' ($r.Content -match ('/forum/t/' + $tid))
 Check 'sitemap drops blog' (-not ($r.Content -match '/blog'))
 
+# ==================== 8.1 P3：签到 / 公告 / 友链 / 邀请 ====================
+$r = Post-Form $alice '/checkin' @{ _csrf = $csrfA }
+Check 'checkin accepted' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode)
+$r = Get-Page $alice '/forum'
+Check 'checkin state shown' ($r.Content -match '今日已签到')
+
+$r = Post-Form $admin '/admin/announcement' @{ _csrf = $csrfAd; text = '端到端公告：欢迎来到测试站' }
+Check 'announcement saved' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode)
+$r = Get-Page $g '/forum'
+Check 'announcement shown' ($r.Content -match '端到端公告')
+
+$r = Post-Form $admin '/admin/links' @{ _csrf = $csrfAd; name = '友链站点'; url = 'https://example.com/' }
+Check 'friend link saved' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode)
+$r = Get-Page $g '/forum'
+Check 'friend link shown' ($r.Content -match '友情链接' -and $r.Content -match 'https://example.com/')
+
+$r = Get-Page $alice '/me/invite'
+Check 'invite page 200' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode)
+$r = Post-Form $alice '/me/invite' @{ _csrf = $csrfA }
+Check 'invite created' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode)
+$r = Get-Page $alice '/me/invite'
+$icode = [regex]::Match($r.Content, '<code>([0-9a-f]+)</code>').Groups[1].Value
+Check 'invite code parsed' ($icode -ne '') ("code=" + $icode)
+$charlie = NewSess
+$r = Post-Form $charlie '/register' @{ username = 'charlie'; password = $PW; password2 = $PW; invite = $icode }
+Check 'invite register ok' ($r.StatusCode -eq 200 -and $r.Content -match 'charlie') ("status=" + $r.StatusCode)
+$r = Get-Page $alice '/me/invite'
+Check 'invite marked used' ($r.Content -match '已使用')
+
+# ==================== 8.2 删除：作者自己 / 管理员任意 ====================
+$r = Post-Form $admin ('/forum/t/' + $tid + '/reply/' + $rid + '/delete') @{ _csrf = $csrfAd }
+Check 'admin deletes reply' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode)
+$r = Get-Page $g ('/forum/t/' + $tid)
+Check 'deleted reply hidden' (-not ($r.Content -match '这是一条测试回复'))
+
+$r = Post-Form $bob ('/forum/t/' + $tid + '/delete') @{ _csrf = $csrfB }
+Check 'bob cannot delete topic' ($r.Content -match '没有权限')
+
+$r = Get-Page $alice ('/forum/t/' + $tid)
+$nrid = [regex]::Match($r.Content, 'id="reply-(\d+)"(?:(?!</article>).)*嵌套回复内容', 'Singleline').Groups[1].Value
+Check 'nested reply id parsed' ($nrid -ne '') ("id=" + $nrid)
+$r = Post-Form $alice ('/forum/t/' + $tid + '/reply/' + $nrid + '/delete') @{ _csrf = $csrfA }
+Check 'author deletes own reply' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode)
+$r = Get-Page $alice ('/forum/t/' + $tid)
+Check 'own deleted reply hidden' (-not ($r.Content -match '嵌套回复内容'))
+
+$null = Post-Form $alice '/forum/new' @{ _csrf = $csrfA; category_id = '1'; title = '待删除的测试主题'; body = '将被管理员删除' }
+$r = Get-Page $admin '/admin/review?kind=topic'
+$dtid = [regex]::Match($r.Content, '/admin/review/topic/(\d+)').Groups[1].Value
+$null = Post-Form $admin ('/admin/review/topic/' + $dtid) @{ _csrf = $csrfAd; action = 'publish' }
+$r = Post-Form $admin ('/forum/t/' + $dtid + '/delete') @{ _csrf = $csrfAd }
+Check 'admin deletes topic' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode)
+$r = Get-Page $g '/forum'
+Check 'deleted topic hidden' (-not ($r.Content -match '待删除的测试主题'))
+
+$null = Post-Form $alice '/forum/new' @{ _csrf = $csrfA; category_id = '1'; title = '作者自删的测试主题'; body = '作者自己删' }
+$r = Get-Page $admin '/admin/review?kind=topic'
+$stid = [regex]::Match($r.Content, '/admin/review/topic/(\d+)').Groups[1].Value
+$null = Post-Form $admin ('/admin/review/topic/' + $stid) @{ _csrf = $csrfAd; action = 'publish' }
+$r = Post-Form $alice ('/forum/t/' + $stid + '/delete') @{ _csrf = $csrfA }
+Check 'author deletes own topic' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode)
+$r = Get-Page $g '/forum'
+Check 'own deleted topic hidden' (-not ($r.Content -match '作者自删的测试主题'))
+
+# ==================== 8.3 被回复提示 ====================
+$r = Post-Form $admin ('/forum/t/' + $tid + '/reply') @{ _csrf = $csrfAd; body = '管理员回复你的主题' }
+Check 'admin reply published' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode)
+$r = Get-Page $alice '/me'
+Check 'reply notification' ($r.Content -match '有人回复了你')
+
+$r = Get-Page $alice ('/resources/' + $resId)
+$cmid = [regex]::Match($r.Content, 'id="comment-(\d+)"(?:(?!</article>).)*这是一条资源评论', 'Singleline').Groups[1].Value
+Check 'comment id parsed' ($cmid -ne '') ("id=" + $cmid)
+$r = Post-Form $admin '/comments' @{ _csrf = $csrfAd; target_type = 'resource'; target_id = $resId; parent_id = $cmid; body = '管理员回复你的评论'; back = '/resources/' + $resId }
+Check 'comment reply accepted' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode)
+$r = Get-Page $alice '/me'
+Check 'comment reply notification' ($r.Content -match '有人回复了你的评论')
+
 $r = Get-Page $alice '/me'
 Check 'notifications unread badge' ($r.Content -match '条未读')
 # 资源中心不占顶部导航位 ⇒ 必须能从个人中心进得去

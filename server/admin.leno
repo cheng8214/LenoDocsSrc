@@ -56,7 +56,7 @@ export func admin_home(Dict req, Database db, CurrentUser u, SiteConfig cfg): Di
     body += card("论坛回复", replies, "/admin/review?kind=reply")
     body += card("资源", resources, "/admin/review?kind=resource")
     body += card("待处理举报", reports, "/admin/reports")
-    body += "</div><p><a href=\"/admin/users\">用户管理</a> · <a href=\"/admin/audit\">操作审计</a>"
+    body += "</div><p><a href=\"/admin/users\">用户管理</a> · <a href=\"/admin/links\">友情链接</a> · <a href=\"/admin/audit\">操作审计</a>"
     if auth.is_admin(u) { body += " · <a href=\"/admin/system\">系统状态</a>" }
     body += "</p>"
     return http.html(ui.page("管理后台", body, u, ""))
@@ -317,16 +317,92 @@ export func audit_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): Di
         + strings.join(rows, "") + "</tbody></table></div>", u, ""))
 }
 
+// 友链管理：列表 + 新增 + 删除（前台论坛右栏展示）
+export func links_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    string g = gate(db, u)
+    if g == "login" { return ui.redirect_see_other("/login") }
+    if g == "deny" { return deny() }
+    Array[string] items = []
+    for store.query(db, "SELECT id,name,url,sort_order FROM friend_links ORDER BY sort_order ASC,id ASC", []) to r {
+        items.add("<li><a href=\"" + http.esc(store.str_field(r, "url", ""))
+            + "\" target=\"_blank\" rel=\"noopener noreferrer nofollow\">"
+            + http.esc(store.str_field(r, "name", "")) + "</a>"
+            + "<form method=\"post\" action=\"/admin/links/" + _str(store.int_field(r, "id", 0))
+            + "/delete\" class=\"inline-form\" data-confirm=\"删除这个友链？\">" + ui.csrf_field(u)
+            + "<button class=\"link-btn danger\" type=\"submit\">删除</button></form></li>")
+    }
+    string list = "<p class=\"community-muted\">还没有友链。</p>"
+    if items.len() > 0 { list = "<ul class=\"invite-list\">" + strings.join(items, "") + "</ul>" }
+    string body = "<h1>友情链接</h1>"
+        + "<form method=\"post\" action=\"/admin/links\" class=\"community-form\">" + ui.csrf_field(u)
+        + "<label>名称<input name=\"name\" required maxlength=\"40\"></label>"
+        + "<label>地址（http:// 或 https://）<input name=\"url\" required maxlength=\"200\"></label>"
+        + "<button class=\"community-btn primary\" type=\"submit\">添加</button></form>" + list
+    return http.html(ui.page("友情链接", body, u, ""))
+}
+
+export func links_add(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    string g = gate(db, u)
+    if g == "login" { return ui.redirect_see_other("/login") }
+    if g == "deny" { return deny() }
+    string bad = require_write(req, db, u, cfg)
+    if bad != "" { return http.status(400, bad) }
+    string name = strings.trim(f(req, "name"))
+    string url = strings.trim(f(req, "url"))
+    if name.len() < 1 or name.len() > 40 { return http.status(400, "名称需为 1–40 字符") }
+    if url.len() > 200 or not (strings.starts_with(url, "http://") or strings.starts_with(url, "https://")) {
+        return http.status(400, "地址必须以 http:// 或 https:// 开头")
+    }
+    store.insert(db, "INSERT INTO friend_links(name,url,sort_order,created_at) VALUES (?,?,0,?)",
+        [name, url, store.now()])
+    auth.audit(db, u, "admin.link_add", "link", 0, "", name + " " + url, "")
+    return ui.redirect_see_other("/admin/links")
+}
+
+export func links_delete(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    string g = gate(db, u)
+    if g == "login" { return ui.redirect_see_other("/login") }
+    if g == "deny" { return deny() }
+    string bad = require_write(req, db, u, cfg)
+    if bad != "" { return http.status(400, bad) }
+    int id = http.intParam(req, "id", 0)
+    if id <= 0 { return http.status(400, "参数不合法") }
+    store.exec(db, "DELETE FROM friend_links WHERE id=?", [id])
+    auth.audit(db, u, "admin.link_delete", "link", id, "", "", "")
+    return ui.redirect_see_other("/admin/links")
+}
+
+// 公告横幅（settings.announcement）：前台论坛列表顶部展示
+export func announcement_post(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    string g = gate(db, u)
+    if g == "login" { return ui.redirect_see_other("/login") }
+    if g == "deny" { return deny() }
+    string bad = require_write(req, db, u, cfg)
+    if bad != "" { return http.status(400, bad) }
+    string text = strings.trim(f(req, "text"))
+    if text.len() > 300 { return http.status(400, "公告最多 300 字符") }
+    store.exec(db, "INSERT INTO settings(key,value) VALUES ('announcement',?)"
+        + " ON CONFLICT(key) DO UPDATE SET value=excluded.value", [text])
+    auth.audit(db, u, "admin.announcement", "settings", 0, "", text, "")
+    return ui.redirect_see_other("/admin/system?announce=1")
+}
+
 export func system_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
     if not auth.is_admin(u) { return deny() }
     int users = store.scalar(db, "SELECT count(*) AS n FROM users", [])
     int topics = store.scalar(db, "SELECT count(*) AS n FROM forum_topics", [])
+    string announce = store.str_field(store.one(db, "SELECT value FROM settings WHERE key='announcement'", []),
+        "value", "")
     string body = "<h1>系统状态</h1><div class=\"community-card\"><p>数据库迁移版本："
         + _str(store.SCHEMA_VERSION) + "</p><p>用户 " + _str(users)
         + " · 主题 " + _str(topics) + "</p><p>community.db：" + http.esc(cfg.community_db)
         + "</p><p>docs.db：" + http.esc(cfg.docs_db) + "</p><p>备份目录：" + http.esc(cfg.backup_dir) + "</p>"
         + "<form method=\"post\" action=\"/admin/backup\">" + ui.csrf_field(u)
-        + "<button class=\"community-btn primary\" name=\"action\" value=\"backup\">立即一致性备份</button></form></div>"
+        + "<button class=\"community-btn primary\" name=\"action\" value=\"backup\">立即一致性备份</button></form>"
+        + "<h3>公告横幅</h3><p class=\"community-muted\">显示在论坛列表顶部；留空保存即关闭。</p>"
+        + "<form method=\"post\" action=\"/admin/announcement\" class=\"community-form\">" + ui.csrf_field(u)
+        + "<label>公告内容<input name=\"text\" maxlength=\"300\" value=\"" + http.esc(announce) + "\"></label>"
+        + "<button class=\"community-btn\" type=\"submit\">保存公告</button></form></div>"
     return http.html(ui.page("系统状态", body, u, ""))
 }
 

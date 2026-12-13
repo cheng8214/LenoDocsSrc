@@ -40,7 +40,8 @@ export func handles(string path): bool {
         or path == "/login" or path == "/register" or path == "/logout"
         or path == "/me" or strings.starts_with(path, "/me/")
         or strings.starts_with(path, "/account/")
-        or path == "/comments" or path == "/reports"
+        or path == "/comments" or path == "/reports" or strings.starts_with(path, "/comments/")
+        or path == "/checkin"
         or path == "/media/upload" or strings.starts_with(path, "/media/")
         or path == "/resources" or strings.starts_with(path, "/resources/")
 }
@@ -71,7 +72,19 @@ export func dispatch(Dict req, Database db, CurrentUser u, SiteConfig cfg, strin
 
     // 通用评论与举报
     if path == "/comments" and m == "POST" { return comments.create_comment(req, db, u, cfg) }
+    if strings.starts_with(path, "/comments/") and strings.ends_with(path, "/delete") and m == "POST" {
+        Array[string] ps = strings.split(path, "/")
+        req.set("params", param_map("id", seg(ps, 2)))
+        return comments.delete_comment(req, db, u, cfg)
+    }
     if path == "/reports" and m == "POST" { return comments.report_post(req, db, u, cfg) }
+
+    // 签到与邀请
+    if path == "/checkin" and m == "POST" { return accounts.checkin_post(req, db, u, cfg) }
+    if path == "/me/invite" {
+        if m == "GET" { return accounts.invite_page(req, db, u, cfg) }
+        if m == "POST" { return accounts.invite_create(req, db, u, cfg) }
+    }
 
     // 图片：上传（登录+CSRF+限流）与读取（只认生成的文件名形状）
     if path == "/media/upload" and m == "POST" { return media.upload(req, db, u, cfg) }
@@ -102,10 +115,15 @@ export func dispatch(Dict req, Database db, CurrentUser u, SiteConfig cfg, strin
         string action = seg(ps, 4)
         req.set("params", {id: id})
         if action == "" and m == "GET" { return forum.topic_detail(req, db, u, cfg) }
+        if action == "reply" and seg(ps, 6) == "delete" and m == "POST" {
+            req.set("params", {id: id, rid: seg(ps, 5)})
+            return forum.delete_reply(req, db, u, cfg)
+        }
         if action == "reply" and m == "POST" { return forum.reply_post(req, db, u, cfg) }
         if action == "moderate" and m == "POST" { return forum.moderate_post(req, db, u, cfg) }
         if action == "vote" and m == "POST" { return forum.vote_toggle(req, db, u, cfg) }
         if action == "favorite" and m == "POST" { return forum.favorite_toggle(req, db, u, cfg) }
+        if action == "delete" and m == "POST" { return forum.delete_topic(req, db, u, cfg) }
         if action == "edit" {
             if m == "GET" { return forum.edit_page(req, db, u, cfg) }
             if m == "POST" { return forum.edit_post(req, db, u, cfg) }
@@ -149,6 +167,16 @@ export func dispatch(Dict req, Database db, CurrentUser u, SiteConfig cfg, strin
     }
     if path == "/admin/audit" and m == "GET" { return admin.audit_page(req, db, u, cfg) }
     if path == "/admin/system" and m == "GET" { return admin.system_page(req, db, u, cfg) }
+    if path == "/admin/announcement" and m == "POST" { return admin.announcement_post(req, db, u, cfg) }
+    if path == "/admin/links" {
+        if m == "GET" { return admin.links_page(req, db, u, cfg) }
+        if m == "POST" { return admin.links_add(req, db, u, cfg) }
+    }
+    if strings.starts_with(path, "/admin/links/") and strings.ends_with(path, "/delete") and m == "POST" {
+        Array[string] ps = strings.split(path, "/")
+        req.set("params", param_map("id", seg(ps, 3)))
+        return admin.links_delete(req, db, u, cfg)
+    }
     if path == "/admin/backup" and m == "POST" { return admin.backup_post(req, db, u, cfg) }
 
     // 已识别前缀但方法/路径没有对应处理器：明确 404/405，不回退成静态站 404 混淆。

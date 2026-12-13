@@ -9,7 +9,7 @@ import times
 import "sqlite3" as sql
 use sql.(Database, Statement)
 
-export const int SCHEMA_VERSION = 2
+export const int SCHEMA_VERSION = 3
 
 export func open_db(string path, bool writable): Database {
     sql.initialize()
@@ -304,6 +304,28 @@ func migration_v2(Database db) {
     exec(db, "UPDATE users SET level=1+MIN(9,points/100)", [])
 }
 
+// v3（2026-12-13）：社区运营底座。
+//   · checkins：每日签到（每人每天一行，重复签到靠主键挡住；积分记在行里便于回溯）
+//   · invitations：邀请码（注册时消费，邀请人得积分）
+//   · friend_links：友链（管理员录入，前台右栏展示）
+//   · settings：站点级键值（目前用于公告横幅）
+func migration_v3(Database db) {
+    exec(db, "CREATE TABLE checkins ("
+        + "user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,"
+        + "day TEXT NOT NULL, points INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL,"
+        + "PRIMARY KEY(user_id,day))", [])
+    exec(db, "CREATE INDEX idx_checkins_day ON checkins(day)", [])
+    exec(db, "CREATE TABLE invitations ("
+        + "code TEXT PRIMARY KEY, inviter_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,"
+        + "created_at INTEGER NOT NULL, used_by INTEGER NOT NULL DEFAULT 0,"
+        + "used_at INTEGER NOT NULL DEFAULT 0)", [])
+    exec(db, "CREATE INDEX idx_invitations_inviter ON invitations(inviter_id)", [])
+    exec(db, "CREATE TABLE friend_links ("
+        + "id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, url TEXT NOT NULL,"
+        + "sort_order INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL)", [])
+    exec(db, "CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL DEFAULT '')", [])
+}
+
 export func migrate(Database db): int {
     exec(db, "CREATE TABLE IF NOT EXISTS schema_migrations ("
         + "version INTEGER PRIMARY KEY, applied_at INTEGER NOT NULL, checksum TEXT NOT NULL DEFAULT '')", [])
@@ -336,6 +358,19 @@ export func migrate(Database db): int {
             throw e
         }
         current = 2
+    }
+    if current < 3 {
+        exec(db, "BEGIN IMMEDIATE", [])
+        try {
+            migration_v3(db)
+            insert(db, "INSERT INTO schema_migrations(version,applied_at,checksum) VALUES (?,?,?)",
+                [3, now(), "v3"])
+            exec(db, "COMMIT", [])
+        } catch e {
+            try { exec(db, "ROLLBACK", []) } catch e2 { print("[db] 回滚失败：" + _str(e2) + "\n") }
+            throw e
+        }
+        current = 3
     }
     string check = _str(scalar_one_text(db, "PRAGMA integrity_check"))
     if check != "ok" { throw "community.db integrity_check=" + check }

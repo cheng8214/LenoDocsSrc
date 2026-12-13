@@ -356,12 +356,24 @@
     });
   }
 
+  // ---------- 危险操作确认（删除等） ----------
+  function initConfirm() {
+    document.addEventListener('submit', function (ev) {
+      var form = ev.target;
+      var msg = form && form.getAttribute && form.getAttribute('data-confirm');
+      if (msg && !window.confirm(msg)) {
+        ev.preventDefault();
+      }
+    });
+  }
+
   function init() {
     var boxes = document.querySelectorAll('.media-input');
     for (var i = 0; i < boxes.length; i++) bindUpload(boxes[i]);
     var bars = document.querySelectorAll('.md-toolbar');
     for (var j = 0; j < bars.length; j++) bindToolbar(bars[j]);
     initLightbox();
+    initConfirm();
   }
 
   if (document.readyState === 'loading') {

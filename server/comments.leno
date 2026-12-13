@@ -65,10 +65,40 @@ export func create_comment(Dict req, Database db, CurrentUser u, SiteConfig cfg)
         + "(target_type,target_id,parent_id,author_id,body,status,created_at)"
         + " VALUES (?,?,?,?,?,?,?)",
         [target_type, target_id, parent_id, u.id, body, status, store.now()])
+    // 「有人回复了你的评论」：只通知父评论作者，且不通知自己
+    if parent_id > 0 and status == "published" {
+        Dict parent_author = store.one(db, "SELECT author_id FROM comments WHERE id=?", [parent_id])
+        int notify_uid = store.int_field(parent_author, "author_id", 0)
+        if notify_uid > 0 and notify_uid != u.id {
+            string snippet = body
+            if snippet.len() > 80 { snippet = snippet.slice(0, 79) + "…" }
+            auth.notify(db, notify_uid, "comment_reply", "有人回复了你的评论", snippet,
+                back + "#comment-" + _str(cid))
+        }
+    }
     if status == "pending" {
         return ui.redirect_see_other(back + (if strings.has(back, "?") then "&" else "?") + "comment=pending#comment-" + _str(cid))
     }
     return ui.redirect_see_other(back + "#comment-" + _str(cid))
+}
+
+// 删除评论（作者本人或版主）：软删除，列表立刻不可见
+export func delete_comment(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    if u.id == 0 { return ui.redirect_see_other("/login") }
+    if not auth.csrf_ok(req, u) or not accounts.same_origin(req, cfg) {
+        return http.status(400, "CSRF/来源校验失败")
+    }
+    int id = http.intParam(req, "id", 0)
+    Dict c = store.one(db, "SELECT id,author_id,target_type,target_id,deleted_at FROM comments WHERE id=?", [id])
+    if c.len() == 0 or store.int_field(c, "deleted_at", 0) > 0 { return ui.not_found(u, "评论") }
+    if u.id != store.int_field(c, "author_id", 0) and not auth.can_moderate(u) {
+        return ui.forbid(u)
+    }
+    store.exec(db, "UPDATE comments SET deleted_at=? WHERE id=?", [store.now(), id])
+    auth.audit(db, u, "comment.delete", "comment", id, "", "deleted", "")
+    string back = form_value(req, "back")
+    if not strings.starts_with(back, "/") or strings.starts_with(back, "//") { back = "/forum" }
+    return ui.redirect_see_other(back + "?comment=deleted")
 }
 
 export func comments_html(Database db, string target_type, int target_id, string back_path,
@@ -105,6 +135,12 @@ export func comments_html(Database db, string target_type, int target_id, string
                 + "<input type=\"hidden\" name=\"target_id\" value=\"" + _str(store.int_field(c, "id", 0)) + "\">"
                 + "<input type=\"hidden\" name=\"back\" value=\"" + http.esc(back_path) + "\">"
                 + "<input type=\"hidden\" name=\"reason\" value=\"举报评论\"><button class=\"link-btn\">举报</button></form>" else "")
+            + (if u.id == store.int_field(c, "author_id", 0) or auth.can_moderate(u)
+               then "<form method=\"post\" action=\"/comments/" + _str(store.int_field(c, "id", 0))
+                   + "/delete\" class=\"inline-form\" data-confirm=\"确认删除这条评论？\">" + ui.csrf_field(u)
+                   + "<input type=\"hidden\" name=\"back\" value=\"" + http.esc(back_path) + "\">"
+                   + "<button class=\"link-btn danger\" type=\"submit\">删除</button></form>"
+               else "")
             + "</article>")
     }
     out.add("</section>")
