@@ -539,8 +539,18 @@ export func audit_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): Di
     return http.html(ui.page("审计日志", body, u, ""))
 }
 
+// CSV 单元格：先按 RFC4180 加引号并把 `"` 转成 `""`，再挡**公式注入**。
+//   ★ 2026-12-14：before_json / after_json 里含用户可控内容（帖子标题等），
+//   以 `=` `+` `-` `@`（或制表/回车）开头的单元格被 Excel 打开时会当公式执行（DDE）。
+//   前缀一个单引号即可让 Excel 按文本处理（单元格显示内容不变）。
 func csv_cell(string s): string {
-    return "\"" + strings.replace(s, "\"", "\"\"") + "\""
+    var t = s
+    if strings.starts_with(t, "=") or strings.starts_with(t, "+")
+        or strings.starts_with(t, "-") or strings.starts_with(t, "@")
+        or strings.starts_with(t, "\t") or strings.starts_with(t, "\r") {
+        t = "'" + t
+    }
+    return "\"" + strings.replace(t, "\"", "\"\"") + "\""
 }
 
 export func audit_csv(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {

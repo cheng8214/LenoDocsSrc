@@ -52,9 +52,13 @@ export func load_config(string root): SiteConfig {
     c.log_dir = env_str("DOCS_LOG_DIR", base)
     c.production = env_bool("DOCS_PRODUCTION", false) or env_str("DOCS_ENV", "development") == "production"
     c.public_origin = env_str("DOCS_PUBLIC_ORIGIN", "")
-    // 生产默认 Secure；本地 http://127.0.0.1 开发默认关闭。显式 DOCS_COOKIE_SECURE 优先。
+    // ★ 2026-12-14：**默认加 Secure**。
+    //   线上实测事故：站点只经 HTTPS 隧道对外，但没有设 DOCS_PRODUCTION，
+    //   于是 leno_sid 一直没有 Secure 标志（一旦出现明文入口就能被回传 ✗）。
+    //   本地测试脚本本来就显式 `DOCS_COOKIE_SECURE=0`（tests/ops_drill.ps1、e2e_community.ps1），
+    //   所以默认 true 不会影响本地 http 调试；显式 DOCS_COOKIE_SECURE 仍然优先。
     string secure_env = env_str("DOCS_COOKIE_SECURE", "")
-    c.cookie_secure = if secure_env == "" then c.production else env_bool("DOCS_COOKIE_SECURE", c.production)
+    c.cookie_secure = if secure_env == "" then true else env_bool("DOCS_COOKIE_SECURE", true)
     c.trust_proxy = env_bool("DOCS_TRUST_PROXY", false)
     c.trusted_ip_header = env_str("DOCS_TRUSTED_IP_HEADER", "X-Forwarded-For")
     c.session_ttl = env_int("DOCS_SESSION_TTL", 604800)

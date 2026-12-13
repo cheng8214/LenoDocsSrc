@@ -38,3 +38,6 @@ backups/
 *.db.old
 downloads.log
 pageviews.log
+# 访问量改版（2026-12-14）：汇总文件 + 按天明细目录，都是运行时产物
+pageviews.sum
+pageviews/

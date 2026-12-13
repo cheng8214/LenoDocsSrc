@@ -52,7 +52,10 @@ var g_dl = ""
 var g_counts = ""
 // 网站访问量（一行一次：`epoch\t路径`）。静态资源不记：只在前端对 html 页面上报一次 /api/hit，
 //   避免 css/js/图片把数字灌水；放 downloads.log 同一层，均不进仓库。
-var g_pv = ""
+// 访问量汇总（`total\ttoday\tdayStart`，几十字节）：统计只读它，不再扫日志。
+var g_pv_sum = ""
+// 访问量明细目录（按天分文件、封顶 2MB），只用于排查。
+var g_pv_log_dir = ""
 // 可重建的 API/全文索引库（在 site/ 外，构建整目录替换不会碰到它）。
 var g_docs_db = ""
 // 社区路径/数据库配置；main 中初始化，worker 继承同一份只读配置。
@@ -254,21 +257,121 @@ func h_dlc(Dict req): Dict {
     return http.redirect("/dl/" + name)
 }
 
-// 访问量上报：前端每个 html 页面加载后调一次 /api/hit（只记页面，不记静态资源）。
-//   路径只取一段并限长，防止把查询串/超长 URL 写进日志。
-func h_hit(Dict req): Dict {
-    if g_pv == "" { return http.json({ok: false}) }
-    string path = _str(req.get("path", "/"))
-    if path.len() > 160 { path = path.slice(0, 159) }
+// ---------------------------------------------------------------- 访问量
+// ★ 2026-12-14 重做：旧实现有三个问题（线上实测确认）
+//   ① 写的是 `req.path`，而该值恒为 "/api/hit" ⇒ 日志每行一样，统计变成"接口被调用次数"；
+//   ② 单个 pageviews.log 无限追加、无轮转 ⇒ 谁都能把日志刷到撑满磁盘；
+//   ③ /api/stats 每次把整份日志读进内存再逐行数 ⇒ 免鉴权的内存/CPU 放大器。
+//   现在：明细按天分文件并封顶（只用于排查），统计走 pageviews.sum 这个几十字节的汇总文件。
+const int PV_LOG_MAX = 2097152                 // 明细每天封顶 2MB
+
+func pv_day_start(): int {
+    int nowSec = times.now()
+    return nowSec - (nowSec % 86400)           // 当天 00:00 的 epoch 秒（UTC，与旧口径一致）
+}
+
+// 读汇总：返回 [total, today, dayStart]，文件缺失/损坏按 0
+func pv_read(): Array[string] {
+    if g_pv_sum == "" or not files.exists(g_pv_sum) { return ["0", "0", "0"] }
     try {
-        var fp = files.open(g_pv, "ab")
+        var ps = strings.split(_str(files.read(g_pv_sum)).trim(), "\t")
+        if ps.len() < 3 { return ["0", "0", "0"] }
+        return [_str(ps[0]).trim(), _str(ps[1]).trim(), _str(ps[2]).trim()]
+    } catch e {
+        return ["0", "0", "0"]
+    }
+}
+
+func pv_bump(): void {
+    if g_pv_sum == "" { return }
+    var v = pv_read()
+    int total = 0
+    int today = 0
+    int day = 0
+    try { total = _int(v[0]) } catch e { total = 0 }
+    try { today = _int(v[1]) } catch e { today = 0 }
+    try { day = _int(v[2]) } catch e { day = 0 }
+    int dayStart = pv_day_start()
+    if day != dayStart { today = 1 } else { today = today + 1 }
+    try {
+        files.write(g_pv_sum, _str(total + 1) + "\t" + _str(today) + "\t" + _str(dayStart) + "\n")
+    } catch e {
+        print("[pv] 写汇总失败：" + _str(e) + "\n")
+    }
+}
+
+// 明细按天追加，超过 PV_LOG_MAX 就不再写（统计已经不依赖它）
+func pv_log_append(string path): void {
+    if g_pv_log_dir == "" { return }
+    string f = dirs.join(g_pv_log_dir, times.format(times.now(), "%Y%m%d") + ".log")
+    try {
+        if files.exists(f) and files.size(f) >= PV_LOG_MAX { return }
+        var fp = files.open(f, "ab")
         if fp != null {
             fp.write(_str(times.now()) + "\t" + path + "\n")
             fp.close()
         }
     } catch e {
-        print("[pv] 写访问量失败：" + _str(e) + "\n")
+        print("[pv] 写明细失败：" + _str(e) + "\n")
     }
+}
+
+// 一次性迁移：旧版本把每次访问追加到单个 pageviews.log（无轮转，且记的是 /api/hit）。
+//   第一次启动新版时只数一次行数写进汇总，之后统计不再扫全文件。
+func pv_migrate_once(): void {
+    if g_pv_sum == "" or files.exists(g_pv_sum) { return }
+    string legacy = dirs.join(dirs.join(g_root, ".."), "pageviews.log")
+    if not files.exists(legacy) { return }
+    int total = 0
+    int today = 0
+    int dayStart = pv_day_start()
+    try {
+        for strings.lines(_str(files.read(legacy))) to ln {
+            string s = _str(ln).trim()
+            if s == "" { continue }
+            total = total + 1
+            int tab = s.find("\t")
+            if tab > 0 {
+                try {
+                    if _int(s.slice(0, tab - 1)) >= dayStart { today = today + 1 }
+                } catch e {
+                    print("[pv] 迁移时跳过一行坏数据\n")
+                }
+            }
+        }
+        files.write(g_pv_sum, _str(total) + "\t" + _str(today) + "\t" + _str(dayStart) + "\n")
+        print("访问量已迁移到汇总文件：" + _str(total) + " 次（旧日志 " + legacy + " 可删）\n")
+    } catch e {
+        print("[pv] 迁移失败：" + _str(e) + "\n")
+    }
+}
+
+// 被访问的页面路径：从 Referer 还原（同源才认），其次 query 的 p=；都拿不到就不记。
+//   只保留站内绝对路径、去掉查询串与换行/制表符（防日志行伪造）、限长 160。
+func hit_path(Dict req): string {
+    string p = ""
+    string ref = http.header(req, "Referer", "")
+    string base = site_base()
+    if ref != "" and base != "" and strings.starts_with(ref, base) {
+        p = strings.take(ref, base.len(), ref.len() - base.len())
+    }
+    if p == "" { p = http.query(req, "p", "") }
+    if p == "" { return "" }
+    int qs = strings.find(p, "?")
+    if qs >= 0 { p = strings.take(p, 0, qs) }
+    if not strings.starts_with(p, "/") { return "" }
+    p = strings.replace(strings.replace(strings.replace(p, "\r", ""), "\n", ""), "\t", "")
+    if p.len() > 160 { p = p.take(0, 159) }
+    return p
+}
+
+// 访问量上报：前端每个 html 页面加载后调一次 /api/hit
+func h_hit(Dict req): Dict {
+    if g_pv_sum == "" { return http.json({ok: false}) }
+    string path = hit_path(req)
+    if path == "" { return http.json({ok: true}) }     // 不是站内页面（爬虫/无 Referer）：不计
+    pv_bump()
+    pv_log_append(path)
     return http.json({ok: true})
 }
 
@@ -292,30 +395,15 @@ func h_stats(Dict req): Dict {
             print("[stats] 读计数失败：" + _str(e) + "\n")
         }
     }
+    // 访问量只读汇总文件（几十字节）：不再每次扫整份日志
+    var v = pv_read()
     int pv = 0
     int today = 0
-    if files.exists(g_pv) {
-        try {
-            int nowSec = times.now()
-            int dayStart = nowSec - (nowSec % 86400)          // 当天 00:00 的 epoch 秒
-            var raw = files.read(g_pv)
-            for strings.lines(_str(raw)) to ln {
-                string s = _str(ln).trim()
-                if s == "" { continue }
-                pv += 1
-                int tab = s.find("\t")
-                if tab > 0 {
-                    try {
-                        if _int(s.slice(0, tab - 1)) >= dayStart { today += 1 }
-                    } catch e {
-                        print("[stats] 访问量行解析失败：" + _str(e) + "\n")
-                    }
-                }
-            }
-        } catch e {
-            print("[stats] 读访问量失败：" + _str(e) + "\n")
-        }
-    }
+    int day = 0
+    try { pv = _int(v[0]) } catch e { pv = 0 }
+    try { today = _int(v[1]) } catch e { today = 0 }
+    try { day = _int(v[2]) } catch e { day = 0 }
+    if day != pv_day_start() { today = 0 }             // 跨天：今天的数从 0 开始显示
     return http.json({counts: counts, pv: pv, today: today})
 }
 
@@ -329,7 +417,11 @@ func add_headers(Dict req, Dict[string, any] res): Dict[string, any] {
     string path = _str(req.get("path", "/"))
     // /search 由本文件的 h_search 渲染（不在社区 dispatch 里），但同样是动态页：
     //   no-store + CSP + 不走静态 404 模板。
-    bool dynamic = community.handles(path) or path == "/search"
+    // ★ 2026-12-14：/media/ 下是"上传后回源读文件"，属于静态读取，**不能**按动态页处理。
+    //   旧实现把整段 /media/ 都当动态 ⇒ 图片响应被改成 no-store（每张图都不缓存，永远回源）
+    //   且把 media.leno 设的 `default-src 'none'; sandbox` CSP 覆盖成页面级 CSP（防护变松 ✗）。
+    bool is_media_read = strings.starts_with(path, "/media/") and path != "/media/upload"
+    bool dynamic = (community.handles(path) and not is_media_read) or path == "/search"
     if st == 404 and not dynamic
         and (strings.ends_with(path, ".html") or path == "/" or not strings.has(path, ".")) {
         string page404 = dirs.join(g_root, "404.html")
@@ -345,6 +437,10 @@ func add_headers(Dict req, Dict[string, any] res): Dict[string, any] {
     if hv is Dict => old { h = old }
     h.set("X-Content-Type-Options", "nosniff")
     h.set("Referrer-Policy", "strict-origin-when-cross-origin")
+    // ★ 2026-12-14：补 HSTS。站点对外只有 HTTPS（实测 http:// 连不上），
+    //   但原来一个 Strict-Transport-Security 都没有 ⇒ 无法阻止降级/首次明文跳转。
+    //   明文请求下浏览器会忽略这个头（RFC 6797），所以无条件发是安全的。
+    h.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
     if dynamic {
         // 动态页含登录态/个人内容：禁止共享缓存和被嵌入第三方页面。
         h.set("Cache-Control", "no-store")
@@ -365,8 +461,14 @@ func add_headers(Dict req, Dict[string, any] res): Dict[string, any] {
         // 发行包：文件名带版本号 ⇒ 同名内容不会变，缓存一天（Range 断点续传照样可用）
         or strings.ends_with(path, ".zip") or strings.ends_with(path, ".7z")
         or strings.ends_with(path, ".tar") or strings.ends_with(path, ".gz")
-    string cc = if is_bin then "public, max-age=86400" else "no-cache"
-    if not dynamic { h.set("Cache-Control", cc) }
+    if not dynamic {
+        // 处理器自己算过缓存策略的（/media/ 的 immutable）就别覆盖
+        if not h.has("Cache-Control") {
+            string cc = if is_bin then "public, max-age=86400" else "no-cache"
+            h.set("Cache-Control", cc)
+        }
+        if not h.has("X-Frame-Options") { h.set("X-Frame-Options", "SAMEORIGIN") }
+    }
     res.set("headers", h)
     return res
 }
@@ -416,7 +518,10 @@ main() {
     if not dirs.is_dir(g_dl) { g_dl = "" }
     // 计数文件放站点目录的上一级（= exe 所在目录 / 仓库根），和 dl/ 同级
     g_counts = dirs.join(dirs.join(root, ".."), "downloads.log")
-    g_pv = dirs.join(dirs.join(root, ".."), "pageviews.log")
+    g_pv_sum = dirs.join(dirs.join(root, ".."), "pageviews.sum")
+    g_pv_log_dir = dirs.join(dirs.join(root, ".."), "pageviews")
+    try { dirs.mkdir_p(g_pv_log_dir) } catch e { print("[pv] 建明细目录失败：" + _str(e) + "\n") }
+    pv_migrate_once()
     g_cfg = cfgmod.load_config(root)
     cfgmod.ensure_data_dirs(g_cfg)
     g_docs_db = g_cfg.docs_db
