@@ -986,28 +986,78 @@ func new_topic_response(CurrentUser u, Array[Dict] cats, string title, string bo
                         int category_id, string error_msg, int status_code,
                         string action_url = "/forum/new", string heading = "发布主题",
                         int topic_id = 0, string draft_note = ""): Dict {
-    string body_html = "<section class=\"community-card narrow\"><h1>" + http.esc(heading) + "</h1>"
-        + "<p class=\"community-muted\">标题 3–120 字符，正文 2–50000 字符；支持 Markdown。标签最多 5 个。</p>"
-        + ui.error_box(error_msg)
-        + (if draft_note != "" then ui.ok_box(draft_note) else "")
-        + "<form method=\"post\" action=\"" + http.esc(action_url) + "\" class=\"community-form\""
-        + (if topic_id == 0 then " data-draft-autosave=\"1\"" else "") + ">" + ui.csrf_field(u)
-        + "<label>板块<select name=\"category_id\" required>"
-        + category_options(cats, category_id) + "</select></label>"
-        + "<label>标题<input name=\"title\" value=\"" + http.esc(title)
-        + "\" required minlength=\"3\" maxlength=\"120\"></label>"
-        + "<label>标签（可选，逗号分隔，最多 5 个）<input name=\"tags\" value=\"" + http.esc(tags)
-        + "\" maxlength=\"120\" placeholder=\"例：LenoSDL3, 教程\"></label>"
-        + "<label>正文" + editor_toolbar()
-        + "<textarea name=\"body\" rows=\"14\" required minlength=\"2\" maxlength=\"50000\">"
-        + http.esc(body) + "</textarea></label>"
-        + media_input()
-        + "<button class=\"community-btn primary\" type=\"submit\">"
-        + (if topic_id > 0 then "保存修改" else "提交主题") + "</button>"
-        + " <a class=\"community-btn\" href=\"" + (if topic_id > 0 then "/forum/t/" + _str(topic_id) else "/forum") + "\">取消</a>"
-        + (if topic_id == 0 then " <button class=\"link-btn\" type=\"submit\" formaction=\"/forum/draft/clear\""
-            + " formmethod=\"post\" formnovalidate>清除草稿</button>" else "")
-        + "</form></section>"
+    // 富文本编辑器只改变输入方式：提交时仍把 Markdown 写回 textarea，
+    // 服务端照旧走 md.to_html_safe，不改变存储与审核口径（2026-12-13）。
+    string err_html = ui.error_box(error_msg)
+    string draft_html = ""
+    if draft_note != "" { draft_html = ui.ok_box(draft_note) }
+    string icon_pencil = icons.icon("pencil")
+    string icon_check = icons.icon("check-circle")
+    string icon_tag = icons.icon("tag")
+    string icon_eye = icons.icon("eye")
+    string submit_label = "提交主题"
+    if topic_id > 0 { submit_label = "保存修改" }
+    string cancel_href = "/forum"
+    if topic_id > 0 { cancel_href = "/forum/t/" + _str(topic_id) }
+    string autosave = ""
+    string clear_html = ""
+    if topic_id == 0 {
+        autosave = @" data-draft-autosave=""1"""
+        clear_html = @"<button class=""link-btn"" type=""submit"" formaction=""/forum/draft/clear"" formmethod=""post"" formnovalidate>清除草稿</button>"
+    }
+    string body_html = $@"<section class=""composer-wrap"">
+<header class=""composer-head"">
+  <div class=""composer-head-icon"">{icon_pencil}</div>
+  <div class=""composer-head-copy"">
+    <div class=""composer-kicker"">LENO 开发者社区 · 创作台</div>
+    <h1>{http.esc(heading)}</h1>
+    <p>把问题讲清楚，或者把经验写明白。富文本直接写，Markdown 也随时能切回来。</p>
+  </div>
+</header>
+{err_html}{draft_html}
+<form method=""post"" action=""{http.esc(action_url)}"" class=""community-form composer-form"" data-editor-mode=""rich""{autosave}>{ui.csrf_field(u)}
+<div class=""composer-grid"">
+  <div class=""composer-main"">
+    <section class=""composer-panel"">
+      <div class=""composer-field""><span class=""field-label"">发布到</span>
+        <select name=""category_id"" required>{category_options(cats, category_id)}</select></div>
+      <label class=""composer-field""><span class=""field-label"">标题 <em>3–120 字</em></span>
+        <input name=""title"" value=""{http.esc(title)}"" required minlength=""3"" maxlength=""120"" placeholder=""一句话说清你要讨论什么""></label>
+      <label class=""composer-field""><span class=""field-label"">标签 <em>可选 · 逗号分隔 · 最多 5 个</em></span>
+        <input name=""tags"" value=""{http.esc(tags)}"" maxlength=""120"" placeholder=""例：LenoSDL3, 教程""></label>
+      <div class=""editor-shell"" data-mode=""rich"">
+        <div class=""editor-top"">
+          <div class=""editor-modes"">
+            <button type=""button"" class=""active"" data-mode=""rich"">富文本</button>
+            <button type=""button"" data-mode=""md"">Markdown</button>
+          </div>
+          <span class=""editor-tip"">粘贴截图可直接上传 · 草稿自动保存</span>
+        </div>
+        {editor_toolbar()}
+        <div class=""editor-body"">
+          <div class=""md-rich markdown-body"" contenteditable=""true"" role=""textbox"" aria-multiline=""true"" aria-label=""正文（富文本）"" data-placeholder=""从这里开始写…""></div>
+          <textarea name=""body"" rows=""14"" required minlength=""2"" maxlength=""50000"" aria-label=""正文（Markdown）"">{http.esc(body)}</textarea>
+          <div class=""editor-preview markdown-body"" hidden></div>
+        </div>
+      </div>
+      {media_input()}
+      <div class=""composer-actions"">
+        <button class=""community-btn primary"" type=""submit"">{submit_label}</button>
+        <a class=""community-btn"" href=""{cancel_href}"">取消</a>
+        {clear_html}
+      </div>
+    </section>
+  </div>
+  <aside class=""composer-side"">
+    <div class=""composer-tip""><h3>{icon_check} 好帖子的小配方</h3>
+      <ul><li>标题写结论，不写“求助”两个字</li><li>先说环境（系统 / 版本），再说现象</li><li>贴最小复现代码，而不是整工程</li></ul></div>
+    <div class=""composer-tip""><h3>{icon_tag} 标签怎么用</h3>
+      <p>用模块名 + 主题，比如 <code>LenoSDL3, 布局</code>。标签最多 5 个，逗号分隔。</p></div>
+    <div class=""composer-tip""><h3>{icon_eye} 发布前看一眼</h3>
+      <p>右侧实时预览就是别人看到的样子。发布后正文仍可编辑，带外链的新内容会重新送审。</p></div>
+  </aside>
+</div>
+</form></section>"
     return {status: status_code, body: ui.page(heading, body_html, u, "forum"),
             contentType: "text/html; charset=utf-8", headers: {}}
 }
@@ -1144,17 +1194,22 @@ func editor_toolbar(): string {
         + "<button type=\"button\" data-md=\"bold\" title=\"加粗\" aria-label=\"加粗\"><b>B</b></button>"
         + "<button type=\"button\" data-md=\"italic\" title=\"斜体\" aria-label=\"斜体\"><i>I</i></button>"
         + "<button type=\"button\" data-md=\"strike\" title=\"删除线\" aria-label=\"删除线\"><s>S</s></button>"
+        + "<button type=\"button\" data-md=\"heading\" title=\"小标题\" aria-label=\"小标题\">H</button>"
         + "<span class=\"md-sep\"></span>"
         + "<button type=\"button\" data-md=\"quote\" title=\"引用\" aria-label=\"引用\">" + icons.icon("quote") + "</button>"
         + "<button type=\"button\" data-md=\"code\" title=\"代码\" aria-label=\"代码\">" + icons.icon("code") + "</button>"
-        + "<button type=\"button\" data-md=\"list\" title=\"列表\" aria-label=\"列表\">" + icons.icon("list") + "</button>"
+        + "<button type=\"button\" data-md=\"list\" title=\"无序列表\" aria-label=\"无序列表\">" + icons.icon("list") + "</button>"
+        + "<button type=\"button\" data-md=\"olist\" title=\"有序列表\" aria-label=\"有序列表\">1.</button>"
         + "<button type=\"button\" data-md=\"link\" title=\"链接\" aria-label=\"链接\">" + icons.icon("link") + "</button>"
         + "<span class=\"md-sep\"></span>"
         + "<button type=\"button\" data-md=\"image\" title=\"插入图片\" aria-label=\"插入图片\">" + icons.icon("image") + "</button>"
         + "<button type=\"button\" data-md=\"file\" title=\"添加附件\" aria-label=\"添加附件\">" + icons.icon("paperclip") + "</button>"
         + "<button type=\"button\" data-md=\"emoji\" title=\"表情\" aria-label=\"表情\">" + icons.icon("smile") + "</button>"
+        + "<span class=\"md-sep\"></span>"
+        + "<button type=\"button\" data-md=\"undo\" title=\"撤销\" aria-label=\"撤销\">↶</button>"
+        + "<button type=\"button\" data-md=\"redo\" title=\"重做\" aria-label=\"重做\">↷</button>"
         + "<span class=\"md-count\" aria-live=\"off\"></span>"
-        + "<button type=\"button\" data-md=\"preview\" title=\"预览\" aria-label=\"预览\">" + icons.icon("eye") + "</button>"
+        + "<button type=\"button\" data-md=\"preview\" title=\"显示/隐藏预览\" aria-label=\"预览\">" + icons.icon("eye") + "</button>"
         + "<a class=\"md-advanced\" href=\"/forum/new\">高级模式</a>"
         + "<div class=\"md-emoji-panel\" hidden>" + strings.join(picks, "") + "</div>"
         + "</div>"

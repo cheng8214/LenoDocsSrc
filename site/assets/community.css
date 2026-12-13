@@ -153,6 +153,64 @@
 .md-draft { padding: 0 6px; color: var(--muted); font-size: 11.5px; }
 .md-preview { min-height: 140px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 0 0 3px 3px; background: var(--panel); font-size: 14px; }
 .md-preview[hidden] { display: none; }
+
+/* 发帖创作台（2026-12-13）：富文本 + 实时预览，提交仍是 Markdown */
+.composer-wrap { max-width: 1120px; margin: 0 auto; }
+.composer-head { display: flex; align-items: center; gap: 16px; margin: 4px 0 22px; }
+.composer-head-icon { flex: none; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 14px; background: var(--accent, #2f6feb); color: #fff; }
+.composer-head-icon .i { width: 26px; height: 26px; }
+.composer-kicker { color: var(--accent, #2f6feb); font-size: 11px; font-weight: 800; letter-spacing: .12em; }
+.composer-head h1 { margin: 3px 0 5px; font-size: 28px; letter-spacing: -.02em; }
+.composer-head p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
+.composer-grid { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 18px; align-items: start; }
+.composer-panel { padding: 26px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); }
+.composer-field { display: flex; flex-direction: column; gap: 8px; margin-bottom: 18px; }
+.field-label { color: var(--text); font-size: 13px; font-weight: 650; }
+.field-label em { margin-left: 6px; color: var(--muted); font-size: 12px; font-weight: 400; font-style: normal; }
+.composer-field input, .composer-field select { width: 100%; box-sizing: border-box; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--text); font: inherit; }
+.composer-field input:focus, .composer-field select:focus, .md-rich:focus { outline: none; border-color: var(--accent, #2f6feb); box-shadow: 0 0 0 3px rgba(47, 111, 235, .14); }
+.composer-field input::placeholder { color: var(--muted); }
+.editor-shell { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--bg); }
+.editor-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border-bottom: 1px solid var(--line); background: var(--bg-soft); }
+.editor-modes { display: inline-flex; gap: 2px; padding: 3px; border-radius: 9px; background: var(--code-bg); }
+.editor-modes button { padding: 6px 14px; border: 0; border-radius: 7px; background: transparent; color: var(--muted); cursor: pointer; font: 600 12px/1.4 inherit; }
+.editor-modes button.active { background: var(--panel); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.editor-tip { color: var(--muted); font-size: 12px; }
+.composer-form .md-toolbar { min-height: 42px; gap: 3px; padding: 7px 10px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: var(--bg-soft); }
+.composer-form .md-toolbar button { min-width: 30px; height: 30px; padding: 0 8px; border-radius: 7px; }
+.composer-form .md-toolbar button:hover { border-color: transparent; background: var(--panel); color: var(--accent, #2f6feb); }
+.composer-form .md-toolbar .i { width: 16px; height: 16px; }
+.editor-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 360px; }
+.composer-form textarea[name="body"] { padding: 18px 20px; border: 0; border-radius: 0; background: var(--bg); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+.md-rich { min-height: 360px; padding: 18px 20px; border: 1px solid transparent; background: var(--bg); color: var(--text); font-size: 15px; line-height: 1.8; overflow-wrap: anywhere; }
+.md-rich:empty:before { content: attr(data-placeholder); color: var(--muted); }
+.editor-preview { padding: 18px 20px; border-left: 1px solid var(--line); background: var(--bg-soft); font-size: 14px; overflow-wrap: anywhere; }
+.editor-preview[hidden] { display: none !important; }
+.editor-shell[data-mode="rich"] textarea[name="body"] { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
+.editor-shell[data-mode="md"] textarea[name="body"] { grid-column: 1 / -1; }
+.editor-shell[data-mode="md"] .md-rich { display: none; }
+.editor-shell[data-mode="md"] .editor-preview { display: none; }
+.composer-side { position: sticky; top: 18px; display: flex; flex-direction: column; gap: 14px; }
+.composer-tip { padding: 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg-soft); }
+.composer-tip h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 14px; }
+.composer-tip .i { width: 17px; height: 17px; color: var(--accent, #2f6feb); }
+.composer-tip ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 13px; line-height: 1.8; }
+.composer-tip li { margin: 5px 0; }
+.composer-tip p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.8; }
+.composer-tip code { padding: 1px 5px; border-radius: 4px; background: var(--code-bg); font-size: 12px; }
+.composer-actions { display: flex; align-items: center; gap: 10px; padding-top: 16px; border-top: 1px solid var(--line); }
+.composer-actions .primary { padding: 11px 22px; }
+.composer-actions .link-btn { margin-left: auto; }
+@media (max-width: 900px) {
+  .composer-grid { grid-template-columns: 1fr; }
+  .composer-side { position: static; }
+}
+@media (max-width: 720px) {
+  .composer-panel { padding: 18px; }
+  .editor-body { grid-template-columns: 1fr; }
+  .editor-preview { border-top: 1px solid var(--line); border-left: 0; }
+  .editor-tip { display: none; }
+}
 /* 图片灯箱 */
 .img-lightbox { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(0,0,0,.82); cursor: zoom-out; }
 .img-lightbox[hidden] { display: none; }
