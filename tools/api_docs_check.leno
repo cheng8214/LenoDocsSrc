@@ -1,0 +1,278 @@
+// api_docs_check.leno —— 检查「每个模块的每个导出函数都有 MD API 文档」。
+//
+// 用法：
+//   d:\CLeno\Leno\build\leno.exe tools\api_docs_check.leno
+//   d:\CLeno\Leno\build\leno.exe tools\api_docs_check.leno -q       只打印汇总与缺失清单
+//
+// 为什么要它：
+//   `tools/api_index.leno` 只是把 Markdown 变成可检索索引 —— 文档里没写的函数，
+//   索引里也不会有，API 检索页就永远缺一块。靠人记「新模块要写文档」迟早漏，
+//   所以把「源码导出 ↔ MD API 标题」的覆盖关系做成可执行的检查（2026-12-13）。
+//
+// 口径：
+//   · Leno 模块：扫 `<Leno>/build/leno_module/<Mod>/lib/*.leno` 的 `export func NAME(`
+//     或 `export func NAME[`；对应文档 `LenoDocsSrc/扩展模块/<Mod>.md`。
+//   · C 内置模块：扫 `<Leno>/src/module/**/*.c` 的 native_register_module_method("mod","name", ...)；
+//     对应文档 `module_<mod>.md`（threads/ffi 的历史文件名是 threads_api/ffi_api）。
+//   · 文档里的「已记录」判定：出现 `#### \`name(` / `### \`name(` / `## \`name(` 这类标题
+//     （名称后必须紧跟 `(` 或反引号，避免 `find` 命中 `find_all`）。
+//   · 不检查"参数写没写全"——那是内容质量问题，人工评审；这里只保证**函数没漏**。
+import dirs
+import files
+import strings
+
+const string LENO_ROOT = "D:/CLeno/Leno"
+const string DOCS_ROOT = "D:/CLeno/LenoDocsSrc"
+
+var g_missing = 0
+var g_modules = 0
+var g_exports = 0
+var g_documented = 0
+var g_quiet = false
+
+struct ModReport {
+    string name = ""
+    int exports = 0
+    int documented = 0
+    Array[string] missing = []
+}
+
+func read_text(string path): string {
+    try { return _str(files.read(path)) } catch e { return "" }
+}
+
+// 文档里的「已记录」有几种写法，这里都认：
+//   ① 逐函数标题：`#### \`has(substr)\``
+//   ② API 表格首列：`| \`rmtree(path)\` | Result[FsCount] | … |`
+//   ③ 带模块前缀：`| \`bytes.read_u8(x, o)\` | … |`
+//   ④ 一行合并多个：`| \`read_i16(x,o)\` / \`i32\` / \`i64\` | … |`
+//   名称取到 `(` 为止；带前缀时取最后一个 `.` 之后的部分（`bytes.read_u8` ⇒ `read_u8`）。
+func add_name(Dict[string, bool] out, string raw) {
+    string seg = strings.trim(raw)
+    seg = strings.replace(seg, "`", "")
+    seg = strings.replace(seg, "**", "")
+    if seg == "" { return }
+    int p = strings.find(seg, "(")
+    if p >= 0 { seg = seg.slice(0, p - 1) }
+    int dot = 0
+    var i = 0
+    while i < seg.len() {
+        string c = seg.slice(i, i)
+        if c == "." { dot = i + 1 }
+        if c == " " { return }
+        i = i + 1
+    }
+    seg = strings.trim(seg.slice(dot, seg.len() - 1))
+    if seg != "" { out.set(seg, true) }
+}
+
+func doc_names(string text): Dict[string, bool] {
+    Dict[string, bool] out = {}
+    for strings.split(text, "\n") to raw {
+        string line = strings.trim(raw)
+        if strings.starts_with(line, "#") {
+            int tick = strings.find(line, "`")
+            if tick < 0 { continue }
+            string rest = strings.slice(line, tick + 1, line.len() - 1)
+            int close = strings.find(rest, "`")
+            if close >= 0 { rest = rest.slice(0, close - 1) }
+            add_name(out, rest)
+        } eif strings.starts_with(line, "|") {
+            Array[string] cells = strings.split(line, "|")
+            if cells.len() < 2 { continue }
+            string cell = cells[1]
+            if cell == "" { continue }
+            for strings.split(cell, "/") to seg {
+                add_name(out, seg)
+            }
+        }
+    }
+    return out
+}
+
+// `export func map[T, U](` ⇒ map；`export func take(` ⇒ take
+func export_name(string line): string {
+    string s = strings.trim(line)
+    if not strings.starts_with(s, "export func ") { return "" }
+    string rest = strings.slice(s, strings.len("export func "), s.len() - 1)
+    int end = 0
+    int n = rest.len()
+    while end < n {
+        string c = rest.slice(end, end)
+        if c == "(" or c == "[" { break }
+        end = end + 1
+    }
+    if end <= 0 { return "" }
+    return strings.trim(rest.slice(0, end - 1))
+}
+
+func check_leno_module(string mod): ModReport {
+    ModReport r = new ModReport()
+    r.name = mod
+    string lib = dirs.join(LENO_ROOT, "build/leno_module/" + mod + "/lib")
+    var entries = dirs.listdir(lib)
+    if entries == null { return r }
+    Dict[string, bool] exported = {}
+    for entries to e {
+        string fn = _str(e)
+        if not strings.ends_with(fn, ".leno") { continue }
+        string text = read_text(dirs.join(lib, fn))
+        for strings.split(text, "\n") to line {
+            string name = export_name(line)
+            if name != "" { exported.set(name, true) }
+        }
+    }
+    string doc_path = dirs.join(DOCS_ROOT, "扩展模块/" + mod + ".md")
+    if not files.exists(doc_path) {
+        r.exports = exported.len()
+        for exported to k { r.missing.add(k) }
+        if r.exports > 0 { r.missing.add("（缺少文档文件：" + doc_path + "）") }
+        return r
+    }
+    Dict[string, bool] documented = doc_names(read_text(doc_path))
+    r.exports = exported.len()
+    for exported to k {
+        if documented.has(k) { r.documented = r.documented + 1 } else { r.missing.add(k) }
+    }
+    return r
+}
+
+// C 内置模块：native_register_module_method("mod", "name", ...)
+func scan_c_natives(): Dict[string, Dict[string, bool]] {
+    Dict[string, Dict[string, bool]] out = {}
+    string base = dirs.join(LENO_ROOT, "src/module")
+    var groups = dirs.listdir(base)
+    if groups == null { return out }
+    for groups to g {
+        string dir = dirs.join(base, _str(g))
+        var fs = dirs.listdir(dir)
+        if fs == null { continue }
+        for fs to f {
+            string fn = _str(f)
+            if not strings.ends_with(fn, ".c") { continue }
+            string text = read_text(dirs.join(dir, fn))
+            int at = 0
+            while at >= 0 {
+                int k = strings.find(text.slice(at, text.len() - 1), "native_register_module_method(\"")
+                if k < 0 { break }
+                at = at + k + strings.len("native_register_module_method(\"")
+                string rest = text.slice(at, text.len() - 1)
+                int q1 = strings.find(rest, "\"")
+                if q1 < 0 { break }
+                string mod = rest.slice(0, q1 - 1)
+                string rest2 = strings.slice(rest, q1 + 1, rest.len() - 1)
+                string rest3 = strings.trim(rest2)
+                if not strings.starts_with(rest3, ",") { continue }
+                rest3 = strings.trim(strings.slice(rest3, 1, rest3.len() - 1))
+                if not strings.starts_with(rest3, "\"") { continue }
+                rest3 = strings.slice(rest3, 1, rest3.len() - 1)
+                int q2 = strings.find(rest3, "\"")
+                if q2 <= 0 { continue }
+                string name = rest3.slice(0, q2 - 1)
+                if mod != "" and name != "" {
+                    Dict[string, bool] bucket = {}
+                    if out.has(mod) { bucket = out.get(mod) as Dict }
+                    bucket.set(name, true)
+                    out.set(mod, bucket)
+                }
+            }
+        }
+    }
+    return out
+}
+
+func doc_file_for_builtin(string mod): string {
+    if mod == "threads" { return "module_threads_api.md" }
+    if mod == "ffi" { return "module_ffi_api.md" }
+    return "module_" + mod + ".md"
+}
+
+func percent(int a, int b): string {
+    if b <= 0 { return "—" }
+    return _str(a * 100 / b) + "%"
+}
+
+main() {
+    var args = _args()
+    for args to a { if _str(a) == "-q" { g_quiet = true } }
+
+    Array[ModReport] reports = []
+
+    // ① Leno 模块（扩展模块）
+    var mods = dirs.listdir(dirs.join(LENO_ROOT, "build/leno_module"))
+    if mods != null {
+        for mods to m {
+            string mod = _str(m)
+            if mod == "README.md" or mod == "run_all_tests.leno" { continue }
+            ModReport r = check_leno_module(mod)
+            if r.exports > 0 { reports.add(r) }
+        }
+    }
+
+    // ② C 内置模块
+    Dict[string, Dict[string, bool]] natives = scan_c_natives()
+    for natives to mod {
+        ModReport r = new ModReport()
+        r.name = mod
+        Dict[string, bool] names = natives.get(mod) as Dict
+        r.exports = names.len()
+        string path = dirs.join(DOCS_ROOT, doc_file_for_builtin(mod))
+        if not files.exists(path) {
+            if r.exports > 0 { r.missing.add("（缺少文档文件：" + path + "）") }
+        } else {
+            Dict[string, bool] documented = doc_names(read_text(path))
+            for names to k {
+                if documented.has(k) { r.documented = r.documented + 1 } else { r.missing.add(k) }
+            }
+        }
+        reports.add(r)
+    }
+
+    // 汇总
+    for reports to r {
+        g_modules = g_modules + 1
+        g_exports = g_exports + r.exports
+        g_documented = g_documented + r.documented
+        g_missing = g_missing + r.missing.len()
+    }
+
+    print("模块 " + _str(g_modules) + " 个 / 导出 " + _str(g_exports) + " 个 / 已写文档 "
+        + _str(g_documented) + " 个（" + percent(g_documented, g_exports) + "）/ 缺 "
+        + _str(g_missing) + " 个\n")
+
+    if not g_quiet {
+        print("--- 按缺失数排序 ---\n")
+    }
+    // 简单插入排序（缺失多的在前；缺失一样多的按模块名）
+    Array[ModReport] sorted = []
+    for reports to r {
+        int pos = sorted.len()
+        var i = 0
+        while i < sorted.len() {
+            ModReport s = sorted[i]
+            if r.missing.len() > s.missing.len() { pos = i; break }
+            i = i + 1
+        }
+        sorted.insert(pos, r)
+    }
+    for sorted to r {
+        if r.missing.len() == 0 { continue }
+        print(r.name + "：缺 " + _str(r.missing.len()) + " / 共 " + _str(r.exports)
+            + "（" + percent(r.documented, r.exports) + "）\n")
+        if not g_quiet {
+            Array[string] shown = []
+            var i = 0
+            for r.missing to x {
+                if i >= 12 { shown.add("…（还有 " + _str(r.missing.len() - 12) + " 个）"); break }
+                shown.add(x)
+                i = i + 1
+            }
+            print("    " + strings.join(shown, ", ") + "\n")
+        }
+    }
+    if g_missing > 0 {
+        print("\n[FAIL] 有 " + _str(g_missing) + " 个导出没有 MD API 记录（每个模块必须有 `#### \\`函数名(参数)\\`` 段落）\n")
+        _exit(1)
+    }
+    print("\n[OK] 所有导出都有 MD API 记录\n")
+}

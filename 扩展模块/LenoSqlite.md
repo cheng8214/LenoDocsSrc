@@ -11,6 +11,62 @@
 | `sqlite3_core.leno` | clib 声明、常量、`lib()` 选库逻辑 |
 | `win/` `linux/` `android/` | 各平台的 SQLite 动态库 |
 
+## API
+
+> 2026-12-13 补齐：此前这份文档只讲「库怎么换、怎么打包」，**一个 API 都没记**，
+> 所以 API 检索页里 LenoSqlite 是空的。下面按「模块函数 / Database 方法 / Statement 方法」三块列全。
+
+### 模块函数
+
+| 函数 | 签名 | 说明 |
+|---|---|---|
+| `lib()` | `() -> sqlite3` | 取 clib 句柄（已按平台选好 dll/so）；加载失败返回 `null` |
+| `libversion()` | `() -> string` | SQLite 版本串（如 `3.53.4`） |
+| `libversionNumber()` | `() -> int` | 版本号数字（如 `3053004`），做版本门槛判断用它 |
+| `initialize()` | `() -> int` | 初始化 SQLite（`sqlite3_initialize`），返回结果码 |
+| `shutdown()` | `() -> int` | 反初始化；一般不用，进程退出时自然释放 |
+| `errstr(int)` | `(int) -> string` | 结果码 → 固定英文描述（`sqlite3_errstr`） |
+| `open(path)` | `(string) -> Database` | 打开/创建（READWRITE｜CREATE）。**失败不抛错**：用 `db.isOk()` 判，原因看 `errmsg()` |
+| `openReadonly(path)` | `(string) -> Database` | 只读打开（文件必须已存在）；查备份、查别人的库用这个 |
+| `openMemory()` | `() -> Database` | 打开内存库（`:memory:`），测试/临时表用 |
+| `quickExec(path, sql)` | `(string, string) -> int` | 打开→执行→关闭，返回结果码；不适合热路径（每次开关库） |
+| `queryAll(path, sql)` | `(string, string) -> Array[Dict]` | 打开→查询→关闭。**值不压平**：int/float/string/Ptr(BLOB)/`null` 保留原类型 |
+| `integrity_ok(db)` | `(Database) -> bool` | `PRAGMA integrity_check` 是否 `ok` |
+| `backup(db, dest)` | `(Database, string) -> bool` | `VACUUM INTO` 在线备份；**dest 必须不存在**，成功后打开备份库再查一次完整性，失败抛错 |
+
+### Database 方法
+
+| 方法 | 说明 |
+|---|---|
+| `isOk()` / `errmsg()` | 连接是否有效 / 最近一次错误原文 |
+| `errcode()` / `extendedErrcode()` | 原生结果码 / 扩展结果码 |
+| `open(path)` / `openReadonly(path)` / `close()` | 底层开关连接（一般用模块级 `open()` 即可） |
+| `exec(sql)` | 执行 SQL（无参数绑定），返回结果码；DDL 用这个 |
+| `execResult(sql)` | 同上但返回 `Result[int]`（成功后 `val` = 受影响行数），失败带 SQLite 原话 —— **新代码用这个** |
+| `prepare(sql)` / `prepareResult(sql)` | 预编译语句 → `Statement`（带参数/多行用它） |
+| `query(sql)` / `queryWithParams(sql, params)` | 一次拿全部行（`Array[Dict]`），后者带 `?` 绑定 |
+| `begin()` / `commit()` / `rollback()` | 显式事务；嵌套/并发场景自己保证成对 |
+| `getAutocommit()` | 是否处于自动提交模式（排查"忘了 commit"） |
+| `changes()` / `totalChanges()` / `lastInsertRowid()` | 上一条改了几行 / 连接累计 / 刚插入的 rowid |
+| `busyTimeout(ms)` | 锁等待上限（默认 0 ⇒ 立刻 `SQLITE_BUSY`；服务端建议 5000） |
+| `insert(table, rec)` / `insertMany(table, recs)` | 按 **struct 字段名**生成列名插入（2026-11-24），带类型校验 |
+| `getHandle()` | 裸 `sqlite3*`（需要调未封装的 C API 时用） |
+
+### Statement 方法
+
+| 方法 | 说明 |
+|---|---|
+| `step()` | 执行一步：`ROW` / `DONE` / 错误码 |
+| `columnCount()` / `columnName(i)` / `columnDeclType(i)` / `columnType(i)` | 列数与列元信息 |
+| `column_int(i)` / `column_int64(i)` / `column_double(i)` / `column_text(i)` / `column_blob(i)` / `column_bytes(i)` | 按类型取值 |
+| `column_is_null(i)` / `column_value(i)` | 是否 NULL / 按实际类型取（int/float/string/Ptr/null） |
+| `bind` 系列：`bind_int` / `bind_int64` / `bind_double` / `bind_text` / `bind_blob` / `bind_null` | 按位置（1 起）绑定 |
+| `bind_int_by_name` / `bind_text_by_name` / `bind_double_by_name` | 按 `:name` 具名绑定 |
+| `bind(i, value)` / `bindParameterCount()` | 按值自动判类型绑定 / 参数个数 |
+| `reset()` / `clearBindings()` / `finalize()` | 复用语句 / 清绑定 / 释放（必须调，否则泄漏） |
+| `forEach(fn)` | 逐行回调（等价 `while step()==ROW`） |
+| `getHandle()` / `isOk()` | 裸指针 / 语句是否有效 |
+
 ## 库按平台分目录（2026-11-18 起）
 
 ```text

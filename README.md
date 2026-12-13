@@ -47,6 +47,32 @@ d:\CLeno\Leno\build\leno.exe build_html.leno D:\some\where       :: 或指到别
 生成完如果要让代码仓库那边有更新，只需 `cd D:\CLeno\Leno && git status` 看有没有
 需要跟着改的（正常情况下**没有**——文档不在代码仓库里）。
 
+## 硬性规定：每个模块必须写 MD API 文档（2026-12-13 起）
+
+新增/改动模块时，**导出函数必须先写文档再算完成**。口径：
+
+1. **每个 `export func` 都要有一条记录**，二选一：
+   - 逐函数标题：`#### \`函数名(参数)\`` + 说明 / 参数 / 返回 / 示例；
+   - 或在模块文档的「API」表里一行：`| \`函数名(参数)\` | 签名 | 说明 |`。
+2. 参数要写**名字、类型、默认值、必填**；返回写**类型与失败语义**（抛错 / `Result` / `null`）。
+3. 文件位置：内置模块 `module_<模块>.md`，扩展模块 `扩展模块/Leno<模块>.md`
+   （`import 名 ` HTTP`` 那一行决定索引里的模块名）。
+4. 改了代码就要同步改文档，然后重建索引：
+
+```bat
+build\leno.exe tools\api_docs_check.leno      :: 覆盖检查：哪些导出还没文档（exit 1 = 有缺口）
+build\leno.exe tools\api_index.leno           :: 重建 docs.db（API 检索页的数据源）
+```
+
+`tools/api_docs_check.leno` 只判「有没有记录」，不判参数写没写全 —— 后者靠评审。
+当前基线（2026-12-13 首跑）：**1811 个导出 / 562 个已记（31%）**，缺口集中在
+`LenoSDL3 443`、`LenoWeb 229`、`LenoHw 95`、`LenoWin32 86`、`LenoCrypto 80`、
+`LenoImage 51`、`LenoHTTP 46`、`LenoSys 41`、`LenoQR 32`；功能模块（`LenoSqlite` 等）
+按模块逐个补齐，**不追求一次补完，但新写的不许再缺**。
+
+> 为什么定成硬规定：`docs.db` 只索引 Markdown —— 文档没写的函数，API 检索页永远搜不到，
+> 于是"模块能跑但没人知道怎么调"。这条不是文档洁癖，是可发现性问题。
+
 ## 约定（都是踩过的坑）
 
 - **页面文件名 = md 名**（`module_regexs.md` → `site/module_regexs.html`）。

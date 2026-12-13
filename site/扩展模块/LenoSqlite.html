@@ -60,6 +60,202 @@
 </tr>
 </tbody>
 </table>
+<h2 id="api">API</h2>
+<blockquote>
+<p>2026-12-13 补齐：此前这份文档只讲「库怎么换、怎么打包」，<strong>一个 API 都没记</strong>，
+所以 API 检索页里 LenoSqlite 是空的。下面按「模块函数 / Database 方法 / Statement 方法」三块列全。</p>
+</blockquote>
+<h3 id="模块函数">模块函数</h3>
+<table>
+<thead>
+<tr>
+<th>函数</th>
+<th>签名</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>lib()</code></td>
+<td><code>() -&gt; sqlite3</code></td>
+<td>取 clib 句柄（已按平台选好 dll/so）；加载失败返回 <code>null</code></td>
+</tr>
+<tr>
+<td><code>libversion()</code></td>
+<td><code>() -&gt; string</code></td>
+<td>SQLite 版本串（如 <code>3.53.4</code>）</td>
+</tr>
+<tr>
+<td><code>libversionNumber()</code></td>
+<td><code>() -&gt; int</code></td>
+<td>版本号数字（如 <code>3053004</code>），做版本门槛判断用它</td>
+</tr>
+<tr>
+<td><code>initialize()</code></td>
+<td><code>() -&gt; int</code></td>
+<td>初始化 SQLite（<code>sqlite3_initialize</code>），返回结果码</td>
+</tr>
+<tr>
+<td><code>shutdown()</code></td>
+<td><code>() -&gt; int</code></td>
+<td>反初始化；一般不用，进程退出时自然释放</td>
+</tr>
+<tr>
+<td><code>errstr(int)</code></td>
+<td><code>(int) -&gt; string</code></td>
+<td>结果码 → 固定英文描述（<code>sqlite3_errstr</code>）</td>
+</tr>
+<tr>
+<td><code>open(path)</code></td>
+<td><code>(string) -&gt; Database</code></td>
+<td>打开/创建（READWRITE｜CREATE）。<strong>失败不抛错</strong>：用 <code>db.isOk()</code> 判，原因看 <code>errmsg()</code></td>
+</tr>
+<tr>
+<td><code>openReadonly(path)</code></td>
+<td><code>(string) -&gt; Database</code></td>
+<td>只读打开（文件必须已存在）；查备份、查别人的库用这个</td>
+</tr>
+<tr>
+<td><code>openMemory()</code></td>
+<td><code>() -&gt; Database</code></td>
+<td>打开内存库（<code>:memory:</code>），测试/临时表用</td>
+</tr>
+<tr>
+<td><code>quickExec(path, sql)</code></td>
+<td><code>(string, string) -&gt; int</code></td>
+<td>打开→执行→关闭，返回结果码；不适合热路径（每次开关库）</td>
+</tr>
+<tr>
+<td><code>queryAll(path, sql)</code></td>
+<td><code>(string, string) -&gt; Array[Dict]</code></td>
+<td>打开→查询→关闭。<strong>值不压平</strong>：int/float/string/Ptr(BLOB)/<code>null</code> 保留原类型</td>
+</tr>
+<tr>
+<td><code>integrity_ok(db)</code></td>
+<td><code>(Database) -&gt; bool</code></td>
+<td><code>PRAGMA integrity_check</code> 是否 <code>ok</code></td>
+</tr>
+<tr>
+<td><code>backup(db, dest)</code></td>
+<td><code>(Database, string) -&gt; bool</code></td>
+<td><code>VACUUM INTO</code> 在线备份；<strong>dest 必须不存在</strong>，成功后打开备份库再查一次完整性，失败抛错</td>
+</tr>
+</tbody>
+</table>
+<h3 id="database-方法">Database 方法</h3>
+<table>
+<thead>
+<tr>
+<th>方法</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>isOk()</code> / <code>errmsg()</code></td>
+<td>连接是否有效 / 最近一次错误原文</td>
+</tr>
+<tr>
+<td><code>errcode()</code> / <code>extendedErrcode()</code></td>
+<td>原生结果码 / 扩展结果码</td>
+</tr>
+<tr>
+<td><code>open(path)</code> / <code>openReadonly(path)</code> / <code>close()</code></td>
+<td>底层开关连接（一般用模块级 <code>open()</code> 即可）</td>
+</tr>
+<tr>
+<td><code>exec(sql)</code></td>
+<td>执行 SQL（无参数绑定），返回结果码；DDL 用这个</td>
+</tr>
+<tr>
+<td><code>execResult(sql)</code></td>
+<td>同上但返回 <code>Result[int]</code>（成功后 <code>val</code> = 受影响行数），失败带 SQLite 原话 —— <strong>新代码用这个</strong></td>
+</tr>
+<tr>
+<td><code>prepare(sql)</code> / <code>prepareResult(sql)</code></td>
+<td>预编译语句 → <code>Statement</code>（带参数/多行用它）</td>
+</tr>
+<tr>
+<td><code>query(sql)</code> / <code>queryWithParams(sql, params)</code></td>
+<td>一次拿全部行（<code>Array[Dict]</code>），后者带 <code>?</code> 绑定</td>
+</tr>
+<tr>
+<td><code>begin()</code> / <code>commit()</code> / <code>rollback()</code></td>
+<td>显式事务；嵌套/并发场景自己保证成对</td>
+</tr>
+<tr>
+<td><code>getAutocommit()</code></td>
+<td>是否处于自动提交模式（排查"忘了 commit"）</td>
+</tr>
+<tr>
+<td><code>changes()</code> / <code>totalChanges()</code> / <code>lastInsertRowid()</code></td>
+<td>上一条改了几行 / 连接累计 / 刚插入的 rowid</td>
+</tr>
+<tr>
+<td><code>busyTimeout(ms)</code></td>
+<td>锁等待上限（默认 0 ⇒ 立刻 <code>SQLITE_BUSY</code>；服务端建议 5000）</td>
+</tr>
+<tr>
+<td><code>insert(table, rec)</code> / <code>insertMany(table, recs)</code></td>
+<td>按 <strong>struct 字段名</strong>生成列名插入（2026-11-24），带类型校验</td>
+</tr>
+<tr>
+<td><code>getHandle()</code></td>
+<td>裸 <code>sqlite3*</code>（需要调未封装的 C API 时用）</td>
+</tr>
+</tbody>
+</table>
+<h3 id="statement-方法">Statement 方法</h3>
+<table>
+<thead>
+<tr>
+<th>方法</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>step()</code></td>
+<td>执行一步：<code>ROW</code> / <code>DONE</code> / 错误码</td>
+</tr>
+<tr>
+<td><code>columnCount()</code> / <code>columnName(i)</code> / <code>columnDeclType(i)</code> / <code>columnType(i)</code></td>
+<td>列数与列元信息</td>
+</tr>
+<tr>
+<td><code>column_int(i)</code> / <code>column_int64(i)</code> / <code>column_double(i)</code> / <code>column_text(i)</code> / <code>column_blob(i)</code> / <code>column_bytes(i)</code></td>
+<td>按类型取值</td>
+</tr>
+<tr>
+<td><code>column_is_null(i)</code> / <code>column_value(i)</code></td>
+<td>是否 NULL / 按实际类型取（int/float/string/Ptr/null）</td>
+</tr>
+<tr>
+<td><code>bind</code> 系列：<code>bind_int</code> / <code>bind_int64</code> / <code>bind_double</code> / <code>bind_text</code> / <code>bind_blob</code> / <code>bind_null</code></td>
+<td>按位置（1 起）绑定</td>
+</tr>
+<tr>
+<td><code>bind_int_by_name</code> / <code>bind_text_by_name</code> / <code>bind_double_by_name</code></td>
+<td>按 <code>:name</code> 具名绑定</td>
+</tr>
+<tr>
+<td><code>bind(i, value)</code> / <code>bindParameterCount()</code></td>
+<td>按值自动判类型绑定 / 参数个数</td>
+</tr>
+<tr>
+<td><code>reset()</code> / <code>clearBindings()</code> / <code>finalize()</code></td>
+<td>复用语句 / 清绑定 / 释放（必须调，否则泄漏）</td>
+</tr>
+<tr>
+<td><code>forEach(fn)</code></td>
+<td>逐行回调（等价 <code>while step()==ROW</code>）</td>
+</tr>
+<tr>
+<td><code>getHandle()</code> / <code>isOk()</code></td>
+<td>裸指针 / 语句是否有效</td>
+</tr>
+</tbody>
+</table>
 <h2 id="库按平台分目录-2026-11-18-起">库按平台分目录（2026-11-18 起）</h2>
 <pre><code class="language-text">win/sqlite3.dll                  Windows 64 位
 linux/sqlite3.so                 Linux 桌面（x86_64）
@@ -148,7 +344,7 @@ var rm = d.insertMany(&quot;song&quot;, many, [&quot;id&quot;])
 HTTP 请求里的 <code>Dict</code>，<code>db.run(sql, [params])</code> 那条路更直接 —— 不要为了用它多绕一层。</p>
 </blockquote>
 </main>
-  <aside class="side"><div class="catnav"><div class="side-title">按分类导航</div><div class="cn-list"><a href="index.html#docs">入门 · 先读这些<span>14</span></a><a href="index.html#docs">模块 API 参考<span>21</span></a><a href="index.html#docs">使用指南<span>11</span></a><a href="index.html#docs">语言设计与实现<span>12</span></a><a href="index.html#docs">GUI · 平台<span>15</span></a><a href="index.html#docs">案例 · 真实项目<span>9</span></a><a href="index.html#docs">开发台账<span>7</span></a><a href="index.html#docs">扩展模块（独立包）<span>29</span></a><a href="index.html#docs">性能 · 排查 · 历史<span>32</span></a></div></div><div class="side-title">本页目录</div><ul><li><a href="#库按平台分目录-2026-11-18-起">库按平台分目录（2026-11-18 起）</a></li><li><a href="#怎么换-sqlite-版本">怎么换 SQLite 版本</a></li><li><a href="#android-打包怎么用">Android 打包怎么用</a></li><li><a href="#注意">注意</a></li><li><a href="#记录写入-insert-insertmany-2026-11-24">记录写入：insert / insertMany（2026-11-24）</a></li></ul></aside>
+  <aside class="side"><div class="catnav"><div class="side-title">按分类导航</div><div class="cn-list"><a href="index.html#docs">入门 · 先读这些<span>14</span></a><a href="index.html#docs">模块 API 参考<span>21</span></a><a href="index.html#docs">使用指南<span>11</span></a><a href="index.html#docs">语言设计与实现<span>12</span></a><a href="index.html#docs">GUI · 平台<span>15</span></a><a href="index.html#docs">案例 · 真实项目<span>9</span></a><a href="index.html#docs">开发台账<span>7</span></a><a href="index.html#docs">扩展模块（独立包）<span>29</span></a><a href="index.html#docs">性能 · 排查 · 历史<span>32</span></a></div></div><div class="side-title">本页目录</div><ul><li><a href="#api">API</a></li><ul class="lv3"><li><a href="#模块函数">模块函数</a></li><li><a href="#database-方法">Database 方法</a></li><li><a href="#statement-方法">Statement 方法</a></li></ul><li><a href="#库按平台分目录-2026-11-18-起">库按平台分目录（2026-11-18 起）</a></li><li><a href="#怎么换-sqlite-版本">怎么换 SQLite 版本</a></li><li><a href="#android-打包怎么用">Android 打包怎么用</a></li><li><a href="#注意">注意</a></li><li><a href="#记录写入-insert-insertmany-2026-11-24">记录写入：insert / insertMany（2026-11-24）</a></li></ul></aside>
 </div>
 <nav class="pager"><a href="../扩展模块/LenoZip.html">← 上一篇</a><a href="../扩展模块/_总览.html">下一篇 →</a></nav>
 <a class="totop" href="#top" title="返回顶部">↑</a>
