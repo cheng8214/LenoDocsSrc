@@ -199,6 +199,9 @@ $r = Post-Form $admin ('/forum/t/' + $tid + '/moderate') @{ _csrf = $csrfAd; act
 Check 'highlight accepted' ($r.StatusCode -eq 200)
 $r = Get-Page $g ('/forum/t/' + $tid)
 Check 'highlight badge shown' ($r.Content -match 'fh-badge elite')
+Check 'thread side author card' ($r.Content -match 'fh-authorpanel' -and $r.Content -match '发帖人')
+Check 'thread toc card' ($r.Content -match '本文目录')
+Check 'thread copy link' ($r.Content -match 'class="fh-copy"')
 
 # ==================== 6. 越权与 CSRF ====================
 # 越权：bob 不能替 alice 改主题状态（版主接口对普通用户只给"没有权限"页）
@@ -288,6 +291,9 @@ $imgTid = [regex]::Match($r.Content, '/admin/review/topic/(\d+)').Groups[1].Valu
 $null = Post-Form $admin ('/admin/review/topic/' + $imgTid) @{ _csrf = $csrfAd; action = 'publish' }
 $r = Get-Page $g ('/forum/t/' + $imgTid)
 Check 'topic renders image' ($r.Content -match ('<img[^>]+src="' + [regex]::Escape($murl) + '"')) 
+# 同类板块已有两条主题 ⇒ 详情页应出现「相关帖子」
+$r = Get-Page $g ('/forum/t/' + $imgTid)
+Check 'thread related topics' ($r.Content -match '相关帖子')
 
 # ==================== 7.3 附件与预览（P2） ====================
 $att = Join-Path $env:TEMP 'leno_e2e_note.txt'

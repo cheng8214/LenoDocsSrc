@@ -331,6 +331,33 @@ func rel_time(int ts): string {
     return short_date(ts)
 }
 
+// 左侧「全部版块」栏（列表页与帖子页共用）：全部 + 各板块（已发布主题数 + 简介）
+func cat_sidebar(Database db, Array[Dict] cats, string slug): string {
+    Array[Dict] counts = store.query(db,
+        "SELECT category_id AS cid,COUNT(*) AS n FROM forum_topics WHERE status='published'"
+        + " GROUP BY category_id", [])
+    int all_published = store.scalar(db,
+        "SELECT COUNT(*) AS n FROM forum_topics WHERE status='published'", [])
+    Array[string] items = ["<li><a class=\"" + (if slug == "" then "on" else "")
+        + "\" href=\"/forum\">全部主题<span class=\"n\">" + _str(all_published) + "</span></a></li>"]
+    for cats to c {
+        string cs = store.str_field(c, "slug", "")
+        int cid2 = store.int_field(c, "id", 0)
+        int cn = 0
+        for counts to ct {
+            if store.int_field(ct, "cid", 0) == cid2 { cn = store.int_field(ct, "n", 0) }
+        }
+        string desc = store.str_field(c, "description", "")
+        string lock = if store.int_field(c, "locked", 0) == 1 then "（锁定）" else ""
+        items.add("<li><a class=\"" + (if cs == slug then "on" else "") + "\" href=\"/forum?c="
+            + http.urlEncode(cs, false) + "\">" + http.esc(store.str_field(c, "name", "") + lock)
+            + "<span class=\"n\">" + _str(cn) + "</span></a>"
+            + (if desc != "" then "<p>" + http.esc(desc) + "</p>" else "") + "</li>")
+    }
+    return "<div class=\"fh-panel\"><h3>全部版块</h3><ul class=\"fh-catlist\">"
+        + strings.join(items, "") + "</ul></div>"
+}
+
 // 列表卡片（FlintHub 行式）：头像 / 标题+徽章 / 摘要+缩略图 / 元信息（板块·作者·等级·时间·浏览·回复·标签）
 func topic_card_html(Database db, Dict t, bool show_cat): string {
     int id = store.int_field(t, "id", 0)
@@ -457,12 +484,6 @@ export func forum_index(Dict req, Database db, CurrentUser u, SiteConfig cfg): D
     }
     if slug != "" and selected.len() == 0 { return ui.not_found(u, "分类") }
 
-    Array[Dict] counts = store.query(db,
-        "SELECT category_id AS cid,COUNT(*) AS n FROM forum_topics WHERE status='published'"
-        + " GROUP BY category_id", [])
-    int all_published = store.scalar(db,
-        "SELECT COUNT(*) AS n FROM forum_topics WHERE status='published'", [])
-
     int mod = mod_flag(u)
     // 可见性 + 板块/标签/作者/精华过滤（占位符顺序与 params 一一对应）
     string cond = " WHERE (t.status='published' OR (t.status='pending' AND (t.author_id=? OR ?=1)))"
@@ -521,22 +542,7 @@ export func forum_index(Dict req, Database db, CurrentUser u, SiteConfig cfg): D
     }
 
     // ---------- 左栏：板块 ----------
-    Array[string] cat_items = ["<li><a class=\"" + (if slug == "" then "on" else "")
-        + "\" href=\"/forum\">全部主题<span class=\"n\">" + _str(all_published) + "</span></a></li>"]
-    for cats to c {
-        string cs = store.str_field(c, "slug", "")
-        int cid2 = store.int_field(c, "id", 0)
-        int cn = 0
-        for counts to ct {
-            if store.int_field(ct, "cid", 0) == cid2 { cn = store.int_field(ct, "n", 0) }
-        }
-        string desc = store.str_field(c, "description", "")
-        string lock = if store.int_field(c, "locked", 0) == 1 then "（锁定）" else ""
-        cat_items.add("<li><a class=\"" + (if cs == slug then "on" else "") + "\" href=\"/forum?c="
-            + http.urlEncode(cs, false) + "\">" + http.esc(store.str_field(c, "name", "") + lock)
-            + "<span class=\"n\">" + _str(cn) + "</span></a>"
-            + (if desc != "" then "<p>" + http.esc(desc) + "</p>" else "") + "</li>")
-    }
+    string left_side = cat_sidebar(db, cats, slug)
 
     // ---------- 右栏：站点统计 + 活跃用户 ----------
     int stat_topics = store.scalar(db, "SELECT COUNT(*) AS n FROM forum_topics WHERE status='published'", [])
@@ -630,8 +636,7 @@ export func forum_index(Dict req, Database db, CurrentUser u, SiteConfig cfg): D
     main_col.add(quick_reply_html(cats, u, default_cid))
 
     string body = crumb
-        + "<div class=\"fh-layout\"><aside class=\"fh-col-left\"><div class=\"fh-panel\">"
-        + "<h3>全部版块</h3><ul class=\"fh-catlist\">" + strings.join(cat_items, "") + "</ul></div></aside>"
+        + "<div class=\"fh-layout\"><aside class=\"fh-col-left\">" + left_side + "</aside>"
         + "<main class=\"fh-col-main\">" + strings.join(main_col, "") + "</main>"
         + "<aside class=\"fh-col-right\">" + userbox
         + "<div class=\"fh-panel\"><h3>站点统计</h3><ul class=\"fh-stats\">"
@@ -862,24 +867,13 @@ export func topic_detail(Dict req, Database db, CurrentUser u, SiteConfig cfg): 
             [id, u.id])
     }
 
-    // ---- FlintHub 式帖子页：面包屑 → 工具条 → 主题头（统计/操作）→ 楼主卡 → 楼层（含楼中楼）----
-    Array[string] out = []
+    // ---- FlintHub 式帖子页：左栏板块 / 中间主题卡（作者条·正文·相关帖子·底部统计）/ 右栏发帖人与目录 ----
     string category_slug = store.str_field(t, "category_slug", "")
     string category_name = store.str_field(t, "category_name", "板块")
     string topic_title = store.str_field(t, "title", "")
     int reply_count = store.int_field(t, "reply_count", 0)
     Array[string] ttags = topic_tags(db, id)
-
-    out.add("<div class=\"bbs-breadcrumb\"><a href=\"/index.html\">首页</a> › "
-        + "<a href=\"/forum\">论坛</a> › <a href=\"/forum?c=" + http.urlEncode(category_slug, false)
-        + "\">" + http.esc(category_name) + "</a> › " + http.esc(topic_title) + "</div>")
-
-    string post_href = "/forum/new?c=" + http.urlEncode(category_slug, false)
-    string post_btn = "<a class=\"bbs-post-btn\" href=\"/login\">登录后发帖</a>"
-    if u.id > 0 { post_btn = "<a class=\"bbs-post-btn\" href=\"" + post_href + "\">发帖</a>" }
-    out.add("<div class=\"bbs-bar\">" + post_btn + "<div class=\"bbs-bar-right\">"
-        + bbs_pager("/forum/t/" + _str(id) + "?page=", page, total_replies, DETAIL_PAGE_SIZE, "")
-        + "</div></div>")
+    string topic_body = store.str_field(t, "body", "")
 
     Array[string] badges = []
     if store.int_field(t, "pinned", 0) == 1 { badges.add("<span class=\"fh-badge pin\">置顶</span>") }
@@ -890,12 +884,10 @@ export func topic_detail(Dict req, Database db, CurrentUser u, SiteConfig cfg): 
     int likes = vote_count(db, "topic", id)
     bool fav = favorited(db, u.id, id)
     int fav_n = store.scalar(db, "SELECT COUNT(*) AS n FROM forum_favorites WHERE topic_id=?", [id])
-    string action_bar = "<span class=\"fh-thread-stats\">浏览 " + _str(views) + " · 回复 " + _str(reply_count)
-        + " · 收藏 " + _str(fav_n) + "</span>"
+    string action_bar = ""
     if u.id > 0 {
         action_bar += "<form method=\"post\" action=\"/forum/t/" + _str(id) + "/vote\" class=\"inline-form\">"
-            + ui.csrf_field(u) + "<button class=\"fh-btn" + (if likes > 0 then "" else "") + "\" type=\"submit\">"
-            + "赞 <b>" + _str(likes) + "</b></button></form>"
+            + ui.csrf_field(u) + "<button class=\"fh-btn\" type=\"submit\">赞 <b>" + _str(likes) + "</b></button></form>"
         action_bar += "<form method=\"post\" action=\"/forum/t/" + _str(id) + "/favorite\" class=\"inline-form\">"
             + ui.csrf_field(u) + "<button class=\"fh-btn" + (if fav then " on" else "") + "\" type=\"submit\">"
             + (if fav then "已收藏" else "收藏") + "</button></form>"
@@ -905,41 +897,70 @@ export func topic_detail(Dict req, Database db, CurrentUser u, SiteConfig cfg): 
             + "<input type=\"hidden\" name=\"back\" value=\"/forum/t/" + _str(id) + "\">"
             + "<input type=\"hidden\" name=\"reason\" value=\"举报主题\">"
             + "<button class=\"link-btn\" type=\"submit\">举报</button></form>"
+    } else {
+        action_bar += "<span class=\"fh-thread-stats\">赞 " + _str(likes) + "</span>"
     }
     if u.id == author_id or auth.can_moderate(u) {
         action_bar += "<a class=\"fh-btn\" href=\"/forum/t/" + _str(id) + "/edit\">编辑</a>"
     }
-    out.add("<div class=\"fh-thread-head\"><h1>" + strings.join(badges, "") + http.esc(topic_title) + "</h1>"
-        + tags_html(ttags) + "<div class=\"fh-thread-actions\">" + action_bar + "</div></div>")
+
+    // 顶部：面包屑 + 工具条
+    string post_href = "/forum/new?c=" + http.urlEncode(category_slug, false)
+    string post_btn = "<a class=\"bbs-post-btn\" href=\"/login\">登录后发帖</a>"
+    if u.id > 0 { post_btn = "<a class=\"bbs-post-btn\" href=\"" + post_href + "\">发帖</a>" }
+    string crumb = "<div class=\"bbs-breadcrumb\"><a href=\"/index.html\">首页</a> › "
+        + "<a href=\"/forum\">论坛</a> › <a href=\"/forum?c=" + http.urlEncode(category_slug, false)
+        + "\">" + http.esc(category_name) + "</a> › " + http.esc(topic_title) + "</div>"
+        + "<div class=\"bbs-bar\">" + post_btn + "<div class=\"bbs-bar-right\">"
+        + bbs_pager("/forum/t/" + _str(id) + "?page=", page, total_replies, DETAIL_PAGE_SIZE, "")
+        + "</div></div>"
+
+    Array[string] card = ["<article class=\"fh-thread-card\" id=\"topic-" + _str(id) + "\">"]
+    card.add("<div class=\"fh-thread-title-row\"><a class=\"fh-cat fh-cat-chip\" href=\"/forum?c="
+        + http.urlEncode(category_slug, false) + "\">" + http.esc(category_name) + "</a>"
+        + "<h1>" + http.esc(topic_title) + "</h1>" + strings.join(badges, "") + "</div>")
+    if ttags.len() > 0 { card.add("<div class=\"fh-thread-tags\">" + tags_html(ttags) + "</div>") }
+    string av = store.str_field(t, "author_avatar", "")
+    card.add("<div class=\"fh-author-strip\">" + avatar_html(av, store.str_field(t, "author_name", ""))
+        + "<div class=\"fh-author-line\"><b>" + http.esc(store.str_field(t, "author_name", "")) + "</b>"
+        + level_badge(store.int_field(t, "author_level", 1)) + "</div>"
+        + "<span class=\"fh-author-joined\">注册于 " + ui.fmt_time(store.int_field(t, "author_created_at", 0))
+        + "</span></div>")
 
     if topic_status == "pending" {
         string note = store.str_field(t, "review_note", "")
-        out.add(ui.ok_box("该主题正在等待审核，目前仅作者本人和版主可见。"
+        card.add(ui.ok_box("该主题正在等待审核，目前仅作者本人和版主可见。"
             + (if note != "" then " 审核备注：" + http.esc(note) else "")))
     }
     if store.int_field(t, "locked", 0) == 1 {
-        out.add("<p class=\"community-alert\">主题已锁定，不能继续回复。</p>")
+        card.add("<p class=\"community-alert\">主题已锁定，不能继续回复。</p>")
     }
     if my_pending > 0 {
-        out.add(ui.ok_box("你有 " + _str(my_pending) + " 条回复正在等待审核；审核通过前仅你和版主可见。"))
+        card.add(ui.ok_box("你有 " + _str(my_pending) + " 条回复正在等待审核；审核通过前仅你和版主可见。"))
     }
 
-    // 楼主（1 楼）：作者卡 + 正文
-    out.add("<article class=\"fh-post\" id=\"topic-" + _str(id) + "\">" + aside_card(db, t)
-        + "<div class=\"fh-post-main\"><div class=\"fh-post-meta\"><span>发表于 "
-        + ui.fmt_time(store.int_field(t, "created_at", 0)) + "</span><span class=\"floor\">1楼</span></div>"
-        + "<div class=\"fh-post-body markdown-body\">"
-        + md.to_html_safe(store.str_field(t, "body", "")) + "</div></div></article>")
+    card.add("<div class=\"fh-thread-body markdown-body\">" + md.to_html_safe(topic_body) + "</div>")
+    int created_at = store.int_field(t, "created_at", 0)
+    int updated_at = store.int_field(t, "updated_at", 0)
+    if updated_at > created_at + 60 {
+        card.add("<p class=\"fh-edited\">最后由 " + http.esc(store.str_field(t, "author_name", ""))
+            + " 于 " + ui.fmt_time(updated_at) + " 编辑</p>")
+    }
+    card.add(related_html(db, t))
+    card.add("<div class=\"fh-thread-foot\"><span>浏览 " + _str(views) + " 次</span>"
+        + "<span>回复 " + _str(reply_count) + " 次</span><span>收藏 " + _str(fav_n) + "</span>"
+        + "<span class=\"fh-thread-actions\">" + action_bar + "</span></div></article>")
 
     Array[Dict] cats = []
+    Array[string] main_parts = [strings.join(card, "")]
     if auth.can_moderate(u) {
         cats = store.query(db, "SELECT id,name,locked FROM forum_categories ORDER BY sort_order ASC,id ASC", [])
-        out.add(moderation_panel_html(t, cats, u))
+        main_parts.add(moderation_panel_html(t, cats, u))
     }
 
-    out.add("<div class=\"fh-replies-title\">全部回复（" + _str(total_replies) + "）</div>")
+    main_parts.add("<div class=\"fh-replies-title\">全部回复（" + _str(total_replies) + "）</div>")
     if replies.len() == 0 {
-        out.add("<p class=\"community-muted fh-empty\">还没有可见回复。</p>")
+        main_parts.add("<p class=\"community-muted fh-empty\">还没有可见回复。</p>")
     }
     int floor_no = offset + 2
     for replies to r {
@@ -957,45 +978,109 @@ export func topic_detail(Dict req, Database db, CurrentUser u, SiteConfig cfg): 
         }
         string cls = "fh-post"
         if nested { cls = "fh-post fh-post-sub" }
-        out.add("<article class=\"" + cls + "\" id=\"reply-" + _str(rid) + "\">" + reply_aside(r)
+        Array[string] post = ["<article class=\"" + cls + "\" id=\"reply-" + _str(rid) + "\">" + reply_aside(r)
             + "<div class=\"fh-post-main\"><div class=\"fh-post-meta\"><span>发表于 "
-            + ui.fmt_time(store.int_field(r, "created_at", 0)) + "</span>" + status_badge(rstatus))
+            + ui.fmt_time(store.int_field(r, "created_at", 0)) + "</span>" + status_badge(rstatus)]
         if pid > 0 {
-            out.add("<span>回复 #" + _str(pid)
+            post.add("<span>回复 #" + _str(pid)
                 + " " + http.esc(store.str_field(r, "reply_username", "")) + "</span>")
         }
-        out.add("<span class=\"floor\">" + _str(floor_no) + "楼</span></div>")
+        post.add("<span class=\"floor\">" + _str(floor_no) + "楼</span></div>")
         if rstatus == "pending" and (u.id == author_id or auth.can_moderate(u)
                 or u.id == store.int_field(r, "author_id", 0)) {
-            out.add("<p class=\"community-muted fh-note\">这条回复正在等待审核，仅作者和版主可见。"
+            post.add("<p class=\"community-muted fh-note\">这条回复正在等待审核，仅作者和版主可见。"
                 + (if review_note != "" then " 审核备注：" + http.esc(review_note) else "") + "</p>")
         }
-        out.add("<div class=\"fh-post-body markdown-body\">" + md.to_html_safe(rbody) + "</div>"
+        post.add("<div class=\"fh-post-body markdown-body\">" + md.to_html_safe(rbody) + "</div>"
             + "<div class=\"fh-post-foot\"><a href=\"/forum/t/" + _str(id)
             + "?reply_to=" + _str(rid) + "#reply-form\">引用回复</a></div></div></article>")
+        main_parts.add(strings.join(post, ""))
         floor_no += 1
     }
 
     int reply_to_id = http.queryInt(req, "reply_to", 0)
-    out.add("<section class=\"bbs-reply-form\" id=\"reply-form\"><h2>发表回复</h2>"
+    main_parts.add("<section class=\"bbs-reply-form\" id=\"reply-form\"><h2>发表回复</h2>"
         + reply_form_html(t, u, reply_to_id) + "</section>")
-    return http.html(ui.page(topic_title, strings.join(out, ""), u, "forum"))
+
+    Array[Dict] all_cats = store.query(db,
+        "SELECT id,name,slug,description,sort_order,locked FROM forum_categories"
+        + " ORDER BY sort_order ASC,id ASC", [])
+    string right_col = author_side_html(db, t, u)
+        + topic_side_card(category_name, category_slug, topic_title, id)
+        + toc_card(topic_body)
+
+    string body = crumb
+        + "<div class=\"fh-layout\"><aside class=\"fh-col-left\">"
+        + cat_sidebar(db, all_cats, category_slug) + "</aside>"
+        + "<main class=\"fh-col-main\">" + strings.join(main_parts, "") + "</main>"
+        + "<aside class=\"fh-col-right\">" + right_col + "</aside></div>"
+        + "<a class=\"fh-totop\" href=\"#top\" title=\"返回顶部\">↑</a>"
+    return http.html(ui.page(topic_title, body, u, "forum"))
 }
 
-// 左侧作者卡（楼主）：头像 / 名字 / 等级 / 签名 / 主题数·回复数·注册时间
-func aside_card(Database db, Dict t): string {
+// 右栏「发帖人」卡：头像/名字/等级 + 主题·回复·积分 + TA 的主题
+func author_side_html(Database db, Dict t, CurrentUser u): string {
     int uid = store.int_field(t, "author_id", 0)
     string name = store.str_field(t, "author_name", "")
-    string sig = store.str_field(t, "author_signature", "")
     int topics = store.scalar(db, "SELECT COUNT(*) AS n FROM forum_topics WHERE author_id=? AND status='published'", [uid])
-    int reps = store.scalar(db, "SELECT COUNT(*) AS n FROM forum_replies"
-        + " WHERE author_id=? AND status='published' AND deleted_at=0", [uid])
-    return "<aside class=\"fh-post-aside\">" + avatar_html(store.str_field(t, "author_avatar", ""), name)
-        + "<div class=\"fh-post-author\">" + http.esc(name) + "</div>"
-        + level_badge(store.int_field(t, "author_level", 1))
+    int reps = store.scalar(db, "SELECT COUNT(*) AS n FROM forum_replies WHERE author_id=? AND status='published' AND deleted_at=0", [uid])
+    int points = store.int_field(t, "author_points", 0)
+    string sig = store.str_field(t, "author_signature", "")
+    return "<div class=\"fh-panel fh-authorpanel\"><h3>发帖人</h3>"
+        + "<div class=\"fh-author-top\">" + avatar_html(store.str_field(t, "author_avatar", ""), name)
+        + "<div><div class=\"fh-post-author\">" + http.esc(name) + "</div>"
+        + level_badge(store.int_field(t, "author_level", 1)) + "</div></div>"
         + (if sig != "" then "<p class=\"fh-sign\">" + http.esc(sig) + "</p>" else "")
-        + "<ul class=\"fh-post-stats\"><li>主题 " + _str(topics) + "</li><li>回复 " + _str(reps) + "</li>"
-        + "<li>注册 " + short_date(store.int_field(t, "author_created_at", 0)) + "</li></ul></aside>"
+        + "<ul class=\"fh-user-grid\"><li><b>" + _str(topics) + "</b><span>主题</span></li>"
+        + "<li><b>" + _str(reps) + "</b><span>回复</span></li>"
+        + "<li><b>" + _str(points) + "</b><span>积分</span></li></ul>"
+        + "<div class=\"fh-userbtns\"><a class=\"fh-btn\" href=\"/forum?author=" + _str(uid) + "\">TA 的主题</a>"
+        + "<a class=\"fh-btn\" href=\"/me\">我的</a></div></div>"
+}
+
+// 右栏「主题」卡：板块 + 标题 + 可复制的链接
+func topic_side_card(string category_name, string category_slug, string title, int id): string {
+    return "<div class=\"fh-panel fh-topiccard\"><h3>主题</h3>"
+        + "<div class=\"fh-topiccard-head\"><a class=\"fh-cat fh-cat-chip\" href=\"/forum?c="
+        + http.urlEncode(category_slug, false) + "\">" + http.esc(category_name) + "</a></div>"
+        + "<p class=\"fh-topiccard-title\">" + http.esc(title) + "</p>"
+        + "<input class=\"fh-copy\" readonly value=\"/forum/t/" + _str(id) + "\" aria-label=\"主题链接\">"
+        + "</div>"
+}
+
+// 右栏「本文目录」：从 Markdown 标题生成（没标题就给提示）
+func toc_card(string body): string {
+    Array[string] items = []
+    for md.headings(body) to h {
+        if h.level > 3 { continue }
+        string cls = " class=\"lv" + _str(h.level) + "\""
+        items.add("<li" + cls + "><a href=\"#" + http.esc(h.id) + "\">" + http.esc(h.text) + "</a></li>")
+    }
+    string inner = "<p class=\"community-muted\">本文暂无标题</p>"
+    if items.len() > 0 { inner = "<ul class=\"fh-toc\">" + strings.join(items, "") + "</ul>" }
+    return "<div class=\"fh-panel\"><h3>本文目录</h3>" + inner + "</div>"
+}
+
+// 相关帖子：同板块、已发布、排除当前，取最近活动的 6 条（两列）
+func related_html(Database db, Dict t): string {
+    int id = store.int_field(t, "id", 0)
+    int cid = store.int_field(t, "category_id", 0)
+    Array[Dict] rows = store.query(db,
+        "SELECT t.id,t.title,t.reply_count,c.name AS category_name FROM forum_topics t"
+        + " JOIN forum_categories c ON c.id=t.category_id"
+        + " WHERE t.category_id=? AND t.status='published' AND t.id<>?"
+        + " ORDER BY CASE WHEN t.last_reply_at>0 THEN t.last_reply_at ELSE t.created_at END DESC"
+        + " LIMIT 6", [cid, id])
+    if rows.len() == 0 { return "" }
+    Array[string] items = []
+    for rows to r {
+        items.add("<a class=\"fh-rel-item\" href=\"/forum/t/" + _str(store.int_field(r, "id", 0)) + "\">"
+            + "<span class=\"fh-rel-cat\">" + http.esc(store.str_field(r, "category_name", "")) + "</span>"
+            + "<span class=\"fh-rel-title\">" + http.esc(store.str_field(r, "title", "")) + "</span>"
+            + "<span class=\"fh-rel-n\">" + _str(store.int_field(r, "reply_count", 0)) + " 回复</span></a>")
+    }
+    return "<div class=\"fh-related\"><div class=\"fh-related-head\">相关帖子</div>"
+        + "<div class=\"fh-rel-grid\">" + strings.join(items, "") + "</div></div>"
 }
 
 func reply_aside(Dict r): string {

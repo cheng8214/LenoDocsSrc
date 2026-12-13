@@ -191,6 +191,48 @@
 .fh-tagchip:hover { border-color: var(--accent); color: var(--accent); }
 .fh-tagchip span { margin-left: 5px; color: var(--muted); font-size: 10.5px; }
 .fh-tagempty { margin: 0; padding: 12px; color: var(--muted); font-size: 11.5px; line-height: 1.6; }
+
+/* 帖子页（FlintHub）：主题卡 + 右栏发帖人/主题/目录 + 相关帖子 */
+.fh-thread-card { padding: 16px 18px; margin-bottom: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); box-shadow: var(--shadow-1); }
+.fh-thread-title-row { display: flex; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+.fh-thread-title-row h1 { flex: 1; min-width: 0; margin: 0; color: var(--ink); font-size: 20px; line-height: 1.45; }
+.fh-thread-tags { margin-top: 8px; }
+.fh-author-strip { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 14px 0 6px; padding: 10px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.fh-author-strip .fh-ava { width: 40px; height: 40px; }
+.fh-author-line { display: flex; align-items: center; gap: 8px; color: var(--ink); font-size: 13.5px; }
+.fh-author-joined { margin-left: auto; color: var(--muted); font-size: 11.5px; }
+.fh-thread-body { padding: 10px 0 4px; font-size: 14.5px; }
+.fh-edited { margin: 6px 0 0; color: var(--muted); font-size: 11.5px; }
+.fh-thread-foot { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+.fh-thread-foot .fh-thread-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.fh-related { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+.fh-related-head { margin-bottom: 8px; color: var(--ink); font-size: 13px; font-weight: 700; }
+.fh-rel-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.fh-rel-item { display: flex; align-items: baseline; gap: 6px; min-width: 0; padding: 7px 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--code-bg); color: var(--ink); font-size: 12.5px; text-decoration: none; }
+.fh-rel-item:hover { border-color: var(--accent); }
+.fh-rel-cat { flex: none; color: var(--muted); font-size: 11px; }
+.fh-rel-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fh-rel-n { flex: none; color: var(--muted); font-size: 11px; }
+.fh-author-top { display: flex; align-items: center; gap: 10px; padding: 12px 12px 0; }
+.fh-author-top .fh-ava { width: 44px; height: 44px; }
+.fh-user-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 10px 0 0; padding: 10px 12px; list-style: none; }
+.fh-user-grid li { color: var(--muted); font-size: 11.5px; text-align: center; }
+.fh-user-grid b { display: block; color: var(--ink); font-size: 15px; }
+.fh-topiccard-head { padding: 10px 12px 0; }
+.fh-topiccard-title { margin: 8px 12px; color: var(--ink); font-size: 13px; line-height: 1.6; }
+.fh-copy { display: block; width: calc(100% - 24px); margin: 0 12px 12px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--code-bg); color: var(--muted); font-size: 11.5px; }
+.fh-toc { margin: 0; padding: 6px 10px 10px; list-style: none; }
+.fh-toc li { padding: 3px 0; font-size: 12.5px; }
+.fh-toc li.lv2 { padding-left: 10px; }
+.fh-toc li.lv3 { padding-left: 20px; }
+.fh-toc a { color: var(--ink); text-decoration: none; }
+.fh-toc a:hover { color: var(--accent); }
+.fh-totop { position: fixed; right: 24px; bottom: 24px; z-index: 50; display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border: 1px solid var(--line); border-radius: 50%; background: var(--panel); color: var(--ink); text-decoration: none; box-shadow: var(--shadow-1); }
+.fh-totop:hover { border-color: var(--accent); color: var(--accent); }
+@media (max-width: 900px) {
+  .fh-rel-grid { grid-template-columns: 1fr; }
+  .fh-author-joined { margin-left: 0; }
+}
 .fh-toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
 .fh-tabs { display: flex; gap: 4px; }
 .fh-tabs a { padding: 5px 12px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); color: var(--muted); font-size: 12.5px; text-decoration: none; }
