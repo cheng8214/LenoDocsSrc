@@ -773,8 +773,10 @@ func process_doc(Database db, string root, string rel) {
                     warn(rel, "无法识别的 API 标题：" + h.raw)
                 }
             }
-            if strings.starts_with(rel, "扩展模块/") {
-                // 表格只归属于当前标题的直接正文；不能把 h3 子章节的表在 h2 再抽一遍。
+            if strings.starts_with(rel, "扩展模块/") or strings.starts_with(rel, "module_") {
+                // 表格型 API 原先只在「扩展模块/」里抽，导致内置模块（module_strings.md 之类）
+                // 用表格补的 API 进不了索引（2026-12-13 实测：补了 24 个，索引一条没多）✗
+                // 表头必须含「方法/函数/成员/api」且签名带反引号，普通参数表不会被误收。
                 int table_end = lines.len()
                 if hi + 1 < hs.len() { table_end = hs[hi + 1].line }
                 process_api_tables(db, lines, hs, hi, table_end, doc)
