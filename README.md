@@ -107,6 +107,8 @@ d:\CLeno\Leno\build\leno.exe lenodocs.leno                 :: 默认 8080，可�
 d:\CLeno\Leno\build\leno.exe lenodocs.leno 8123 0.0.0.0 4  :: 端口、监听地址、worker 数
 echo 密码 | d:\CLeno\Leno\build\leno.exe lenodocs.leno create-admin root
 d:\CLeno\Leno\build\leno.exe lenodocs.leno create-admin admin 密码   :: 也可把密码作为第二个参数（无人值守部署用）
+d:\CLeno\Leno\build\leno.exe lenodocs.leno delete-user 用户名 -purge    :: 删号并删内容（不加 -purge 时，有内容会拒绝）
+d:\CLeno\Leno\build\leno.exe lenodocs.leno delete-user 用户名 -reassign 新作者 :: 保内容、只删账号
 d:\CLeno\Leno\build\leno.exe lenodocs.leno backup          :: 在线备份（VACUUM INTO + integrity_check）
 ```
 
