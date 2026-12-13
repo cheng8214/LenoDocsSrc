@@ -514,6 +514,49 @@ Check 'notification go opens thread' ($r.Content -match 'bob 的回复消息')
 $r = Get-Page $bob ('/notifications/go/' + $nid)
 Check 'notification go denied for other user' ($r.Content -match '未找到')
 
+# ==================== 8.6 P6：资料编辑 / 关注 / 私信增强 ====================
+$r = Get-Page $alice '/me/profile'
+Check 'profile edit page 200' ($r.StatusCode -eq 200 -and $r.Content -match '编辑资料') ("status=" + $r.StatusCode)
+$r = Post-Form $alice '/me/profile' @{ _csrf = $csrfA; avatar = '/media/202601/0123456789abcdef0123456789abcdef.png'; signature = '端到端签名：喜欢 Leno' }
+Check 'profile saved' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode)
+$r = Get-Page $g ('/u/' + $aliceId)
+Check 'signature shown' ($r.Content -match '端到端签名：喜欢 Leno')
+Check 'avatar shown' ($r.Content -match '/media/202601/0123456789abcdef0123456789abcdef.png')
+
+$r = Post-Form $bob '/me/profile' @{ _csrf = $csrfB; avatar = 'javascript:alert(1)' }
+Check 'bad avatar rejected' ($r.StatusCode -eq 400) ("status=" + $r.StatusCode)
+$r = Post-Form $bob '/me/profile' @{ avatar = 'https://example.com/a.png' }
+Check 'profile save without csrf rejected' ($r.StatusCode -eq 400) ("status=" + $r.StatusCode)
+
+$r = Post-Form $alice ('/u/' + $bobId + '/follow') @{ _csrf = $csrfA }
+Check 'follow accepted' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode)
+$r = Get-Page $alice ('/u/' + $bobId)
+Check 'follow state shown' ($r.Content -match '已关注')
+Check 'follower count 1' ($r.Content -match '<b>1</b><span>粉丝')
+$r = Get-Page $alice ('/u/' + $aliceId + '/following')
+Check 'following list has bob' ($r.Content -match 'pf-user-list' -and $r.Content -match '>bob<')
+$r = Get-Page $bob ('/u/' + $bobId + '/followers')
+Check 'followers list has alice' ($r.Content -match 'pf-user-list' -and $r.Content -match '>alice<')
+$r = Get-Page $bob '/notifications?type=follow'
+Check 'follow notification' ($r.Content -match '有人关注了你')
+$r = Post-Form $alice ('/u/' + $bobId + '/unfollow') @{ _csrf = $csrfA }
+Check 'unfollow accepted' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode)
+$r = Get-Page $alice ('/u/' + $bobId)
+Check 'unfollow state shown' ($r.Content -match '>关注</button>')
+
+$r = Get-Page $alice '/messages?q=bob'
+Check 'message search hit' ($r.Content -match 'msg-row' -and $r.Content -match '>bob<')
+$r = Get-Page $alice ('/messages?q=' + [uri]::EscapeDataString('不存在zkw'))
+Check 'message search miss' ($r.Content -match '没有匹配')
+$r = Get-Page $alice ('/messages/' + $bobId)
+Check 'thread shows active state' ($r.Content -match 'msg-active')
+$r = Post-Form $alice ('/messages/' + $bobId + '/delete') @{ _csrf = $csrfA }
+Check 'conversation deleted' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode)
+$r = Get-Page $alice '/messages'
+Check 'conversation hidden for alice' (-not ($r.Content -match '>bob<'))
+$r = Get-Page $bob '/messages'
+Check 'conversation kept for bob' ($r.Content -match '>alice<')
+
 # ==================== 9. 退出登录 ====================
 $r = Post-Form $alice '/logout' @{ _csrf = $csrfA }
 Check 'logout ok' ($r.StatusCode -eq 200)

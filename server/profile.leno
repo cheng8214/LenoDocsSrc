@@ -28,6 +28,45 @@ func form_int(Dict req, string key, int def): int {
     try { return _int(v) } catch e { return def }
 }
 
+// ---------------------------------------------------------------- 共用小件
+
+// 最近一次会话活跃时间（sessions.last_seen_at；只算未吊销的会话）
+export func last_seen(Database db, int uid): int {
+    return store.scalar(db, "SELECT MAX(last_seen_at) AS n FROM sessions"
+        + " WHERE user_id=? AND revoked_at=0", [uid])
+}
+
+export func active_text(int ts): string {
+    if ts <= 0 { return "还没有登录记录" }
+    int diff = store.now() - ts
+    if diff < 300 { return "当前在线" }
+    if diff < 3600 { return _str(diff / 60) + " 分钟前活跃" }
+    if diff < 86400 { return _str(diff / 3600) + " 小时前活跃" }
+    return _str(diff / 86400) + " 天前活跃"
+}
+
+func is_following(Database db, int src, int dst): bool {
+    if src <= 0 or src == dst { return false }
+    return store.scalar(db, "SELECT COUNT(*) AS n FROM follows"
+        + " WHERE follower_id=? AND followee_id=?", [src, dst]) > 0
+}
+
+// 关注/已关注按钮（POST 到 /u/<id>/follow 或 /unfollow；back 让列表页原地返回）
+func follow_button(Database db, CurrentUser u, int uid, string back): string {
+    if u.id == 0 or u.id == uid { return "" }
+    string action = "/u/" + _str(uid) + "/follow"
+    string label = "关注"
+    string cls = "community-btn"
+    if is_following(db, u.id, uid) {
+        action = "/u/" + _str(uid) + "/unfollow"
+        label = "已关注"
+        cls = "community-btn on"
+    }
+    return "<form method=\"post\" action=\"" + action + "\" class=\"inline-form follow-form\">"
+        + ui.csrf_field(u) + "<input type=\"hidden\" name=\"back\" value=\"" + http.esc(back) + "\">"
+        + "<button class=\"" + cls + "\" type=\"submit\">" + label + "</button></form>"
+}
+
 // ---------------------------------------------------------------- 个人主页
 
 export func profile_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
@@ -52,6 +91,8 @@ export func profile_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): 
         + " JOIN forum_topics t ON t.id=v.target_id AND v.target_type='topic'"
         + " WHERE t.author_id=? AND t.status='published'", [uid])
     int n_favs = store.scalar(db, "SELECT COUNT(*) AS n FROM forum_favorites WHERE user_id=?", [uid])
+    int n_following = store.scalar(db, "SELECT COUNT(*) AS n FROM follows WHERE follower_id=?", [uid])
+    int n_followers = store.scalar(db, "SELECT COUNT(*) AS n FROM follows WHERE followee_id=?", [uid])
 
     string initial = "?"
     if name != "" { initial = name.slice(0, 0) }
@@ -67,18 +108,27 @@ export func profile_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): 
            then "<p class=\"pf-sign\">" + http.esc(store.str_field(person, "signature", "")) + "</p>"
            else "<p class=\"pf-sign community-muted\">这位用户还没有签名。</p>")
         + "<p class=\"pf-join\">加入于 " + ui.fmt_time(store.int_field(person, "created_at", 0))
-        + " · 积分 " + _str(store.int_field(person, "points", 0)) + "</p></div>"
+        + " · 积分 " + _str(store.int_field(person, "points", 0)) + "</p>"
+        + "<p class=\"pf-active\">" + active_text(last_seen(db, uid)) + "</p></div>"
         + "<div class=\"pf-actions\">"
     if u.id > 0 and not is_self {
+        head += follow_button(db, u, uid, "/u/" + _str(uid))
         head += "<a class=\"community-btn primary\" href=\"/messages/" + _str(uid) + "\">发私信</a>"
     }
-    if is_self { head += "<a class=\"community-btn\" href=\"/me\">个人中心</a>" }
+    if is_self {
+        head += "<a class=\"community-btn primary\" href=\"/me/profile\">编辑资料</a>"
+        head += "<a class=\"community-btn\" href=\"/me\">个人中心</a>"
+    }
     head += "</div></section>"
 
     string stats = "<ul class=\"pf-stats\"><li><b>" + _str(n_topics) + "</b><span>主题</span></li>"
         + "<li><b>" + _str(n_replies) + "</b><span>回复</span></li>"
         + "<li><b>" + _str(n_likes) + "</b><span>获赞</span></li>"
-        + "<li><b>" + _str(n_favs) + "</b><span>收藏</span></li></ul>"
+        + "<li><b>" + _str(n_favs) + "</b><span>收藏</span></li>"
+        + "<li><a href=\"/u/" + _str(uid) + "/following\"><b>" + _str(n_following)
+        + "</b><span>关注</span></a></li>"
+        + "<li><a href=\"/u/" + _str(uid) + "/followers\"><b>" + _str(n_followers)
+        + "</b><span>粉丝</span></a></li></ul>"
 
     string t1 = "<a class=\"" + (if tab == "topics" then "on" else "") + "\" href=\"/u/" + _str(uid) + "\">主题 "
         + _str(n_topics) + "</a>"
@@ -135,10 +185,148 @@ export func profile_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): 
     string panel = "<p class=\"community-muted\">这里还没有内容。</p>"
     if pane.len() > 0 { panel = "<ul class=\"pf-list\">" + strings.join(pane, "") + "</ul>" }
 
-    string body = head + stats
+    string body = (if http.query(req, "saved", "") != "" then ui.ok_box("资料已保存。") else "")
+        + head + stats
         + "<nav class=\"fh-tabs pf-tabs\">" + t1 + t2 + t3 + "</nav>"
         + "<section class=\"community-card\">" + panel + "</section>"
     return http.html(ui.page(name + " 的主页", body, u, "forum"))
+}
+
+// ---------------------------------------------------------------- 资料编辑
+
+func valid_avatar(string s): bool {
+    if s == "" { return true }
+    if strings.starts_with(s, "/media/") { return true }
+    if strings.starts_with(s, "http://") or strings.starts_with(s, "https://") { return true }
+    return false
+}
+
+export func edit_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    if u.id == 0 { return ui.redirect_see_other("/login") }
+    Dict me = store.one(db, "SELECT avatar,signature FROM users WHERE id=?", [u.id])
+    string avatar = store.str_field(me, "avatar", "")
+    string signature = store.str_field(me, "signature", "")
+    string preview = "<img data-avatar-preview alt=\"\" hidden>"
+    if avatar != "" {
+        preview = "<img data-avatar-preview src=\"" + http.esc(avatar) + "\" alt=\"\">"
+    }
+    string form_html = "<form method=\"post\" action=\"/me/profile\" class=\"community-form\">"
+        + ui.csrf_field(u)
+        + "<label>头像地址<input name=\"avatar\" value=\"" + http.esc(avatar)
+        + "\" maxlength=\"300\" placeholder=\"https://… 或上传图片后自动填入\"></label>"
+        + "<label class=\"avatar-pick\">上传头像<input type=\"file\""
+        + " accept=\"image/png,image/jpeg,image/gif,image/webp\" data-avatar-upload>"
+        + "<span class=\"media-status avatar-status\">支持 PNG / JPEG / GIF / WEBP，最大 4 MB</span></label>"
+        + "<div class=\"avatar-preview\">" + preview + "</div>"
+        + "<label>签名（最多 120 字）<textarea name=\"signature\" rows=\"3\" maxlength=\"120\">"
+        + http.esc(signature) + "</textarea></label>"
+        + "<div><button class=\"community-btn primary\" type=\"submit\">保存资料</button> "
+        + "<a class=\"community-btn\" href=\"/u/" + _str(u.id) + "\">查看主页</a></div></form>"
+    string body = "<div class=\"page-head\"><h1>编辑资料</h1><p>头像与签名会显示在主页、帖子和私信里。</p></div>"
+        + "<section class=\"community-card narrow\">" + form_html + "</section>"
+    return http.html(ui.page("编辑资料", body, u, ""))
+}
+
+export func edit_post(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    if u.id == 0 { return ui.redirect_see_other("/login") }
+    if not auth.csrf_ok(req, u) or not accounts.same_origin(req, cfg) {
+        return http.status(400, "CSRF/来源校验失败")
+    }
+    string avatar = strings.trim(form(req, "avatar"))
+    string signature = strings.trim(form(req, "signature"))
+    if avatar.len() > 300 { return http.status(400, "头像地址过长（最多 300 字符）") }
+    if not valid_avatar(avatar) {
+        return http.status(400, "头像地址必须是站内 /media/ 或 http(s) 图片链接")
+    }
+    if signature.len() > 120 { return http.status(400, "签名最多 120 个字符") }
+    store.exec(db, "UPDATE users SET avatar=?,signature=?,updated_at=? WHERE id=?",
+        [avatar, signature, store.now(), u.id])
+    return ui.redirect_see_other("/u/" + _str(u.id) + "?saved=1")
+}
+
+// ---------------------------------------------------------------- 关注 / 粉丝
+
+func target_active(Database db, int uid): Dict {
+    return store.one(db, "SELECT id,username FROM users WHERE id=? AND status='active'", [uid])
+}
+
+// 回跳只允许 /u/ 前缀（挡开放重定向）；默认回被关注者主页
+func back_to(Dict req, int uid): string {
+    string back = strings.trim(form(req, "back"))
+    if strings.starts_with(back, "/u/") and not strings.starts_with(back, "//") { return back }
+    return "/u/" + _str(uid)
+}
+
+export func follow_post(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    if u.id == 0 { return ui.redirect_see_other("/login") }
+    if not auth.csrf_ok(req, u) or not accounts.same_origin(req, cfg) {
+        return http.status(400, "CSRF/来源校验失败")
+    }
+    int uid = http.intParam(req, "id", 0)
+    if uid == u.id or target_active(db, uid).len() == 0 { return ui.not_found(u, "用户") }
+    int had = store.scalar(db, "SELECT COUNT(*) AS n FROM follows"
+        + " WHERE follower_id=? AND followee_id=?", [u.id, uid])
+    if had == 0 {
+        store.insert(db, "INSERT INTO follows(follower_id,followee_id,created_at) VALUES (?,?,?)",
+            [u.id, uid, store.now()])
+        auth.notify(db, uid, "follow", "有人关注了你", u.username, "/u/" + _str(u.id))
+    }
+    return ui.redirect_see_other(back_to(req, uid))
+}
+
+export func unfollow_post(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    if u.id == 0 { return ui.redirect_see_other("/login") }
+    if not auth.csrf_ok(req, u) or not accounts.same_origin(req, cfg) {
+        return http.status(400, "CSRF/来源校验失败")
+    }
+    int uid = http.intParam(req, "id", 0)
+    store.exec(db, "DELETE FROM follows WHERE follower_id=? AND followee_id=?", [u.id, uid])
+    return ui.redirect_see_other(back_to(req, uid))
+}
+
+func follow_list(Dict req, Database db, CurrentUser u, bool followers): Dict {
+    int uid = http.intParam(req, "id", 0)
+    Dict person = target_active(db, uid)
+    if person.len() == 0 { return ui.not_found(u, "用户") }
+    string home = "/u/" + _str(uid)
+    string back = home + (if followers then "/followers" else "/following")
+    Array[Dict] rs = []
+    if followers {
+        rs = store.query(db, "SELECT u.id AS id,u.username AS username,u.avatar AS avatar,u.level AS level"
+            + " FROM follows f JOIN users u ON u.id=f.follower_id"
+            + " WHERE f.followee_id=? AND u.status='active'"
+            + " ORDER BY f.created_at DESC LIMIT 100", [uid])
+    } else {
+        rs = store.query(db, "SELECT u.id AS id,u.username AS username,u.avatar AS avatar,u.level AS level"
+            + " FROM follows f JOIN users u ON u.id=f.followee_id"
+            + " WHERE f.follower_id=? AND u.status='active'"
+            + " ORDER BY f.created_at DESC LIMIT 100", [uid])
+    }
+    Array[string] rows = []
+    for rs to r {
+        int pid = store.int_field(r, "id", 0)
+        rows.add("<li class=\"pf-user\"><a class=\"pf-user-main\" href=\"/u/" + _str(pid) + "\">"
+            + forum.avatar_html(store.str_field(r, "avatar", ""), store.str_field(r, "username", ""))
+            + "<span class=\"pf-user-name\">" + http.esc(store.str_field(r, "username", "")) + "</span>"
+            + forum.level_badge(store.int_field(r, "level", 1)) + "</a>"
+            + follow_button(db, u, pid, back) + "</li>")
+    }
+    string list = "<p class=\"community-muted\">"
+        + (if followers then "还没有粉丝。" else "还没有关注任何人。") + "</p>"
+    if rows.len() > 0 { list = "<ul class=\"pf-user-list\">" + strings.join(rows, "") + "</ul>" }
+    string title = if followers then "粉丝" else "关注"
+    string body = "<div class=\"page-head\"><h1>" + http.esc(store.str_field(person, "username", ""))
+        + " 的" + title + "</h1><p><a href=\"" + home + "\">返回主页</a></p></div>"
+        + "<section class=\"community-card\">" + list + "</section>"
+    return http.html(ui.page(title, body, u, ""))
+}
+
+export func followers_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    return follow_list(req, db, u, true)
+}
+
+export func following_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    return follow_list(req, db, u, false)
 }
 
 // ---------------------------------------------------------------- 私信
@@ -154,6 +342,9 @@ func unread_total(Database db, int uid): int {
 
 export func messages_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
     if u.id == 0 { return ui.redirect_see_other("/login") }
+    string q = strings.trim(http.query(req, "q", ""))
+    string lq = strings.to_lower(q)
+    int shown = 0
     Array[string] items = []
     for store.query(db, "SELECT CASE WHEN sender_id=? THEN recipient_id ELSE sender_id END AS peer_id,"
                      + "MAX(created_at) AS last_at,"
@@ -171,19 +362,36 @@ export func messages_page(Dict req, Database db, CurrentUser u, SiteConfig cfg):
             + " ORDER BY created_at DESC,id DESC LIMIT 1", [u.id, pid, pid, u.id, u.id, u.id])
         string snippet = store.str_field(last, "body", "")
         if snippet.len() > 60 { snippet = snippet.slice(0, 59) + "…" }
-        int unread = store.int_field(r, "unread", 0)
-        items.add("<li><a class=\"msg-row\" href=\"/messages/" + _str(pid) + "\">"
-            + forum.avatar_html(store.str_field(peer, "avatar", ""), store.str_field(peer, "username", ""))
-            + "<span class=\"msg-main\"><b>" + http.esc(store.str_field(peer, "username", ""))
-            + (if unread > 0 then "<span class=\"msg-unread\">" + _str(unread) + "</span>" else "") + "</b>"
-            + "<span class=\"msg-snippet\">" + http.esc(snippet) + "</span></span>"
-            + "<span class=\"msg-time\">" + ui.fmt_time(store.int_field(r, "last_at", 0)) + "</span></a></li>")
+        string pname = store.str_field(peer, "username", "")
+        // 会话搜索：对方用户名或最后一条内容包含关键词（大小写不敏感）；空 q 不过滤
+        bool hit = q == ""
+        if not hit and strings.has(strings.to_lower(pname), lq) { hit = true }
+        if not hit and strings.has(strings.to_lower(snippet), lq) { hit = true }
+        if hit {
+            shown += 1
+            int unread = store.int_field(r, "unread", 0)
+            items.add("<li class=\"msg-item\"><a class=\"msg-row\" href=\"/messages/" + _str(pid) + "\">"
+                + forum.avatar_html(store.str_field(peer, "avatar", ""), pname)
+                + "<span class=\"msg-main\"><b>" + http.esc(pname)
+                + (if unread > 0 then "<span class=\"msg-unread\">" + _str(unread) + "</span>" else "") + "</b>"
+                + "<span class=\"msg-snippet\">" + http.esc(snippet) + "</span></span>"
+                + "<span class=\"msg-time\">" + ui.fmt_time(store.int_field(r, "last_at", 0)) + "</span></a>"
+                + "<form method=\"post\" action=\"/messages/" + _str(pid) + "/delete\""
+                + " class=\"msg-del\" data-confirm=\"从你的收件箱删除整个会话？对方仍能看到。\">"
+                + ui.csrf_field(u) + "<button class=\"link-btn danger\" type=\"submit\">删除会话</button></form></li>")
+        }
         }
     }
     string list = "<p class=\"community-muted\">还没有私信。去别人的主页点「发私信」开始吧。</p>"
-    if items.len() > 0 { list = "<ul class=\"msg-list\">" + strings.join(items, "") + "</ul>" }
+    if shown > 0 { list = "<ul class=\"msg-list\">" + strings.join(items, "") + "</ul>" }
+    if q != "" and shown == 0 {
+        list = "<p class=\"community-muted\">没有匹配「" + http.esc(q) + "」的会话。</p>"
+    }
+    string search = "<form class=\"fh-search msg-search\" action=\"/messages\" method=\"get\" role=\"search\">"
+        + "<input type=\"search\" name=\"q\" value=\"" + http.esc(q) + "\" maxlength=\"60\""
+        + " placeholder=\"搜索联系人昵称或消息内容…\"><button class=\"community-btn small\" type=\"submit\">搜索</button></form>"
     string body = "<div class=\"page-head\"><h1>私信</h1><p>共 " + _str(unread_total(db, u.id))
-        + " 条未读。</p></div><section class=\"community-card\">" + list + "</section>"
+        + " 条未读。</p></div>" + search + "<section class=\"community-card\">" + list + "</section>"
     return http.html(ui.page("私信", body, u, ""))
 }
 
@@ -229,8 +437,12 @@ export func message_thread(Dict req, Database db, CurrentUser u, SiteConfig cfg)
             store.str_field(peer, "username", ""))
         + "<div><a class=\"msg-peer\" href=\"/u/" + _str(peer_id) + "\">"
         + http.esc(store.str_field(peer, "username", "")) + "</a>"
-        + forum.level_badge(store.int_field(peer, "level", 1)) + "</div>"
-        + "<a class=\"community-btn\" href=\"/messages\">返回收件箱</a></div>"
+        + forum.level_badge(store.int_field(peer, "level", 1))
+        + "<span class=\"msg-active\">" + active_text(last_seen(db, peer_id)) + "</span></div>"
+        + "<a class=\"community-btn\" href=\"/messages\">返回收件箱</a>"
+        + "<form method=\"post\" action=\"/messages/" + _str(peer_id) + "/delete\" class=\"inline-form\""
+        + " data-confirm=\"从你的收件箱删除整个会话？对方仍能看到。\">" + ui.csrf_field(u)
+        + "<button class=\"community-btn danger\" type=\"submit\">删除会话</button></form></div>"
     string body = head + "<section class=\"msg-stream\">" + stream + "</section>" + form_html
     return http.html(ui.page("与 " + store.str_field(peer, "username", "") + " 的私信", body, u, ""))
 }
@@ -278,4 +490,20 @@ export func message_delete(Dict req, Database db, CurrentUser u, SiteConfig cfg)
     }
     int back = form_int(req, "back", 0)
     return ui.redirect_see_other("/messages/" + _str(back))
+}
+
+// 删除整个会话：只清自己这一侧的视图（我发的置 deleted_by_sender，我收的置 deleted_by_recipient），
+//   对方仍完整保留。之后对方再发新消息，会话会重新出现。
+export func conversation_delete(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    if u.id == 0 { return ui.redirect_see_other("/login") }
+    if not auth.csrf_ok(req, u) or not accounts.same_origin(req, cfg) {
+        return http.status(400, "CSRF/来源校验失败")
+    }
+    int peer_id = http.intParam(req, "id", 0)
+    if peer_id <= 0 or peer_of(db, peer_id).len() == 0 { return ui.not_found(u, "用户") }
+    store.exec(db, "UPDATE messages SET deleted_by_sender=1 WHERE sender_id=? AND recipient_id=?",
+        [u.id, peer_id])
+    store.exec(db, "UPDATE messages SET deleted_by_recipient=1 WHERE recipient_id=? AND sender_id=?",
+        [u.id, peer_id])
+    return ui.redirect_see_other("/messages")
 }

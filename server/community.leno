@@ -83,7 +83,33 @@ export func dispatch(Dict req, Database db, CurrentUser u, SiteConfig cfg, strin
     }
     if path == "/reports" and m == "POST" { return comments.report_post(req, db, u, cfg) }
 
-    // 个人主页
+    // 资料编辑
+    if path == "/me/profile" {
+        if m == "GET" { return profile.edit_page(req, db, u, cfg) }
+        if m == "POST" { return profile.edit_post(req, db, u, cfg) }
+    }
+
+    // 个人主页：关注/取关、粉丝/关注列表（后缀路由必须在通用 /u/<id> 之前）
+    if strings.starts_with(path, "/u/") and strings.ends_with(path, "/follow") and m == "POST" {
+        Array[string] ps = strings.split(path, "/")
+        req.set("params", param_map("id", seg(ps, 2)))
+        return profile.follow_post(req, db, u, cfg)
+    }
+    if strings.starts_with(path, "/u/") and strings.ends_with(path, "/unfollow") and m == "POST" {
+        Array[string] ps = strings.split(path, "/")
+        req.set("params", param_map("id", seg(ps, 2)))
+        return profile.unfollow_post(req, db, u, cfg)
+    }
+    if strings.starts_with(path, "/u/") and strings.ends_with(path, "/followers") and m == "GET" {
+        Array[string] ps = strings.split(path, "/")
+        req.set("params", param_map("id", seg(ps, 2)))
+        return profile.followers_page(req, db, u, cfg)
+    }
+    if strings.starts_with(path, "/u/") and strings.ends_with(path, "/following") and m == "GET" {
+        Array[string] ps = strings.split(path, "/")
+        req.set("params", param_map("id", seg(ps, 2)))
+        return profile.following_page(req, db, u, cfg)
+    }
     if strings.starts_with(path, "/u/") and m == "GET" {
         Array[string] ps = strings.split(path, "/")
         req.set("params", param_map("id", seg(ps, 2)))
@@ -97,6 +123,11 @@ export func dispatch(Dict req, Database db, CurrentUser u, SiteConfig cfg, strin
         Array[string] ps = strings.split(path, "/")
         req.set("params", param_map("id", seg(ps, 3)))
         return profile.message_delete(req, db, u, cfg)
+    }
+    if strings.starts_with(path, "/messages/") and strings.ends_with(path, "/delete") and m == "POST" {
+        Array[string] ps = strings.split(path, "/")
+        req.set("params", param_map("id", seg(ps, 2)))
+        return profile.conversation_delete(req, db, u, cfg)
     }
     if strings.starts_with(path, "/messages/") and m == "GET" {
         Array[string] ps = strings.split(path, "/")

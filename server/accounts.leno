@@ -223,6 +223,8 @@ export func me_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict 
         + "<p>注册于 " + ui.fmt_time(store.int_field(full, "created_at", 0))
         + " · 最近登录 " + ui.fmt_time(store.int_field(full, "last_login_at", 0)) + "</p>"
         + "<p><a class=\"community-btn primary\" href=\"/forum/new\">发帖</a> "
+        + "<a class=\"community-btn\" href=\"/u/" + _str(u.id) + "\">我的主页</a> "
+        + "<a class=\"community-btn\" href=\"/me/profile\">编辑资料</a> "
         + "<a class=\"community-btn\" href=\"/resources\">资源中心</a> "
         + "<a class=\"community-btn\" href=\"/messages\">私信</a> "
         + "<a class=\"community-btn\" href=\"/me/invite\">邀请好友</a></p>"
@@ -277,6 +279,7 @@ export func notices_read(Dict req, Database db, CurrentUser u, SiteConfig cfg): 
 
 func notice_kind_label(string t): string {
     if t == "message" { return "私信" }
+    if t == "follow" { return "关注" }
     if t == "reply" or t == "comment_reply" { return "回复" }
     if t == "topic_review" or t == "reply_review" or t == "comment_review"
         or t == "resource_review" or t == "topic_moderation" { return "审核" }
@@ -285,21 +288,23 @@ func notice_kind_label(string t): string {
 
 func notice_kind_class(string t): string {
     if t == "message" { return "k-message" }
+    if t == "follow" { return "k-follow" }
     if t == "reply" or t == "comment_reply" { return "k-reply" }
     if t == "topic_review" or t == "reply_review" or t == "comment_review"
         or t == "resource_review" or t == "topic_moderation" { return "k-review" }
     return "k-system"
 }
 
-// 分组条件直接写字面量类型（不拼用户输入），四组互斥且覆盖全部现有 type
+// 分组条件直接写字面量类型（不拼用户输入），五组互斥且覆盖全部现有 type
 func notice_group_cond(string g): string {
     if g == "reply" { return " AND type IN ('reply','comment_reply')" }
     if g == "message" { return " AND type='message'" }
+    if g == "follow" { return " AND type='follow'" }
     if g == "review" {
         return " AND type IN ('topic_review','reply_review','comment_review','resource_review','topic_moderation')"
     }
     if g == "system" {
-        return " AND type NOT IN ('reply','comment_reply','message','topic_review',"
+        return " AND type NOT IN ('reply','comment_reply','message','follow','topic_review',"
             + "'reply_review','comment_review','resource_review','topic_moderation')"
     }
     return ""
@@ -313,7 +318,8 @@ func notice_count(Database db, int uid, string group): int {
 export func notices_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
     if u.id == 0 { return ui.redirect_see_other("/login") }
     string group = strings.trim(http.query(req, "type", ""))
-    if group != "reply" and group != "message" and group != "review" and group != "system" { group = "" }
+    if group != "reply" and group != "message" and group != "follow"
+        and group != "review" and group != "system" { group = "" }
     int page = http.queryInt(req, "page", 1)
     if page < 1 { page = 1 }
     int page_size = 20
@@ -347,6 +353,8 @@ export func notices_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): 
         + _str(notice_count(db, u.id, "reply")) + "</a>"
     string t2 = "<a class=\"" + (if group == "message" then "on" else "") + "\" href=\"/notifications?type=message\">私信 "
         + _str(notice_count(db, u.id, "message")) + "</a>"
+    string t2b = "<a class=\"" + (if group == "follow" then "on" else "") + "\" href=\"/notifications?type=follow\">关注 "
+        + _str(notice_count(db, u.id, "follow")) + "</a>"
     string t3 = "<a class=\"" + (if group == "review" then "on" else "") + "\" href=\"/notifications?type=review\">审核 "
         + _str(notice_count(db, u.id, "review")) + "</a>"
     string t4 = "<a class=\"" + (if group == "system" then "on" else "") + "\" href=\"/notifications?type=system\">系统 "
@@ -376,7 +384,7 @@ export func notices_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): 
     }
     string body = "<div class=\"page-head\"><h1>通知中心</h1><p>按类型筛选；点开一条即标记已读并跳到对应内容。</p>"
         + mark + "</div>"
-        + "<nav class=\"fh-tabs notice-tabs\">" + t0 + t1 + t2 + t3 + t4 + "</nav>"
+        + "<nav class=\"fh-tabs notice-tabs\">" + t0 + t1 + t2 + t2b + t3 + t4 + "</nav>"
         + "<section class=\"community-card\">" + list + pager + "</section>"
     return http.html(ui.page("通知中心", body, u, ""))
 }

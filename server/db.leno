@@ -9,7 +9,7 @@ import times
 import "sqlite3" as sql
 use sql.(Database, Statement)
 
-export const int SCHEMA_VERSION = 4
+export const int SCHEMA_VERSION = 5
 
 export func open_db(string path, bool writable): Database {
     sql.initialize()
@@ -340,6 +340,17 @@ func migration_v4(Database db) {
     exec(db, "CREATE INDEX idx_messages_send ON messages(sender_id,created_at)", [])
 }
 
+// v5（2026-12-13）：关注。主键天然去重；两个方向各一条索引（谁关注我 / 我关注谁）。
+func migration_v5(Database db) {
+    exec(db, "CREATE TABLE follows ("
+        + "follower_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,"
+        + "followee_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,"
+        + "created_at INTEGER NOT NULL,"
+        + "PRIMARY KEY (follower_id, followee_id))", [])
+    exec(db, "CREATE INDEX idx_follows_followee ON follows(followee_id,created_at)", [])
+    exec(db, "CREATE INDEX idx_follows_follower ON follows(follower_id,created_at)", [])
+}
+
 export func migrate(Database db): int {
     exec(db, "CREATE TABLE IF NOT EXISTS schema_migrations ("
         + "version INTEGER PRIMARY KEY, applied_at INTEGER NOT NULL, checksum TEXT NOT NULL DEFAULT '')", [])
@@ -398,6 +409,19 @@ export func migrate(Database db): int {
             throw e
         }
         current = 4
+    }
+    if current < 5 {
+        exec(db, "BEGIN IMMEDIATE", [])
+        try {
+            migration_v5(db)
+            insert(db, "INSERT INTO schema_migrations(version,applied_at,checksum) VALUES (?,?,?)",
+                [5, now(), "v5"])
+            exec(db, "COMMIT", [])
+        } catch e {
+            try { exec(db, "ROLLBACK", []) } catch e2 { print("[db] 回滚失败：" + _str(e2) + "\n") }
+            throw e
+        }
+        current = 5
     }
     string check = _str(scalar_one_text(db, "PRAGMA integrity_check"))
     if check != "ok" { throw "community.db integrity_check=" + check }

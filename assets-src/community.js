@@ -367,9 +367,36 @@
     });
   }
 
+  // ---------- 头像上传（/me/profile）：上传成功后直接填进 avatar 输入框并预览 ----------
+  function bindAvatar(input) {
+    input.addEventListener('change', function () {
+      var file = input.files && input.files[0];
+      var form = input.closest('form');
+      if (!file || !form) return;
+      var csrf = form.querySelector('input[name="_csrf"]');
+      var target = form.querySelector('input[name="avatar"]');
+      var status = form.querySelector('.avatar-status');
+      var preview = form.querySelector('[data-avatar-preview]');
+      if (!csrf || !target) return;
+      if (IMG_TYPES.indexOf(file.type) < 0) { setStatus(status, '只支持 PNG / JPEG / GIF / WEBP', true); return; }
+      if (file.size > MAX_BYTES) { setStatus(status, '文件超过 4 MB 上限', true); return; }
+      setStatus(status, '上传中…', false);
+      uploadOne(file, csrf.value).then(function (data) {
+        target.value = data.url;
+        if (preview) { preview.src = data.url; preview.hidden = false; }
+        setStatus(status, '头像已上传，记得点「保存资料」', false);
+      }).catch(function (err) {
+        setStatus(status, err && err.message ? err.message : '上传失败', true);
+      });
+      input.value = '';
+    });
+  }
+
   function init() {
     var boxes = document.querySelectorAll('.media-input');
     for (var i = 0; i < boxes.length; i++) bindUpload(boxes[i]);
+    var avatars = document.querySelectorAll('[data-avatar-upload]');
+    for (var k = 0; k < avatars.length; k++) bindAvatar(avatars[k]);
     var bars = document.querySelectorAll('.md-toolbar');
     for (var j = 0; j < bars.length; j++) bindToolbar(bars[j]);
     initLightbox();
