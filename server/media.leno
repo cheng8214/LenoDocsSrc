@@ -144,8 +144,10 @@ export func upload(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
     if not auth.csrf_ok(req, u) or not accounts.same_origin(req, cfg) {
         return http.status(400, "CSRF/来源校验失败")
     }
-    string ip_hash = auth.client_ip_hash(req, cfg.trust_proxy, cfg.trusted_ip_header)
-    if not auth.rate_ok(db, "media", ip_hash, auth.WRITE_WINDOW, 40) {
+    // ★ 2026-12-14：上传必须登录 ⇒ 限流按**账号**，不按 IP。
+    //   反代下所有人共用一个 IP 桶，40 次/分钟会成为全站额度（一个人传满，别人传不了）。
+    string rkey = auth.rate_key(req, u, cfg.trust_proxy, cfg.trusted_ip_header)
+    if not auth.rate_ok(db, "media", rkey, auth.WRITE_WINDOW, 40) {
         return http.status(429, "上传过于频繁，请稍后再试")
     }
     Dict f = http.file(req, "image")

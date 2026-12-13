@@ -121,11 +121,17 @@ func h_search(Dict req): Dict {
     if not cdb.isOk() { return http.status(503, "社区数据库不可用：" + cdb.errmsg()) }
     try {
         CurrentUser u = communityauth.session_user(cdb, req)
-        if http.query(req, "q", "") != ""
-                and not communityauth.rate_ok(cdb, "search",
-                    communityauth.rate_key(req, u, g_cfg.trust_proxy, g_cfg.trusted_ip_header),
-                    communityauth.SEARCH_WINDOW, communityauth.SEARCH_MAX) {
-            return http.status(429, "搜索过于频繁，请稍后再试")
+        if http.query(req, "q", "") != "" {
+            // ★ 2026-12-14：rate_key 对"游客 + 拿不到客户端 IP"会返回 ""（不可区分）。
+            //   此时不能直接放行（免限流），也不能套用 30 次/分钟的按 IP 额度
+            //   （反代下它就是全站额度，一个人能把搜索锁死）。改用宽松的全站桶。
+            string rk = communityauth.rate_key(req, u, g_cfg.trust_proxy, g_cfg.trusted_ip_header)
+            bool pass = if rk == ""
+                then communityauth.rate_ok(cdb, "search_all", "all",
+                        communityauth.SEARCH_WINDOW, communityauth.SEARCH_ANON_GLOBAL_MAX)
+                else communityauth.rate_ok(cdb, "search", rk,
+                        communityauth.SEARCH_WINDOW, communityauth.SEARCH_MAX)
+            if not pass { return http.status(429, "搜索过于频繁，请稍后再试") }
         }
         var ddb = open_docs_db()
         bool docs_ok = ddb.isOk()
@@ -416,6 +422,15 @@ main() {
     g_docs_db = g_cfg.docs_db
     var warnings = cfgmod.validate(g_cfg)
     for warnings to w { print("[配置警告] " + w + "\n") }
+    // 反代/限流自检（2026-12-14）：把"能不能看到真实客户端"讲清楚，
+    //   否则线上出问题时只能靠猜（实测线上 remote 全是 127.0.0.1，等于全站一个限流桶）。
+    if g_cfg.trust_proxy {
+        print("  反代信任：开 —— 仅当对端是 127.0.0.1 等内网时才读 "
+              + g_cfg.trusted_ip_header + "（取最后一跳）\n")
+    } else {
+        print("  反代信任：关 —— 对端是本机时一律视为「看不到客户端」，"
+              + "限流退化为账号维度 + 全站兜底（不会一人锁全站）\n")
+    }
 
     var args = _args()
     // 维护命令必须在解析端口/启动 worker 之前执行。

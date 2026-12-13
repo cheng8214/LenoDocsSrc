@@ -8,9 +8,15 @@ use store.Database
 
 export const int SESSION_TTL = 7 * 24 * 3600
 export const int LOGIN_WINDOW = 15 * 60
-export const int LOGIN_MAX = 12
+export const int LOGIN_MAX = 12              // 单 IP（只在确实能区分客户端时生效）
+// ★ 2026-12-14 修「反代下全站共用一个限流桶」：线上是隧道转发，对端恒为 127.0.0.1，
+//   旧的"只按 IP 限流"等于全站一个桶：任何人登录失败 12 次，所有人 15 分钟都登不上。
+//   现在主防线改成**账号维度**（跨 IP 生效），IP 维度降为辅助，见 client_addr/rate_key。
+export const int LOGIN_USER_MAX = 10         // 单账号 15 分钟内的登录尝试上限
+export const int LOGIN_GLOBAL_MAX = 600      // 拿不到客户端 IP 时的全站兜底（只为挡住海量撞库打满 PBKDF2）
 export const int REGISTER_WINDOW = 60 * 60
 export const int REGISTER_MAX = 8
+export const int REGISTER_GLOBAL_MAX = 40    // 拿不到客户端 IP 时的全站注册上限（不能沿用 8，那会让全站无法注册）
 export const int WRITE_WINDOW = 60
 export const int WRITE_MAX = 20
 // 论坛/私信/举报的写入口限流（原先只有登录/注册/评论/上传有，发帖可被脚本灌水）
@@ -24,6 +30,8 @@ export const int REPORT_WINDOW = 3600
 export const int REPORT_MAX = 20
 export const int SEARCH_WINDOW = 60
 export const int SEARCH_MAX = 30
+// 游客 + 拿不到客户端 IP 时的全站搜索上限（旧值 30/分钟 全站共用 ⇒ 一个人就能把搜索锁死）
+export const int SEARCH_ANON_GLOBAL_MAX = 240
 
 export struct CurrentUser {
     int id = 0
@@ -43,7 +51,7 @@ export struct CurrentUser {
 
 func hash_token(string token): string { return crypto.sha256(token) }
 
-func norm_name(string name): string { return strings.to_lower(name) }
+export func norm_name(string name): string { return strings.to_lower(name) }
 
 // allow_reserved=true 只给"服务器本地 CLI"用（create-admin）：保留名是防网页注册冒充，
 //   站点所有者要求管理员就叫 admin 时，命令行创建必须放行（2026-12-13）。
@@ -110,36 +118,101 @@ export func rate_ok(Database db, string bucket, string key_hash, int window, int
     return true
 }
 
+// ---------------------------------------------------------------- 客户端地址
+// ★ 2026-12-14 修「反代下全站共用一个限流桶」（实测：线上 s4.v100.vip:19416 的 remote 全是 127.0.0.1）
+//   旧实现直接拿 `req.remote` 当 IP：反代下所有访客同一个键 ⇒ 一个人失败登录 12 次、
+//   或搜索 30 次/分钟，全站所有人一起被锁。现在的规则：
+//     · 只有对端**本身**是环回/内网（= 我们自己的反代）时才读它转发的客户端 IP；
+//     · XFF 取**最后一跳**（反代是追加，最左项可被客户端伪造；旧实现取的是最左项 ✗）；
+//     · 反代没配 proxy_set_header 时判为 known=false，调用方改用账号维度 + 宽松全站桶。
+func peer_ip(Dict req): string {
+    string remote = _str(req.get("remote", ""))
+    if remote == "" { return "" }
+    if strings.starts_with(remote, "[") {                    // [::1]:1234
+        int rb = strings.find(remote, "]")
+        if rb > 1 { return strings.take(remote, 1, rb - 1) }
+    }
+    int c = strings.find(remote, ":")                        // 127.0.0.1:53412
+    if c < 0 { return remote }
+    string tail = strings.take(remote, c + 1, remote.len() - c - 1)
+    if strings.find(tail, ":") >= 0 { return remote }         // 无方括号的 IPv6：原样返回
+    return strings.take(remote, 0, c)
+}
+
+// 环回 / RFC1918 / 链路本地 ⇒ 视为"我们自己的反代"（同机或同内网）。
+//   ⚠ 环回要单独判：对端是 127.0.0.1 时，"客户端 IP"必然是反代自己的地址，
+//   即使没开 trust_proxy 也不能拿它当限流键（否则又退回全站一个桶 ✗）。
+func is_loopback(string ip): bool {
+    if ip == "::1" or ip == "::ffff:127.0.0.1" { return true }
+    return strings.starts_with(ip, "127.")
+}
+
+func is_private_peer(string ip): bool {
+    if ip == "" { return false }
+    if is_loopback(ip) { return true }
+    if strings.starts_with(ip, "10.")
+        or strings.starts_with(ip, "192.168.") or strings.starts_with(ip, "169.254.") {
+        return true
+    }
+    if strings.starts_with(ip, "172.") {                     // 172.16.0.0 – 172.31.255.255
+        var segs = strings.split(ip, ".")
+        if segs.len() >= 2 {
+            int second = -1
+            try { second = _int(_str(segs[1])) } catch e { return false }
+            return second >= 16 and second <= 31
+        }
+    }
+    return false
+}
+
+// 返回 {ip, known}：known=false ⇒ 拿不到能区分客户端的地址（反代没给头 / 无 remote）。
+export func client_addr(Dict req, bool trust_proxy, string trusted_header): Dict {
+    string peer = peer_ip(req)
+    if is_loopback(peer) {
+        // 对端是本机 ⇒ 一定隔着一层反代/隧道："客户端 IP"不是 peer 本身。
+        // 开着 trust_proxy 且反代确实追加了头，才能还原真实来源；否则承认不知道。
+        if trust_proxy {
+            var h = header_hop(req, trusted_header)
+            if h != "" { return {ip: h, known: true} }
+        }
+        return {ip: "proxy", known: false}
+    }
+    if trust_proxy and is_private_peer(peer) {
+        var h2 = header_hop(req, trusted_header)
+        if h2 != "" { return {ip: h2, known: true} }
+        return {ip: "unknown-proxy", known: false}
+    }
+    if peer != "" { return {ip: peer, known: true} }
+    return {ip: "local", known: false}
+}
+
+// 取反代转发的客户端地址：XFF 的**最后一跳**（反代是追加，最左项可被客户端伪造）。
+func header_hop(Dict req, string trusted_header): string {
+    string h = http.header(req, trusted_header, "")
+    if h == "" { h = http.header(req, "X-Real-IP", "") }
+    if h == "" { return "" }
+    var xs = strings.split(h, ",")
+    return strings.trim(_str(xs[xs.len() - 1]))
+}
+
 export func client_ip_hash(Dict req, bool trust_proxy, string trusted_header): string {
-    string ip = ""
-    if trust_proxy {
-        var hs = req.get("headers", null) as Dict
-        if hs != null {
-            string h = _str(hs.get(trusted_header, ""))
-            if h != "" {
-                // 只取代理追加链的最左项；只有显式信任代理时才读这个头。
-                string first = strings.trim(strings.split(h, ",")[0])
-                if first != "" { ip = first }
-            }
-        }
-    }
-    if ip == "" {
-        // 未信任代理时用连接对端地址（remote 形如 127.0.0.1:53412，去掉端口）。
-        // ★ 旧实现固定返回 "local"，等于全站共用一个限流桶：一个客户端就能把所有人锁死。
-        string remote = _str(req.get("remote", ""))
-        if remote != "" {
-            int p = strings.find(remote, ":")
-            if p > 0 { ip = strings.take(remote, 0, p) } else { ip = remote }
-        }
-    }
-    if ip == "" { ip = "local" }
-    return crypto.sha256(ip + "|lenodocs-ip-v1")
+    var a = client_addr(req, trust_proxy, trusted_header)
+    return crypto.sha256(_str(a.get("ip", "local")) + "|lenodocs-ip-v1")
 }
 
 // 写操作限流键：登录用户按账号，游客按 IP（不保存明文）。
+//   游客且 IP 不可区分时返回 ""（rate_ok 对 "" 直接放行）⇒ 调用方必须补一个全站桶，
+//   否则就是"免限流"；这样也绝不会出现"游客一个人锁死所有人"。
 export func rate_key(Dict req, CurrentUser u, bool trust_proxy, string trusted_header): string {
     if u.id > 0 { return crypto.sha256("user|" + _str(u.id) + "|lenodocs-rate-v1") }
-    return client_ip_hash(req, trust_proxy, trusted_header)
+    var a = client_addr(req, trust_proxy, trusted_header)
+    if not (a["known"] as bool) { return "" }
+    return crypto.sha256(_str(a.get("ip", "")) + "|lenodocs-ip-v1")
+}
+
+// 账号维度限流键：与小写化后的用户名/邮箱绑定，跨 IP 生效（共享 IP 部署下的主防线）。
+export func subject_hash(string s): string {
+    return crypto.sha256(s + "|lenodocs-rate-v1")
 }
 
 // 安全事件流（登录失败/封禁/限流等）：security_events 表原先建了但无人写入。

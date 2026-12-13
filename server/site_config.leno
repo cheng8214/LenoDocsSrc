@@ -74,7 +74,9 @@ export func ensure_data_dirs(SiteConfig c) {
 export func validate(SiteConfig c): Array[string] {
     Array[string] warnings = []
     if c.trust_proxy and c.trusted_ip_header == "" {
-        warnings.add("DOCS_TRUST_PROXY=1 但未配置可信代理头，已退回直接连接 IP")
+        // 没有可信头 ⇒ 无法还原客户端地址 ⇒ client_addr 返回 known=false，
+        // 登录/注册/搜索各自退回"账号维度 + 宽松全站桶"（不会再退化成全站共用一个 IP 桶）。
+        warnings.add("DOCS_TRUST_PROXY=1 但未配置可信代理头：无法还原客户端 IP，限流改用账号维度兜底")
     }
     if c.production and not c.cookie_secure {
         warnings.add("生产环境关闭了 Secure Cookie：仅允许在确认 TLS 终止/回源方案后临时使用")

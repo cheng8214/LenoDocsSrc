@@ -102,12 +102,32 @@ func form_value(Dict req, string key): string {
 
 export func login_post(Dict req, Database db, CurrentUser u, SiteConfig cfg, string ip_hash): Dict {
     if not same_origin(req, cfg) { return http.status(403, "跨来源写请求被拒绝") }
-    if not auth.rate_ok(db, "login", ip_hash, auth.LOGIN_WINDOW, auth.LOGIN_MAX) {
-        return login_form(req, u, cfg, "尝试次数过多，请稍后再试", 429)
-    }
     string username = strings.trim(form_value(req, "username"))
     string password = form_value(req, "password")
     if username == "" or password == "" { return login_form(req, u, cfg, "请输入用户名和密码", 400) }
+
+    // ★ 2026-12-14：限流拆成两层，解决"反代下全站共用一个桶"。
+    //   ① 账号维度（永远生效）：只锁被攻击的那个用户名，绝不牵连其它账号。
+    //      为什么不让 IP 当主防线：线上对端恒为 127.0.0.1（隧道/反代），IP 桶 = 全站桶，
+    //      任何人试 12 次就能让所有人 15 分钟登不上（实测 ✗）。
+    string ukey = auth.subject_hash("login|" + auth.norm_name(username))
+    if not auth.rate_ok(db, "login_user", ukey, auth.LOGIN_WINDOW, auth.LOGIN_USER_MAX) {
+        return login_form(req, u, cfg, "该用户名尝试次数过多，请稍后再试", 429)
+    }
+    //   ② IP 维度：只在真的拿到了客户端地址（反代转发了 XFF 且对端是内网）时才用。
+    var addr = auth.client_addr(req, cfg.trust_proxy, cfg.trusted_ip_header)
+    if addr["known"] as bool {
+        if not auth.rate_ok(db, "login", ip_hash, auth.LOGIN_WINDOW, auth.LOGIN_MAX) {
+            return login_form(req, u, cfg, "尝试次数过多，请稍后再试", 429)
+        }
+    } else {
+        //   ③ 拿不到 IP：用宽松的全站上限兜底，只为防止海量撞库把 PBKDF2 打满 CPU。
+        //      阈值故意给得高（600/15 分钟）——它不该成为"锁死全站登录"的开关。
+        if not auth.rate_ok(db, "login_all", "all", auth.LOGIN_WINDOW, auth.LOGIN_GLOBAL_MAX) {
+            return login_form(req, u, cfg, "登录请求过多，请稍后再试", 429)
+        }
+    }
+
     Dict r = auth.login_user(db, username, password, ip_hash)
     if not store.int_field(r, "user_id", 0) {
         string err = store.str_field(r, "error", "登录失败")
@@ -123,7 +143,13 @@ export func login_post(Dict req, Database db, CurrentUser u, SiteConfig cfg, str
 
 export func register_post(Dict req, Database db, CurrentUser u, SiteConfig cfg, string ip_hash): Dict {
     if not same_origin(req, cfg) { return http.status(403, "跨来源写请求被拒绝") }
-    if not auth.rate_ok(db, "register", ip_hash, auth.REGISTER_WINDOW, auth.REGISTER_MAX) {
+    // ★ 2026-12-14：同样区分"能不能看到客户端"。反代下 REGISTER_MAX=8/小时 是全站额度，
+    //   等于「全站每小时最多注册 8 个」——这是功能级故障，不只是限流误伤。
+    var addr = auth.client_addr(req, cfg.trust_proxy, cfg.trusted_ip_header)
+    bool ip_known = addr["known"] as bool
+    string rkey = if ip_known then ip_hash else "all"
+    int rmax = if ip_known then auth.REGISTER_MAX else auth.REGISTER_GLOBAL_MAX
+    if not auth.rate_ok(db, "register", rkey, auth.REGISTER_WINDOW, rmax) {
         return register_form(req, u, cfg, "注册尝试过多，请稍后再试", 429)
     }
     string username = strings.trim(form_value(req, "username"))
