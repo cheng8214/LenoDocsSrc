@@ -625,7 +625,7 @@ Check 'reply footer edit link' ($rb.Content -match ('/forum/t/' + $tid + '/reply
 $r = Post-Form $alice ('/forum/t/' + $tid + '/vote') @{ _csrf = $csrfA; target_type = 'reply'; target_id = $p7rid }
 Check 'reply vote accepted' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode)
 $r = Get-Page $alice ('/forum/t/' + $tid)
-Check 'reply like counted' ($r.Content -match 'class="link-btn on"[^>]*>赞 1<')
+Check 'reply like counted' ($r.Content -match 'class="link-btn on"' -and $r.Content -match '赞 1<')
 
 $r = Post-Form $alice '/reports' @{ _csrf = $csrfA; target_type = 'reply'; target_id = $p7rid; reason = 'spam'; detail = '端到端举报补充'; back = '/forum/t/' + $tid }
 Check 'report accepted' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode)
@@ -663,10 +663,16 @@ $r = Get-Page $g ('/forum/t/' + $tid)
 Check 'thread has description' ($r.Content -match 'name="description" content="[^"]+"')
 Check 'thread has canonical' ($r.Content -match 'rel="canonical" href="http[^"]*/forum/t/' + $tid)
 Check 'thread has og:title' ($r.Content -match 'property="og:title"')
+# 内联图标（sprite 按需注入）+ 等级勋章
+Check 'thread medal rendered' ($r.Content -match 'class="lv-medal"' -and $r.Content -match 'href="#m-')
 $r = Get-Page $g '/forum/t/999999'
 Check 'missing topic 404' ($r.StatusCode -eq 404) ("status=" + $r.StatusCode)
 $r = Get-Page $g '/forum'
 Check 'mobile category nav' ($r.Content -match 'fh-catmobile')
+Check 'icon sprite on list' ($r.Content -match 'class="ic-sprite"' -and $r.Content -match 'href="#i-clock"')
+$r = Get-Page $admin '/admin'
+Check 'admin dashboard icons' ($r.Content -match 'class="admin-links"' -and $r.Content -match 'href="#i-users"')
+Check 'admin entry in topbar' ($r.Content -match 'href="/admin"><svg' -and $r.Content -match '后台</a>')
 
 # 后台：板块管理 / 邀请码 / 审核筛选 / 审计 CSV
 $r = Get-Page $admin '/admin/categories'

@@ -9,6 +9,7 @@ import "views.leno" as ui
 import "accounts.leno" as accounts
 import "forum.leno" as forum
 import "site_config.leno" as cfgmod
+import "icons.leno" as icons
 use store.Database
 use auth.CurrentUser
 use cfgmod.SiteConfig
@@ -52,21 +53,42 @@ export func admin_home(Dict req, Database db, CurrentUser u, SiteConfig cfg): Di
     int replies = store.scalar(db, "SELECT count(*) AS n FROM forum_replies WHERE status='pending'", [])
     int resources = store.scalar(db, "SELECT count(*) AS n FROM resources WHERE status='pending'", [])
     int reports = store.scalar(db, "SELECT count(*) AS n FROM reports WHERE status='open'", [])
-    string body = "<h1>管理后台</h1><div class=\"admin-cards\">"
-    body += card("评论", comments, "/admin/review?kind=comment")
-    body += card("论坛主题", topics, "/admin/review?kind=topic")
-    body += card("论坛回复", replies, "/admin/review?kind=reply")
-    body += card("资源", resources, "/admin/review?kind=resource")
-    body += card("待处理举报", reports, "/admin/reports")
-    body += "</div><p><a href=\"/admin/users\">用户管理</a> · <a href=\"/admin/categories\">板块管理</a> · <a href=\"/admin/links\">友情链接</a>"
-        + " · <a href=\"/admin/invitations\">邀请码</a> · <a href=\"/admin/audit\">操作审计</a>"
-    if auth.is_admin(u) { body += " · <a href=\"/admin/system\">系统状态</a>" }
-    body += "</p>"
+    string body = "<h1>" + icons.icon("grid") + "管理后台</h1><div class=\"admin-cards\">"
+    body += card("评论", comments, "/admin/review?kind=comment", "chat")
+    body += card("论坛主题", topics, "/admin/review?kind=topic", "file-text")
+    body += card("论坛回复", replies, "/admin/review?kind=reply", "list")
+    body += card("资源", resources, "/admin/review?kind=resource", "download")
+    body += card("待处理举报", reports, "/admin/reports", "flag")
+    body += "</div><nav class=\"admin-links\">"
+    body += admin_link("/admin/review", "check-circle", "内容审核")
+    body += admin_link("/admin/reports", "flag", "举报处理")
+    body += admin_link("/admin/users", "users", "用户管理")
+    body += admin_link("/admin/categories", "folder", "板块管理")
+    body += admin_link("/admin/invitations", "key", "邀请码")
+    body += admin_link("/admin/audit", "clipboard", "操作审计")
+    body += admin_link("/admin/links", "link", "友情链接")
+    if auth.is_admin(u) {
+        body += admin_link("/admin/system", "server", "系统状态")
+        body += admin_link("/admin/backup", "database", "立即备份")
+    }
+    body += "</nav>"
     return http.html(ui.page("管理后台", body, u, ""))
 }
 
-func card(string title, int n, string href): string {
-    return "<a class=\"admin-stat\" href=\"" + href + "\"><b>" + _str(n) + "</b><span>" + http.esc(title) + "</span></a>"
+func admin_link(string href, string icon_name, string label): string {
+    string act = ""
+    if strings.ends_with(href, "/backup") { act = " data-confirm=\"现在执行一次在线备份？\"" }
+    if act != "" {
+        return "<form method=\"post\" action=\"" + href + "\" class=\"inline-form\">"
+            + "<button class=\"admin-link\" type=\"submit\">" + icons.icon(icon_name) + label + "</button></form>"
+    }
+    return "<a class=\"admin-link\" href=\"" + href + "\">" + icons.icon(icon_name) + label + "</a>"
+}
+
+func card(string title, int n, string href, string icon_name): string {
+    return "<a class=\"admin-stat\" href=\"" + href + "\"><span class=\"admin-stat-ico\">"
+        + icons.icon(icon_name) + "</span><b>" + _str(n) + "</b><span class=\"admin-stat-label\">"
+        + http.esc(title) + "</span></a>"
 }
 
 func review_item(string kind, int id, string title, string author, string body, string created, string note, CurrentUser u): string {
@@ -80,10 +102,10 @@ func review_item(string kind, int id, string title, string author, string body, 
         + "<form method=\"post\" action=\"/admin/review/" + kind + "/" + _str(id) + "\" class=\"review-actions\">"
         + ui.csrf_field(u)
         + "<input name=\"note\" placeholder=\"审核说明 / 驳回原因（作者可见）\" maxlength=\"500\">"
-        + "<button name=\"action\" value=\"publish\" class=\"community-btn primary\">通过</button>"
-        + "<button name=\"action\" value=\"reject\" class=\"community-btn danger\">驳回</button>"
-        + "<button name=\"action\" value=\"hidden\" class=\"community-btn\">隐藏</button>"
-        + "<button name=\"action\" value=\"delete\" class=\"community-btn\">删除</button>"
+        + "<button name=\"action\" value=\"publish\" class=\"community-btn primary\">" + icons.icon("check") + "通过</button>"
+        + "<button name=\"action\" value=\"reject\" class=\"community-btn danger\">" + icons.icon("close") + "驳回</button>"
+        + "<button name=\"action\" value=\"hidden\" class=\"community-btn\">" + icons.icon("eye-slash") + "隐藏</button>"
+        + "<button name=\"action\" value=\"delete\" class=\"community-btn\">" + icons.icon("trash") + "删除</button>"
         + "</form></article>"
 }
 

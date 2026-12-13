@@ -12,6 +12,7 @@ import "auth.leno" as auth
 import "views.leno" as ui
 import "accounts.leno" as accounts
 import "site_config.leno" as cfgmod
+import "icons.leno" as icons
 use store.Database
 use auth.CurrentUser
 use cfgmod.SiteConfig
@@ -258,7 +259,8 @@ export func level_badge(int level): string {    int lv = level
     if lv < 1 { lv = 1 }
     string cls = "fh-lv"
     if lv >= 6 { cls = "fh-lv gold" }
-    return "<span class=\"" + cls + "\" title=\"Lv." + _str(lv) + "\">" + level_name(lv) + "</span>"
+    return "<span class=\"" + cls + "\" title=\"Lv." + _str(lv) + "\">"
+        + icons.medal(lv) + level_name(lv) + "</span>"
 }
 
 // 头像：有 avatar 用图片，没有就用用户名首字方块（社区默认形态）
@@ -431,7 +433,7 @@ func report_form(CurrentUser u, string target_type, int target_id, string back, 
     if u.id == 0 { return "" }
     string cls = "fh-report"
     if compact { cls += " compact" }
-    return "<details class=\"" + cls + "\"><summary>举报</summary>"
+    return "<details class=\"" + cls + "\"><summary>" + icons.icon("flag") + "举报</summary>"
         + "<form method=\"post\" action=\"/reports\" class=\"fh-report-form\">" + ui.csrf_field(u)
         + "<input type=\"hidden\" name=\"target_type\" value=\"" + http.esc(target_type) + "\">"
         + "<input type=\"hidden\" name=\"target_id\" value=\"" + _str(target_id) + "\">"
@@ -578,7 +580,7 @@ func cat_sidebar(Database db, Array[Dict] cats, string slug): string {
             + "<span class=\"n\">" + _str(cn) + "</span></a>"
             + (if desc != "" then "<p>" + http.esc(desc) + "</p>" else "") + "</li>")
     }
-    return "<div class=\"fh-panel\"><h3>全部版块</h3><ul class=\"fh-catlist\">"
+    return "<div class=\"fh-panel\"><h3>" + icons.icon("folder") + "全部版块</h3><ul class=\"fh-catlist\">"
         + strings.join(items, "") + "</ul></div>"
 }
 
@@ -590,11 +592,11 @@ func topic_card_html(Database db, Dict t, bool show_cat, Array[string] tags, boo
     int locked = store.int_field(t, "locked", 0)
     int elite = store.int_field(t, "is_highlighted", 0)
     Array[string] flags = []
-    if pinned == 1 { flags.add("<span class=\"fh-badge pin\">置顶</span>") }
-    if elite == 1 { flags.add("<span class=\"fh-badge elite\">精华</span>") }
-    if locked == 1 { flags.add("<span class=\"fh-badge lock\">锁定</span>") }
-    if status == "pending" { flags.add("<span class=\"fh-badge warn\">待审</span>") }
-    if unread { flags.add("<span class=\"fh-badge new\">有新回复</span>") }
+    if pinned == 1 { flags.add("<span class=\"fh-badge pin\">" + icons.icon("pin") + "置顶</span>") }
+    if elite == 1 { flags.add("<span class=\"fh-badge elite\">" + icons.icon("star") + "精华</span>") }
+    if locked == 1 { flags.add("<span class=\"fh-badge lock\">" + icons.icon("lock") + "锁定</span>") }
+    if status == "pending" { flags.add("<span class=\"fh-badge warn\">" + icons.icon("alert") + "待审</span>") }
+    if unread { flags.add("<span class=\"fh-badge new\">" + icons.icon("spark") + "有新回复</span>") }
 
     string author = store.str_field(t, "author_name", "")
     string avatar = store.str_field(t, "author_avatar", "")
@@ -639,9 +641,9 @@ func topic_card_html(Database db, Dict t, bool show_cat, Array[string] tags, boo
         + "<div class=\"fh-row-meta\">"
         + "<a class=\"fh-author\" href=\"/u/" + _str(store.int_field(t, "author_id", 0)) + "\">"
         + http.esc(author) + "</a>" + level_badge(store.int_field(t, "author_level", 1))
-        + "<span>" + when + "</span>"
-        + "<span>浏览 " + _str(store.int_field(t, "view_count", 0)) + "</span>"
-        + "<span>回复 " + _str(store.int_field(t, "reply_count", 0)) + "</span>"
+        + "<span>" + icons.icon("clock") + when + "</span>"
+        + "<span>" + icons.icon("eye") + "浏览 " + _str(store.int_field(t, "view_count", 0)) + "</span>"
+        + "<span>" + icons.icon("chat") + "回复 " + _str(store.int_field(t, "reply_count", 0)) + "</span>"
         + tags_html(tags)
         + "</div></div></article>"
 }
@@ -1139,20 +1141,20 @@ func editor_toolbar(): string {
         picks.add("<button type=\"button\" data-emoji=\"" + e + "\" title=\"" + e + "\">" + e + "</button>")
     }
     return "<div class=\"md-toolbar\" role=\"toolbar\" aria-label=\"编辑工具栏\">"
-        + "<button type=\"button\" data-md=\"bold\" title=\"加粗\"><b>B</b></button>"
-        + "<button type=\"button\" data-md=\"italic\" title=\"斜体\"><i>I</i></button>"
-        + "<button type=\"button\" data-md=\"strike\" title=\"删除线\"><s>S</s></button>"
+        + "<button type=\"button\" data-md=\"bold\" title=\"加粗\" aria-label=\"加粗\"><b>B</b></button>"
+        + "<button type=\"button\" data-md=\"italic\" title=\"斜体\" aria-label=\"斜体\"><i>I</i></button>"
+        + "<button type=\"button\" data-md=\"strike\" title=\"删除线\" aria-label=\"删除线\"><s>S</s></button>"
         + "<span class=\"md-sep\"></span>"
-        + "<button type=\"button\" data-md=\"quote\" title=\"引用\">引用</button>"
-        + "<button type=\"button\" data-md=\"code\" title=\"代码\">代码</button>"
-        + "<button type=\"button\" data-md=\"list\" title=\"列表\">列表</button>"
-        + "<button type=\"button\" data-md=\"link\" title=\"链接\">链接</button>"
+        + "<button type=\"button\" data-md=\"quote\" title=\"引用\" aria-label=\"引用\">" + icons.icon("quote") + "</button>"
+        + "<button type=\"button\" data-md=\"code\" title=\"代码\" aria-label=\"代码\">" + icons.icon("code") + "</button>"
+        + "<button type=\"button\" data-md=\"list\" title=\"列表\" aria-label=\"列表\">" + icons.icon("list") + "</button>"
+        + "<button type=\"button\" data-md=\"link\" title=\"链接\" aria-label=\"链接\">" + icons.icon("link") + "</button>"
         + "<span class=\"md-sep\"></span>"
-        + "<button type=\"button\" data-md=\"image\" title=\"插入图片\">图片</button>"
-        + "<button type=\"button\" data-md=\"file\" title=\"添加附件\">附件</button>"
-        + "<button type=\"button\" data-md=\"emoji\" title=\"表情\">表情</button>"
+        + "<button type=\"button\" data-md=\"image\" title=\"插入图片\" aria-label=\"插入图片\">" + icons.icon("image") + "</button>"
+        + "<button type=\"button\" data-md=\"file\" title=\"添加附件\" aria-label=\"添加附件\">" + icons.icon("paperclip") + "</button>"
+        + "<button type=\"button\" data-md=\"emoji\" title=\"表情\" aria-label=\"表情\">" + icons.icon("smile") + "</button>"
         + "<span class=\"md-count\" aria-live=\"off\"></span>"
-        + "<button type=\"button\" data-md=\"preview\" title=\"预览\">预览</button>"
+        + "<button type=\"button\" data-md=\"preview\" title=\"预览\" aria-label=\"预览\">" + icons.icon("eye") + "</button>"
         + "<a class=\"md-advanced\" href=\"/forum/new\">高级模式</a>"
         + "<div class=\"md-emoji-panel\" hidden>" + strings.join(picks, "") + "</div>"
         + "</div>"
@@ -1297,10 +1299,10 @@ export func topic_detail(Dict req, Database db, CurrentUser u, SiteConfig cfg): 
     string topic_body = store.str_field(t, "body", "")
 
     Array[string] badges = []
-    if store.int_field(t, "pinned", 0) == 1 { badges.add("<span class=\"fh-badge pin\">置顶</span>") }
-    if store.int_field(t, "is_highlighted", 0) == 1 { badges.add("<span class=\"fh-badge elite\">精华</span>") }
-    if store.int_field(t, "locked", 0) == 1 { badges.add("<span class=\"fh-badge lock\">锁定</span>") }
-    if topic_status == "pending" { badges.add("<span class=\"fh-badge warn\">待审</span>") }
+    if store.int_field(t, "pinned", 0) == 1 { badges.add("<span class=\"fh-badge pin\">" + icons.icon("pin") + "置顶</span>") }
+    if store.int_field(t, "is_highlighted", 0) == 1 { badges.add("<span class=\"fh-badge elite\">" + icons.icon("star") + "精华</span>") }
+    if store.int_field(t, "locked", 0) == 1 { badges.add("<span class=\"fh-badge lock\">" + icons.icon("lock") + "锁定</span>") }
+    if topic_status == "pending" { badges.add("<span class=\"fh-badge warn\">" + icons.icon("alert") + "待审</span>") }
 
     int likes = vote_count(db, "topic", id)
     bool fav = favorited(db, u.id, id)
@@ -1309,21 +1311,25 @@ export func topic_detail(Dict req, Database db, CurrentUser u, SiteConfig cfg): 
     if u.id > 0 {
         action_bar += "<form method=\"post\" action=\"/forum/t/" + _str(id) + "/vote\" class=\"inline-form\">"
             + ui.csrf_field(u) + "<input type=\"hidden\" name=\"target_type\" value=\"topic\">"
-            + "<button class=\"fh-btn\" type=\"submit\">赞 <b>" + _str(likes) + "</b></button></form>"
+            + "<button class=\"fh-btn\" type=\"submit\">" + icons.icon("thumbs-up")
+            + "赞 <b>" + _str(likes) + "</b></button></form>"
         action_bar += "<form method=\"post\" action=\"/forum/t/" + _str(id) + "/favorite\" class=\"inline-form\">"
             + ui.csrf_field(u) + "<button class=\"fh-btn" + (if fav then " on" else "") + "\" type=\"submit\">"
-            + (if fav then "已收藏" else "收藏") + "</button></form>"
+            + icons.icon("star") + (if fav then "已收藏" else "收藏") + "</button></form>"
         action_bar += report_form(u, "topic", id, "/forum/t/" + _str(id), false)
     } else {
-        action_bar += "<span class=\"fh-thread-stats\">赞 " + _str(likes) + "</span>"
+        action_bar += "<span class=\"fh-thread-stats\">" + icons.icon("thumbs-up")
+            + "赞 " + _str(likes) + "</span>"
     }
     if can_edit_topic(t, u) {
-        action_bar += "<a class=\"fh-btn\" href=\"/forum/t/" + _str(id) + "/edit\">编辑</a>"
+        action_bar += "<a class=\"fh-btn\" href=\"/forum/t/" + _str(id) + "/edit\">"
+            + icons.icon("pencil") + "编辑</a>"
     }
     if u.id == author_id or topic_mod {
         action_bar += "<form method=\"post\" action=\"/forum/t/" + _str(id)
             + "/delete\" class=\"inline-form\" data-confirm=\"删除后这个主题将不可见，确认删除？\">"
-            + ui.csrf_field(u) + "<button class=\"link-btn danger\" type=\"submit\">删除</button></form>"
+            + ui.csrf_field(u) + "<button class=\"link-btn danger\" type=\"submit\">"
+            + icons.icon("trash") + "删除</button></form>"
     }
 
     // 顶部：面包屑 + 工具条
@@ -1373,8 +1379,9 @@ export func topic_detail(Dict req, Database db, CurrentUser u, SiteConfig cfg): 
             + " 于 " + ui.fmt_time(updated_at) + " 编辑</p>")
     }
     card.add(related_html(db, t))
-    card.add("<div class=\"fh-thread-foot\"><span>浏览 " + _str(views) + " 次</span>"
-        + "<span>回复 " + _str(total_replies) + " 次</span><span>收藏 " + _str(fav_n) + "</span>"
+    card.add("<div class=\"fh-thread-foot\"><span>" + icons.icon("eye") + "浏览 " + _str(views) + " 次</span>"
+        + "<span>" + icons.icon("chat") + "回复 " + _str(total_replies) + " 次</span>"
+        + "<span>" + icons.icon("star") + "收藏 " + _str(fav_n) + "</span>"
         + "<span class=\"fh-thread-actions\">" + action_bar + "</span></div></article>")
 
     Array[Dict] cats = []
@@ -1433,19 +1440,20 @@ export func topic_detail(Dict req, Database db, CurrentUser u, SiteConfig cfg): 
         int rlikes = store.int_field(r, "like_count", 0)
         int rliked = store.int_field(r, "liked", 0)
         Array[string] acts = ["<a href=\"/forum/t/" + _str(id) + "?reply_to=" + _str(rid)
-            + "#reply-form\">引用回复</a>"]
+            + "#reply-form\">" + icons.icon("quote") + "引用回复</a>"]
         if u.id > 0 {
             acts.add("<form method=\"post\" action=\"/forum/t/" + _str(id) + "/vote\" class=\"inline-form\">"
                 + ui.csrf_field(u) + "<input type=\"hidden\" name=\"target_type\" value=\"reply\">"
                 + "<input type=\"hidden\" name=\"target_id\" value=\"" + _str(rid) + "\">"
-                + "<button class=\"link-btn" + (if rliked > 0 then " on" else "") + "\" type=\"submit\">赞 "
-                + _str(rlikes) + "</button></form>")
+                + "<button class=\"link-btn" + (if rliked > 0 then " on" else "") + "\" type=\"submit\">"
+                + icons.icon("thumbs-up") + "赞 " + _str(rlikes) + "</button></form>")
         }
         if u.id == store.int_field(r, "author_id", 0) or topic_mod {
-            acts.add("<a href=\"/forum/t/" + _str(id) + "/reply/" + _str(rid) + "/edit\">编辑</a>")
+            acts.add("<a href=\"/forum/t/" + _str(id) + "/reply/" + _str(rid) + "/edit\">"
+                + icons.icon("pencil") + "编辑</a>")
             acts.add("<form method=\"post\" action=\"/forum/t/" + _str(id) + "/reply/" + _str(rid)
                 + "/delete\" class=\"inline-form\" data-confirm=\"确认删除这条回复？\">" + ui.csrf_field(u)
-                + "<button class=\"link-btn danger\" type=\"submit\">删除</button></form>")
+                + "<button class=\"link-btn danger\" type=\"submit\">" + icons.icon("trash") + "删除</button></form>")
         }
         acts.add(report_form(u, "reply", rid, "/forum/t/" + _str(id) + "#reply-" + _str(rid), true))
         post.add("<div class=\"fh-post-body markdown-body\">" + md.to_html_safe(rbody) + "</div>" + redited
@@ -1485,7 +1493,7 @@ func author_side_html(Database db, Dict t, CurrentUser u): string {
     int reps = store.scalar(db, "SELECT COUNT(*) AS n FROM forum_replies WHERE author_id=? AND status='published' AND deleted_at=0", [uid])
     int points = store.int_field(t, "author_points", 0)
     string sig = store.str_field(t, "author_signature", "")
-    return "<div class=\"fh-panel fh-authorpanel\"><h3>发帖人</h3>"
+    return "<div class=\"fh-panel fh-authorpanel\"><h3>" + icons.icon("user") + "发帖人</h3>"
         + "<div class=\"fh-author-top\">" + avatar_html(store.str_field(t, "author_avatar", ""), name)
         + "<div><div class=\"fh-post-author\">" + http.esc(name) + "</div>"
         + level_badge(store.int_field(t, "author_level", 1))
@@ -1518,7 +1526,7 @@ func toc_card(string body): string {
     }
     string inner = "<p class=\"community-muted\">本文暂无标题</p>"
     if items.len() > 0 { inner = "<ul class=\"fh-toc\">" + strings.join(items, "") + "</ul>" }
-    return "<div class=\"fh-panel\"><h3>本文目录</h3>" + inner + "</div>"
+    return "<div class=\"fh-panel\"><h3>" + icons.icon("list") + "本文目录</h3>" + inner + "</div>"
 }
 
 // 相关帖子：同板块、已发布、排除当前，取最近活动的 6 条（两列）
@@ -1539,7 +1547,7 @@ func related_html(Database db, Dict t): string {
             + "<span class=\"fh-rel-title\">" + http.esc(store.str_field(r, "title", "")) + "</span>"
             + "<span class=\"fh-rel-n\">" + _str(store.int_field(r, "reply_count", 0)) + " 回复</span></a>")
     }
-    return "<div class=\"fh-related\"><div class=\"fh-related-head\">相关帖子</div>"
+    return "<div class=\"fh-related\"><div class=\"fh-related-head\">" + icons.icon("chat") + "相关帖子</div>"
         + "<div class=\"fh-rel-grid\">" + strings.join(items, "") + "</div></div>"
 }
 

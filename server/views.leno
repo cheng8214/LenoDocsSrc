@@ -3,6 +3,7 @@ import strings
 import times
 import "HTTP" as http
 import "auth.leno" as auth
+import "icons.leno" as icons
 use auth.CurrentUser
 
 export func fmt_time(int ts): string {
@@ -81,12 +82,19 @@ export func page(string title, string body, CurrentUser u, string active, any me
     } else {
         account = "<a href=\"/me\" class=\"community-user\">" + http.esc(u.username) + "</a>"
         // 通知铃铛：未读数来自 CurrentUser.unread（session_user 里一次 COUNT，走 user_id,read_at 索引）
-        account += "<a href=\"/notifications\" class=\"notice-bell\" title=\"通知\">通知"
+        account += "<a href=\"/notifications\" class=\"notice-bell\" title=\"通知\">" + icons.icon("bell") + "通知"
             + (if u.unread > 0 then "<span class=\"n\">" + _str(u.unread) + "</span>" else "") + "</a>"
-        if auth.can_moderate(u) { account += "<a href=\"/admin/review\">审核</a>" }
+        if auth.can_moderate(u) {
+            account += "<a href=\"/admin/review\">" + icons.icon("check-circle") + "审核</a>"
+        }
+        // 仪表盘原先只能在地址栏手敲 /admin，这里给个入口（普通版主只看审核队列）。
+        if auth.is_admin(u) { account += "<a href=\"/admin\">" + icons.icon("grid") + "后台</a>" }
         account += "<form method=\"post\" action=\"/logout\" class=\"inline-form\">"
             + csrf_field(u) + "<button class=\"link-btn\" type=\"submit\">退出</button></form>"
     }
+    // 图标 sprite 按需注入：body 里真的出现 <use href="#i-…"> 才拼，避免每页白背一份符号表。
+    string sprite = ""
+    if icons.needs_sprite(body) { sprite = icons.sprite(icons.needs_medals(body)) }
     return "<!doctype html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\">"
         + "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
         + "<meta name=\"color-scheme\" content=\"light dark\">"
@@ -95,7 +103,7 @@ export func page(string title, string body, CurrentUser u, string active, any me
         + "<link rel=\"stylesheet\" href=\"/assets/style.css\">"
         + "<link rel=\"stylesheet\" href=\"/assets/community.css\">"
         + "<script src=\"/assets/community.js\" defer></script>"
-        + "</head><body class=\"community-page\">"
+        + "</head><body class=\"community-page\">" + sprite
         + "<header class=\"topbar\"><a class=\"brand\" href=\"/index.html\">"
         + "<img class=\"brand-logo\" src=\"/favicon.png\" alt=\"\">Leno</a>"
         + "<span class=\"crumb\">开发者社区</span><div class=\"community-account\">" + account + "</div></header>"

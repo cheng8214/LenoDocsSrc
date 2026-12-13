@@ -581,3 +581,26 @@
   .auth-facts { display: none; }
   .auth-body { padding: 22px 20px; }
 }
+
+/* 图标（内联 SVG 符号表，见 server/icons.leno）：默认 1em，随字号与 currentColor 走 */
+.i { width: 1em; height: 1em; display: inline-block; flex: none; vertical-align: -0.125em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ic-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.fh-badge .i, .fh-btn .i, .link-btn .i, .community-btn .i { margin-right: 4px; }
+.link-btn .i, .link-btn danger .i { vertical-align: -0.15em; }
+.md-toolbar .i { width: 15px; height: 15px; vertical-align: -2px; }
+.fh-row-meta .i, .fh-thread-foot .i, .fh-post-foot .i { width: 12px; height: 12px; margin-right: 3px; opacity: .75; }
+.fh-panel h3 .i, .fh-related-head .i { width: 13px; height: 13px; margin-right: 5px; vertical-align: -1px; opacity: .7; }
+.lv-medal { width: 18px; height: 18px; vertical-align: -4px; margin-right: 4px; }
+
+/* 后台：统计卡 + 分区入口（原先是一行纯文字链接） */
+.admin-cards .admin-stat { align-items: flex-start; gap: 2px; }
+.admin-stat-ico { color: var(--muted); font-size: 17px; line-height: 1; margin-bottom: 4px; }
+.admin-stat:hover .admin-stat-ico { color: #7cc4ff; }
+.admin-stat-label { color: var(--muted); font-size: 13px; }
+.admin-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 20px; }
+.admin-link { display: inline-flex; align-items: center; gap: 6px; padding: 8px 13px; border: 1px solid var(--line, #30363d); border-radius: 9px; background: var(--bg-soft, rgba(127,127,127,.035)); color: var(--text); font: inherit; font-size: 13px; text-decoration: none; cursor: pointer; }
+.admin-link:hover { border-color: #58a6ff; color: #7cc4ff; text-decoration: none; }
+.admin-link .i { width: 14px; height: 14px; opacity: .8; }
+@media (max-width: 560px) { .admin-links .admin-link { flex: 1 1 auto; justify-content: center; } }
+.community-wrap h1 .i, .community-wrap h2 .i { width: .82em; height: .82em; margin-right: 8px; vertical-align: -0.06em; opacity: .85; }
+.admin-stat-ico { font-size: 20px; }

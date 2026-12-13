@@ -94,6 +94,7 @@ server/
 ├── admin.leno         ← 后台：审核、举报、用户（禁言/封禁）、板块、邀请码、审计、备份
 ├── views.leno         ← 页面骨架与真实状态码（403/404 不再一律 200）
 ├── media.leno         ← 站内图片与附件（只认生成的形状，防目录穿越）
+├── icons.leno         ← 内联 SVG 图标表（40 个 24×24 描边图标 + 10 枚等级勋章，按需注入）
 ├── resources.leno     ← 资源中心（官方包 + 用户投稿）
 ├── global_search.leno ← 全站搜索（文档 / 论坛 / 用户）
 ├── docs_search.leno   ← 文档搜索索引
