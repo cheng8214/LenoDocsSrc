@@ -288,6 +288,28 @@ $imgTid = [regex]::Match($r.Content, '/admin/review/topic/(\d+)').Groups[1].Valu
 $null = Post-Form $admin ('/admin/review/topic/' + $imgTid) @{ _csrf = $csrfAd; action = 'publish' }
 $r = Get-Page $g ('/forum/t/' + $imgTid)
 Check 'topic renders image' ($r.Content -match ('<img[^>]+src="' + [regex]::Escape($murl) + '"')) 
+
+# ==================== 7.3 附件与预览（P2） ====================
+$att = Join-Path $env:TEMP 'leno_e2e_note.txt'
+Set-Content -LiteralPath $att -Value 'hello attachment' -Encoding utf8
+$ajson = (curl.exe -s -b "leno_sid=$sidA" -F "_csrf=$csrfA" -F "kind=attachment" -F "image=@$att;filename=测试附件.txt;type=text/plain" ($base + '/media/upload') | Out-String)
+Check 'attachment uploaded' ($ajson -match '"ok":true' -and $ajson -match '/media/files/') ("json=" + $ajson)
+$aurl = [regex]::Match($ajson, '"url":"([^"]+)"').Groups[1].Value
+$r = Get-Page $g $aurl
+Check 'attachment served 200' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode + " url=" + $aurl)
+$disp = ($r.Headers['Content-Disposition'] -join ';')
+Check 'attachment disposition' ($disp -match 'attachment' -and $disp -match "filename\*=UTF-8''") ("disp=" + $disp)
+
+$badAtt = Join-Path $env:TEMP 'leno_e2e_bad.html'
+Set-Content -LiteralPath $badAtt -Value '<html>x</html>' -Encoding utf8
+$code = (curl.exe -s -o NUL -w '%{http_code}' -b "leno_sid=$sidA" -F "_csrf=$csrfA" -F "kind=attachment" -F "image=@$badAtt;filename=bad.html;type=text/html" ($base + '/media/upload') | Out-String).Trim()
+Check 'html attachment rejected' ($code -eq '415') ("status=" + $code)
+
+$r = Post-Form $alice '/forum/preview' @{ _csrf = $csrfA; body = "# 预览标题`n`n**粗体**" }
+Check 'preview ok' ($r.StatusCode -eq 200 -and $r.Content -match '"ok":true' -and $r.Content -match '<h1 id=') ("status=" + $r.StatusCode)
+$r = Post-Form $g '/forum/preview' @{ body = '# x' }
+Check 'guest preview rejected' ($r.Content -match '请先登录') ("status=" + $r.StatusCode)
+Remove-Item -LiteralPath $att, $badAtt -Force -ErrorAction SilentlyContinue
 Remove-Item -LiteralPath $png, $bad -Force -ErrorAction SilentlyContinue
 
 # ==================== 8. RSS / sitemap / 通知 / 后台权限 ====================

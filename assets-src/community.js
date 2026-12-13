@@ -1,13 +1,15 @@
 // community.js —— 论坛编辑器增强：
-//   1) Markdown 工具栏（加粗/斜体/删除线/引用/代码/列表/链接/图片/表情），只往 textarea 插语法；
-//   2) 贴图：选择文件 / 粘贴截图 → POST /media/upload → 把 ![](…) 插到光标处；
-//   3) 字数提示（按 textarea 的 maxlength 算"还可输入 N 个字符"）。
+//   1) Markdown 工具栏（加粗/斜体/删除线/引用/代码/列表/链接/图片/附件/表情/预览），只往 textarea 插语法；
+//   2) 贴图与附件：选择文件 / 粘贴截图 → POST /media/upload → 把 ![](...) 或 [名字](...) 插到光标处；
+//   3) 字数提示（按 textarea 的 maxlength 算"还可输入 N 个字符"）；
+//   4) 本地草稿：输入停顿后存 localStorage，提交时清掉，再次打开且内容为空时自动恢复；
+//   5) 图片灯箱：正文里的图片点击放大，Esc / 点遮罩关闭。
 // 没有这个脚本也能正常发帖，只是要手写语法/图片地址。
 (function () {
   'use strict';
 
   var MAX_BYTES = 4 * 1024 * 1024; // 与 SiteConfig.max_upload_bytes 默认一致
-  var TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
+  var IMG_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
 
   function setStatus(el, text, isError) {
     if (!el) return;
@@ -59,9 +61,11 @@
     out.classList.toggle('error', left < 0);
   }
 
-  function uploadOne(file, csrf) {
+  // kind 省略 = 图片；'attachment' = 附件（服务端按后缀白名单 + 下载回源）
+  function uploadOne(file, csrf, kind) {
     var fd = new FormData();
     fd.append('_csrf', csrf);
+    if (kind) fd.append('kind', kind);
     fd.append('image', file);
     return fetch('/media/upload', {
       method: 'POST',
@@ -81,32 +85,33 @@
     });
   }
 
-  // ---------- 贴图 ----------
+  // ---------- 贴图 / 附件 ----------
   function bindUpload(box) {
     var form = box.closest('form');
     if (!form) return;
     var textarea = form.querySelector('textarea[name="body"]');
     var csrfInput = form.querySelector('input[name="_csrf"]');
     var fileInput = box.querySelector('[data-media-file]');
+    var attachInput = box.querySelector('[data-media-attach]');
     var status = box.querySelector('.media-status');
     if (!textarea || !csrfInput) return;
 
-    function uploadFiles(files) {
+    function uploadFiles(files, kind) {
       var list = Array.prototype.slice.call(files || []);
       if (list.length === 0) return;
       var chain = Promise.resolve();
       list.forEach(function (file) {
         chain = chain.then(function () {
-          if (TYPES.indexOf(file.type) < 0) {
+          if (!kind && IMG_TYPES.indexOf(file.type) < 0) {
             throw new Error('只支持 PNG / JPEG / GIF / WEBP');
           }
           if (file.size > MAX_BYTES) {
-            throw new Error('图片超过 4 MB 上限');
+            throw new Error('文件超过 4 MB 上限');
           }
           setStatus(status, '上传中…', false);
-          return uploadOne(file, csrfInput.value).then(function (data) {
+          return uploadOne(file, csrfInput.value, kind).then(function (data) {
             insertAt(textarea, '\n' + data.markdown + '\n');
-            setStatus(status, '已插入 1 张图片', false);
+            setStatus(status, kind ? '已插入 1 个附件' : '已插入 1 张图片', false);
             updateCount(textarea, form.querySelector('.md-count'));
           });
         });
@@ -118,8 +123,14 @@
 
     if (fileInput) {
       fileInput.addEventListener('change', function () {
-        uploadFiles(fileInput.files);
+        uploadFiles(fileInput.files, '');
         fileInput.value = '';
+      });
+    }
+    if (attachInput) {
+      attachInput.addEventListener('change', function () {
+        uploadFiles(attachInput.files, 'attachment');
+        attachInput.value = '';
       });
     }
 
@@ -135,10 +146,64 @@
       }
       if (picked.length === 0) return;
       ev.preventDefault();
-      uploadFiles(picked);
+      uploadFiles(picked, '');
     });
 
     box._uploadFiles = uploadFiles;
+  }
+
+  // ---------- 本地草稿 ----------
+  function bindDraft(form, textarea, toolbar) {
+    var key = 'leno-draft:' + location.pathname + ':' + (form.getAttribute('action') || '');
+    var title = form.querySelector('input[name="title"]');
+    var tags = form.querySelector('input[name="tags"]');
+    var note = toolbar.querySelector('.md-draft');
+    if (!note) {
+      note = document.createElement('span');
+      note.className = 'md-draft';
+      toolbar.appendChild(note);
+    }
+    var timer = 0;
+
+    function save() {
+      try {
+        localStorage.setItem(key, JSON.stringify({
+          t: title ? title.value : '',
+          b: textarea.value,
+          g: tags ? tags.value : '',
+          at: Date.now()
+        }));
+        note.textContent = '草稿已自动保存';
+      } catch (e) { /* 隐私模式/配额满：静默 */ }
+    }
+
+    function schedule() {
+      clearTimeout(timer);
+      timer = setTimeout(save, 800);
+    }
+
+    textarea.addEventListener('input', schedule);
+    if (title) title.addEventListener('input', schedule);
+    if (tags) tags.addEventListener('input', schedule);
+
+    // 打开时：本地有草稿且当前是空的 ⇒ 恢复（避免覆盖服务端回填的内容）
+    try {
+      var raw = localStorage.getItem(key);
+      if (raw && textarea.value.trim() === '' && (!title || title.value.trim() === '')) {
+        var d = JSON.parse(raw);
+        if (d && (d.b || d.t)) {
+          if (title && d.t) title.value = d.t;
+          if (tags && d.g) tags.value = d.g;
+          if (d.b) textarea.value = d.b;
+          note.textContent = '已恢复本地草稿';
+          updateCount(textarea, toolbar.querySelector('.md-count'));
+        }
+      }
+    } catch (e) { }
+
+    form.addEventListener('submit', function () {
+      try { localStorage.removeItem(key); } catch (e) { }
+    });
   }
 
   // ---------- 工具栏 ----------
@@ -151,22 +216,49 @@
     var counter = toolbar.querySelector('.md-count');
     var panel = toolbar.querySelector('.md-emoji-panel');
     var mediaBox = form.querySelector('.media-input');
+    var previewBtn = toolbar.querySelector('[data-md="preview"]');
+    var previewBox = null;
+    var editing = true;
 
     textarea.addEventListener('input', function () { updateCount(textarea, counter); });
     updateCount(textarea, counter);
+    bindDraft(form, textarea, toolbar);
 
-    function uploadFiles(files) {
-      if (mediaBox && mediaBox._uploadFiles) {
-        mediaBox._uploadFiles(files);
-        return;
-      }
-      // 没有贴图控件（理论上不会有）就直接提示
-      printTip('这个表单没有贴图控件');
-    }
-
-    function printTip(text) {
+    function tip(text) {
       var st = mediaBox && mediaBox.querySelector('.media-status');
       if (st) setStatus(st, text, true);
+    }
+
+    function showPreview() {
+      if (!previewBox) {
+        previewBox = document.createElement('div');
+        previewBox.className = 'md-preview markdown-body';
+        previewBox.hidden = true;
+        textarea.parentNode.insertBefore(previewBox, textarea.nextSibling);
+      }
+      if (!editing) {
+        previewBox.hidden = true;
+        textarea.style.display = '';
+        editing = true;
+        if (previewBtn) previewBtn.textContent = '预览';
+        textarea.focus();
+        return;
+      }
+      var fd = new FormData();
+      fd.append('_csrf', csrfInput.value);
+      fd.append('body', textarea.value);
+      setStatus(mediaBox && mediaBox.querySelector('.media-status'), '渲染预览…', false);
+      fetch('/forum/preview', { method: 'POST', body: fd, credentials: 'same-origin' })
+        .then(function (res) { return res.json(); })
+        .then(function (data) {
+          if (!data || !data.ok) throw new Error((data && data.error) || '预览失败');
+          previewBox.innerHTML = data.html || '<p class="community-muted">（空的正文）</p>';
+          previewBox.hidden = false;
+          textarea.style.display = 'none';
+          editing = false;
+          if (previewBtn) previewBtn.textContent = '编辑';
+        })
+        .catch(function (err) { tip(err && err.message ? err.message : '预览失败'); });
     }
 
     toolbar.addEventListener('click', function (ev) {
@@ -208,15 +300,59 @@
         var input = form.querySelector('[data-media-file]');
         if (input) input.click();
       }
+      else if (action === 'file') {
+        var attach = form.querySelector('[data-media-attach]');
+        if (attach) attach.click();
+      }
       else if (action === 'emoji') {
         if (panel) panel.hidden = !panel.hidden;
+      }
+      else if (action === 'preview') {
+        showPreview();
       }
       updateCount(textarea, counter);
     });
 
-    // 点空白关掉表情面板
     document.addEventListener('click', function (ev) {
       if (panel && !panel.hidden && !toolbar.contains(ev.target)) panel.hidden = true;
+    });
+  }
+
+  // ---------- 图片灯箱 ----------
+  function initLightbox() {
+    var box = null;
+    function build() {
+      box = document.createElement('div');
+      box.className = 'img-lightbox';
+      box.hidden = true;
+      box.setAttribute('role', 'dialog');
+      box.setAttribute('aria-label', '图片预览');
+      var img = document.createElement('img');
+      img.alt = '';
+      box.appendChild(img);
+      box.addEventListener('click', close);
+      document.body.appendChild(box);
+    }
+    function open(src) {
+      if (!box) build();
+      box.querySelector('img').src = src;
+      box.hidden = false;
+      document.body.style.overflow = 'hidden';
+    }
+    function close() {
+      if (!box || box.hidden) return;
+      box.hidden = true;
+      box.querySelector('img').src = '';
+      document.body.style.overflow = '';
+    }
+    document.addEventListener('click', function (ev) {
+      var img = ev.target.closest && ev.target.closest('.markdown-body img');
+      if (!img) return;
+      ev.preventDefault();
+      open(img.getAttribute('src'));
+    });
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape') close();
     });
   }
 
@@ -225,6 +361,7 @@
     for (var i = 0; i < boxes.length; i++) bindUpload(boxes[i]);
     var bars = document.querySelectorAll('.md-toolbar');
     for (var j = 0; j < bars.length; j++) bindToolbar(bars[j]);
+    initLightbox();
   }
 
   if (document.readyState === 'loading') {

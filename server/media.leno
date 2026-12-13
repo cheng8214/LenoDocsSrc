@@ -55,6 +55,71 @@ func ext_mime(string ext): string {
     return ""
 }
 
+// ---------------------------------------------------------------- 附件（非图片）
+// 白名单刻意窄：能下能看就行，不给 html/svg/js 这类"打开即执行"的类型。
+func attach_ext_ok(string ext): bool {
+    Array[string] ok = ["zip", "7z", "rar", "tar", "gz", "pdf", "txt", "md", "log", "csv",
+                        "doc", "docx", "xls", "xlsx", "ppt", "pptx"]
+    return ok.has(ext)
+}
+
+func attach_mime(string ext): string {
+    if ext == "pdf" { return "application/pdf" }
+    if ext == "txt" or ext == "md" or ext == "log" or ext == "csv" { return "text/plain; charset=utf-8" }
+    if ext == "zip" { return "application/zip" }
+    if ext == "7z" { return "application/x-7z-compressed" }
+    if ext == "rar" { return "application/vnd.rar" }
+    if ext == "gz" or ext == "tar" { return "application/gzip" }
+    if ext == "doc" { return "application/msword" }
+    if ext == "docx" { return "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }
+    if ext == "xls" { return "application/vnd.ms-excel" }
+    if ext == "xlsx" { return "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }
+    if ext == "ppt" { return "application/vnd.ms-powerpoint" }
+    if ext == "pptx" { return "application/vnd.openxmlformats-officedocument.presentationml.presentation" }
+    return "application/octet-stream"
+}
+
+// 取后缀（小写）：没有点或点在最前 ⇒ 空串
+func file_ext(string name): string {
+    int n = name.len()
+    if n == 0 { return "" }
+    var i = n - 1
+    while i >= 0 {
+        string ch = name.slice(i, i)
+        if ch == "." {
+            if i == 0 or i >= n - 1 { return "" }
+            return strings.to_lower(name.slice(i + 1, n - 1))
+        }
+        i -= 1
+    }
+    return ""
+}
+
+// 展示名：去掉会破坏 Markdown/路径的字符，限长；空则用"附件.<ext>"
+func safe_attach_name(string name, string ext): string {
+    Array[string] out = []
+    for name to c {
+        if c == "/" or c == "\\" or c == "\"" or c == "<" or c == ">" or c == "|" {
+            continue
+        }
+        if c == ":" or c == "*" or c == "?" or c == "[" or c == "]" or c == "(" or c == ")" {
+            continue
+        }
+        out.add(c)
+    }
+    string t = strings.trim(strings.join(out, ""))
+    if t == "" { t = "附件." + ext }
+    if t.len() > 80 { t = t.slice(0, 79) }
+    if not strings.ends_with(strings.to_lower(t), "." + ext) { t += "." + ext }
+    return t
+}
+
+func form_value(Dict req, string key): string {
+    var f = req.get("form", null) as Dict
+    if f == null { return "" }
+    return _str(f.get(key, ""))
+}
+
 func is_hex32(string s): bool {
     if s.len() != 32 { return false }
     for s to c {
@@ -90,10 +155,33 @@ export func upload(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
     int size = data.byte_len()
     if size <= 0 { return http.status(400, "图片是空的") }
     if size > cfg.max_upload_bytes {
-        return http.status(413, "图片超过 " + _str(cfg.max_upload_bytes / 1024) + " KB 上限")
+        return http.status(413, "文件超过 " + _str(cfg.max_upload_bytes / 1024) + " KB 上限")
     }
-    Array[string] kind = sniff_image(data)
-    string ext = kind[0]
+
+    // 附件：按后缀白名单，存 media/files/<月>/，回源时带 Content-Disposition: attachment
+    string kind = strings.trim(form_value(req, "kind"))
+    if kind == "attachment" {
+        string original = store.str_field(f, "filename", "附件.bin")
+        string aext = file_ext(original)
+        if not attach_ext_ok(aext) {
+            return http.status(415, "附件类型不支持（zip/7z/rar/pdf/txt/md/csv/Office 文档）")
+        }
+        string display = safe_attach_name(original, aext)
+        int now2 = store.now()
+        string month2 = month_key(now2)
+        string aname = crypto.random_hex(16) + "." + aext
+        string adir = dirs.join(dirs.join(dirs.join(cfg.storage_dir, "media"), "files"), month2)
+        dirs.mkdir_p(adir)
+        string apath = dirs.join(adir, aname)
+        files.write(apath, data)
+        if not files.exists(apath) { return http.status(500, "附件保存失败") }
+        string aurl = "/media/files/" + month2 + "/" + aname + "?n=" + http.urlEncode(display, false)
+        return http.json({ok: true, url: aurl, markdown: "[" + display + "](" + aurl + ")",
+                          bytes: size, name: display, mime: attach_mime(aext)})
+    }
+
+    Array[string] kind_img = sniff_image(data)
+    string ext = kind_img[0]
     if ext == "" { return http.status(415, "只支持 PNG / JPEG / GIF / WEBP 图片") }
 
     int now = store.now()
@@ -108,7 +196,7 @@ export func upload(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
 
     string url = "/media/" + month + "/" + name
     return http.json({ok: true, url: url, markdown: "![](" + url + ")", bytes: size,
-                      mime: kind[1]})
+                      mime: kind_img[1]})
 }
 
 // GET /media/<YYYYMM>/<hex32>.<ext>
@@ -116,6 +204,10 @@ export func upload(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
 export func serve_file(Dict req, SiteConfig cfg): Dict {
     string path = _str(req.get("path", "/media/"))
     Array[string] parts = strings.split(path, "/")
+    // "/media/files/202612/xxxx.zip" → 附件（下载而非内联）
+    if parts.len() == 5 and parts[2] == "files" {
+        return serve_attachment(req, cfg, parts[3], parts[4])
+    }
     // "/media/202612/xxxx.png" → ["", "media", "202612", "xxxx.png"]
     if parts.len() != 4 { return http.status(404, "not found") }
     string month = parts[2]
@@ -137,4 +229,36 @@ export func serve_file(Dict req, SiteConfig cfg): Dict {
         "Content-Security-Policy": "default-src 'none'; sandbox"
     }
     return {status: 200, body: data, contentType: mime, headers: headers}
+}
+
+// 附件下载：与图片同一套文件名形状，额外要求后缀白名单；文件名走查询参数 n（只用于
+//   Content-Disposition，不进磁盘路径），去掉能破坏响应头的字符。
+func serve_attachment(Dict req, SiteConfig cfg, string month, string file): Dict {
+    if not is_digits(month) or month.len() != 6 { return http.status(404, "not found") }
+    if file.len() < 36 { return http.status(404, "not found") }
+    string stem = file.slice(0, 31)
+    string ext = file.slice(33, file.len() - 1)
+    if not is_hex32(stem) or file.slice(32, 32) != "." { return http.status(404, "not found") }
+    if not attach_ext_ok(ext) { return http.status(404, "not found") }
+    string full = dirs.join(dirs.join(dirs.join(dirs.join(cfg.storage_dir, "media"), "files"), month), file)
+    if not files.exists(full) { return http.status(404, "not found") }
+
+    string raw = strings.trim(http.query(req, "n", ""))
+    Array[string] keep = []
+    for raw to c {
+        if c == "\"" or c == "\\" or c == "\r" or c == "\n" or c == "/" { continue }
+        keep.add(c)
+    }
+    string disp_name = strings.join(keep, "")
+    if disp_name == "" { disp_name = "attachment." + ext }
+    if disp_name.len() > 120 { disp_name = disp_name.slice(0, 119) }
+
+    string data = _str(files.read(full))
+    Dict headers = {
+        "Content-Disposition": "attachment; filename=\"attachment." + ext
+            + "\"; filename*=UTF-8''" + http.urlEncode(disp_name, false),
+        "Cache-Control": "public, max-age=31536000, immutable",
+        "X-Content-Type-Options": "nosniff"
+    }
+    return {status: 200, body: data, contentType: attach_mime(ext), headers: headers}
 }

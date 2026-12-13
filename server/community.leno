@@ -88,7 +88,8 @@ export func dispatch(Dict req, Database db, CurrentUser u, SiteConfig cfg, strin
         return ui.redirect_see_other("/forum")
     }
 
-    // 论坛
+    // 论坛：编辑器预览（只回 HTML，前端塞进 .md-preview）
+    if path == "/forum/preview" and m == "POST" { return forum.preview(req, db, u, cfg) }
     if path == "/forum" and m == "GET" { return forum.forum_index(req, db, u, cfg) }
     if path == "/forum/rss.xml" and m == "GET" { return forum.rss(req, db) }
     if path == "/forum/new" {
