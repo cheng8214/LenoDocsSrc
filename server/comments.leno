@@ -72,7 +72,7 @@ export func create_comment(Dict req, Database db, CurrentUser u, SiteConfig cfg)
         int notify_uid = store.int_field(parent_author, "author_id", 0)
         if notify_uid > 0 and notify_uid != u.id {
             string snippet = body
-            if snippet.len() > 80 { snippet = snippet.slice(0, 79) + "…" }
+            if snippet.len() > 80 { snippet = snippet.take(0, 80) + "…" }
             auth.notify(db, notify_uid, "comment_reply", "有人回复了你的评论", snippet,
                 back + "#comment-" + _str(cid))
         }

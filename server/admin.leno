@@ -93,7 +93,7 @@ func card(string title, int n, string href, string icon_name): string {
 
 func review_item(string kind, int id, string title, string author, string body, string created, string note, CurrentUser u): string {
     string preview = body
-    if preview.len() > 900 { preview = preview.slice(0, 899) + "…" }
+    if preview.len() > 900 { preview = preview.take(0, 900) + "…" }
     return "<article class=\"community-card review-item\"><div class=\"review-head\"><span class=\"status-badge\">"
         + http.esc(kind) + " #" + _str(id) + "</span><h2>" + http.esc(title) + "</h2></div>"
         + "<p class=\"community-muted\">作者：" + http.esc(author) + " · " + http.esc(created) + "</p>"
@@ -298,7 +298,7 @@ export func reports_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): 
         string preview = ""
         if target.len() > 0 {
             string tbody = store.str_field(target, "body", "")
-            if tbody.len() > 400 { tbody = tbody.slice(0, 399) + "…" }
+            if tbody.len() > 400 { tbody = tbody.take(0, 400) + "…" }
             preview = "<p class=\"community-muted\">被举报内容：<a href=\""
                 + http.esc(store.str_field(target, "link", "#")) + "\" target=\"_blank\" rel=\"noopener\">"
                 + http.esc(store.str_field(target, "title", "")) + "</a>（作者 "

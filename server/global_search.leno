@@ -27,7 +27,7 @@ func snippet(string s): string {
     var t = strings.replace(s, "\r", " ")
     t = strings.replace(t, "\n", " ")
     t = strings.trim(t)
-    if t.len() > 160 { t = t.slice(0, 159) + "…" }
+    if t.len() > 160 { t = t.take(0, 160) + "…" }
     return t
 }
 
@@ -62,7 +62,7 @@ func item(string href, string kind, string title, string text, string meta): str
 export func page(Dict req, Database db, CurrentUser u, SiteConfig cfg,
                  Database docs_db, bool docs_ok): Dict {
     string q = strings.trim(http.query(req, "q", ""))
-    if q.len() > 60 { q = q.slice(0, 59) }
+    if q.len() > 60 { q = q.take(0, 60) }
     string type = strings.trim(http.query(req, "type", ""))
     if type != "docs" and type != "forum" and type != "resources" and type != "users" { type = "" }
 

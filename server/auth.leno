@@ -129,7 +129,7 @@ export func client_ip_hash(Dict req, bool trust_proxy, string trusted_header): s
         string remote = _str(req.get("remote", ""))
         if remote != "" {
             int p = strings.find(remote, ":")
-            if p > 0 { ip = strings.slice(remote, 0, p - 1) } else { ip = remote }
+            if p > 0 { ip = strings.take(remote, 0, p) } else { ip = remote }
         }
     }
     if ip == "" { ip = "local" }
@@ -206,7 +206,7 @@ export func create_session(Database db, int user_id, string ip_hash, string user
         + "(user_id,token_hash,csrf_secret,created_at,last_seen_at,expires_at,ip_hash,user_agent)"
         + " VALUES (?,?,?,?,?,?,?,?)",
         [user_id, hash_token(token), csrf, now, now, now + ttl, ip_hash,
-         strings.slice(user_agent, 0, mini(user_agent.len(), 300) - 1)])
+         strings.take(user_agent, 0, mini(user_agent.len(), 300))])
     store.exec(db, "DELETE FROM sessions WHERE expires_at <= ? OR revoked_at > 0", [now])
     return token
 }

@@ -135,7 +135,7 @@ func html_to_text(string h): string {
 
 func make_excerpt(string body): string {
     string t = html_to_text(md.to_html_safe(body))
-    if t.len() > 140 { t = t.slice(0, 139) + "…" }
+    if t.len() > 140 { t = t.take(0, 140) + "…" }
     return t
 }
 
@@ -736,7 +736,7 @@ export func forum_index(Dict req, Database db, CurrentUser u, SiteConfig cfg): D
     string sort = strings.trim(http.query(req, "sort", "reply"))
     string type = strings.trim(http.query(req, "type", ""))
     string q = strings.trim(http.query(req, "q", ""))
-    if q.len() > 60 { q = q.slice(0, 59) }
+    if q.len() > 60 { q = q.take(0, 60) }
     if q != "" and not rate_guard(db, req, u, cfg, "search", auth.SEARCH_WINDOW, auth.SEARCH_MAX) {
         return http.status(429, "搜索过于频繁，请稍后再试")
     }
@@ -1200,7 +1200,7 @@ func reply_form_html(Dict t, CurrentUser u, int reply_to, Database db): string {
             [reply_to, topic_id])
         if parent.len() > 0 {
             string pbody = store.str_field(parent, "body", "")
-            if pbody.len() > 300 { pbody = pbody.slice(0, 299) + "…" }
+            if pbody.len() > 300 { pbody = pbody.take(0, 300) + "…" }
             quoting = "<div class=\"fh-quote-ref\"><span>引用 "
                 + http.esc(store.str_field(parent, "author_name", "")) + "：</span><p>"
                 + http.esc(pbody) + "</p></div>"
@@ -1637,7 +1637,7 @@ export func reply_post(Dict req, Database db, CurrentUser u, SiteConfig cfg): Di
             notify_uid = store.int_field(tp, "author_id", 0)
         }
         string snippet = strings.trim(body)
-        if snippet.len() > 80 { snippet = snippet.slice(0, 79) + "…" }
+        if snippet.len() > 80 { snippet = snippet.take(0, 80) + "…" }
         string link = "/forum/t/" + _str(topic_id) + "#reply-" + _str(rid)
         if notify_uid > 0 and notify_uid != u.id {
             auth.notify(db, notify_uid, "reply", "有人回复了你", snippet, link)
@@ -2248,7 +2248,7 @@ func rfc822_time(int ts): string {
 func rss_summary(string body): string {
     string one = strings.replace(strings.replace(body, "\r", " "), "\n", " ")
     one = strings.trim(one)
-    if one.len() > 200 { one = one.slice(0, 199) + "…" }
+    if one.len() > 200 { one = one.take(0, 200) + "…" }
     return one
 }
 

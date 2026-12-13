@@ -20,9 +20,9 @@ export func same_origin(Dict req, SiteConfig cfg): bool {
     string origin = http.header(req, "Origin", "")
     if origin == "" { return true } // 非浏览器客户端没有 Origin；CSRF token 仍负责已登录写操作。
     string expected = cfg.public_origin
-    while strings.ends_with(expected, "/") { expected = expected.slice(0, expected.len() - 2) }
+    while strings.ends_with(expected, "/") { expected = expected.take(0, expected.len() - 1) }
     string normalized_origin = origin
-    while strings.ends_with(normalized_origin, "/") { normalized_origin = normalized_origin.slice(0, normalized_origin.len() - 2) }
+    while strings.ends_with(normalized_origin, "/") { normalized_origin = normalized_origin.take(0, normalized_origin.len() - 1) }
     if expected != "" { return normalized_origin == expected }
     string host = http.header(req, "Host", "")
     if host == "" { return false }
