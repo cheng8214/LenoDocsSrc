@@ -1,6 +1,7 @@
 (function () {
   "use strict";
   var init = window.__API_INIT__ || { q: "", module: "", kind: "" };
+  var counts = init.counts || {};
   var form = document.getElementById("api-search-form");
   var input = document.getElementById("api-q");
   var moduleSel = document.getElementById("api-module");
@@ -10,10 +11,46 @@
   var pageEl = document.getElementById("api-page");
   var prev = document.getElementById("api-prev");
   var next = document.getElementById("api-next");
+  var modNav = document.querySelector(".api-modnav");
   var page = 0;
   var total = 0;
   var pageSize = 20;
   var seq = 0;
+
+  // 左栏高亮 + 右栏「当前模块」卡：服务端已渲染好，这里只改 class / hidden / 文字，
+  //   不重新拼 HTML（避免两套模板漂移）。
+  function syncPanels(mod) {
+    if (modNav) {
+      Array.prototype.forEach.call(modNav.querySelectorAll("a[data-module]"), function (a) {
+        var on = (a.getAttribute("data-module") || "") === mod;
+        a.classList.toggle("on", on);
+      });
+    }
+    var cur = document.getElementById("api-side-cur");
+    var how = document.getElementById("api-side-how");
+    if (!cur) return;
+    if (!mod) {
+      cur.hidden = true;
+      if (how) how.hidden = false;
+      return;
+    }
+    cur.hidden = false;
+    if (how) how.hidden = true;
+    var nameEl = document.getElementById("api-side-name");
+    var countEl = document.getElementById("api-side-count");
+    if (nameEl) nameEl.textContent = mod;
+    if (countEl) countEl.textContent = "共 " + (counts[mod] != null ? counts[mod] : "—") + " 条";
+    var qs = "?module=" + encodeURIComponent(mod);
+    var links = {
+      "api-side-all": qs,
+      "api-side-api": qs + "&kind=api",
+      "api-side-docs": qs + "&kind=docs"
+    };
+    Object.keys(links).forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.setAttribute("href", "/api/reference" + links[id]);
+    });
+  }
 
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -84,6 +121,7 @@
         });
         url.searchParams.delete("id");
         window.history.replaceState(null, "", url.pathname + url.search);
+        syncPanels(moduleSel.value);
       })
       .catch(function (e) {
         if (my !== seq) return;
@@ -128,6 +166,20 @@
   form.addEventListener("submit", function (e) { e.preventDefault(); page = 0; load(); });
   moduleSel.addEventListener("change", function () { page = 0; load(); });
   kindSel.addEventListener("change", function () { page = 0; load(); });
+  // 左栏模块导航：普通链接（无 JS 也能用），这里拦下来走 SPA ——
+  //   点模块 = 清空关键词 + 按模块列全部条目，和用户"点进去看这个模块所有 API"的预期一致。
+  if (modNav) {
+    modNav.addEventListener("click", function (e) {
+      var a = e.target.closest("a[data-module]");
+      if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+      e.preventDefault();
+      input.value = "";
+      moduleSel.value = a.getAttribute("data-module") || "";
+      page = 0;
+      load();
+      window.scrollTo(0, 0);
+    });
+  }
   prev.addEventListener("click", function () { if (page > 0) { page--; load(); window.scrollTo(0, 0); } });
   next.addEventListener("click", function () { if ((page + 1) * pageSize < total) { page++; load(); window.scrollTo(0, 0); } });
   results.addEventListener("click", function (e) {
@@ -145,6 +197,7 @@
   input.value = init.q || "";
   moduleSel.value = init.module || "";
   kindSel.value = init.kind || "";
+  syncPanels(moduleSel.value);
   var initialId = new URLSearchParams(location.search).get("id");
   if (initialId) openDetail(initialId); else load();
 })();

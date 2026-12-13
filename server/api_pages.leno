@@ -1,10 +1,20 @@
 // api_pages.leno —— API 检索页与只读 JSON 接口。
 import strings
+import times
 import jsons
 import "HTTP" as http
 import "docs_search.leno" as search
 import "views.leno" as views
 use search.Database
+
+// meta.generated_at 存的是 epoch 秒（索引里也可能是别处写好的字符串）⇒ 能转就转，转不了原样显示。
+func fmt_generated(string s): string {
+    if s == "" { return "" }
+    int ts = 0
+    try { ts = _int(s) } catch e { return s }
+    if ts <= 0 { return s }
+    return times.format(ts, "%Y-%m-%d %H:%M")
+}
 
 func db_unavailable(): Dict {
     return http.jsonStatus(503, {ok: false, error: "API 索引暂不可用，请先运行 tools/api_index.leno"})
@@ -49,6 +59,54 @@ func options(Array[Dict] values, string selected): string {
     return strings.join(out, "")
 }
 
+// 左栏「模块导航」：服务端渲染成普通链接 ⇒ 没有 JS 也能点，
+//   点进去就是该模块的全部条目（q 为空 + module 过滤，search() 按 kind/名称排好序）。
+func module_nav(Array[Dict] mods, string selected): string {
+    int all = 0
+    for mods to m { all = all + _int(_str(m.get("n", "0"))) }
+    Array[string] items = []
+    string cls_all = if selected == "" then " class=\"on\"" else ""
+    items.add("<a" + cls_all + " data-module=\"\" href=\"/api/reference\">全部模块<span>"
+        + _str(all) + "</span></a>")
+    for mods to m {
+        string name = _str(m.get("module", ""))
+        string cls = if name == selected then " class=\"on\"" else ""
+        items.add("<a" + cls + " data-module=\"" + http.esc(name)
+            + "\" href=\"/api/reference?module=" + http.urlEncode(name, false) + "\">"
+            + http.esc(name) + "<span>" + _str(m.get("n", "0")) + "</span></a>")
+    }
+    if mods.len() == 0 {
+        items.add("<p class=\"api-nav-empty\">索引里还没有模块。先运行 tools/api_index.leno。</p>")
+    }
+    return "<nav class=\"api-modnav\" aria-label=\"模块导航\">" + strings.join(items, "") + "</nav>"
+}
+
+// 右栏：两块固定卡片（当前模块 / 索引概况）。当前模块卡默认隐藏，
+//   JS 切换模块时只改文字与 hidden 状态 —— 前端不再重复一份同样的 HTML。
+func module_side(Array[Dict] mods, string module, string total, string generated): string {
+    int n = 0
+    for mods to m {
+        if _str(m.get("module", "")) == module { n = _int(_str(m.get("n", "0"))) }
+    }
+    string me = http.urlEncode(module, false)
+    string overview = "<div class=\"api-side-card\"><h3>索引概况</h3>"
+        + "<p>API 条目 " + http.esc(total) + " 个，按模块聚合。</p>"
+    if generated != "" { overview += "<p class=\"api-muted\">生成于 " + http.esc(generated) + "</p>" }
+    overview += "</div>"
+    return "<div class=\"api-side-card\" id=\"api-side-cur\"" + (if module == "" then " hidden" else "") + ">"
+        + "<h3 id=\"api-side-name\">" + http.esc(module) + "</h3>"
+        + "<p class=\"api-side-count\" id=\"api-side-count\">共 " + _str(n) + " 条</p>"
+        + "<p class=\"api-side-links\">"
+        + "<a id=\"api-side-all\" href=\"/api/reference?module=" + me + "\">全部条目</a>"
+        + "<a id=\"api-side-api\" href=\"/api/reference?module=" + me + "&amp;kind=api\">只看函数</a>"
+        + "<a id=\"api-side-docs\" href=\"/api/reference?module=" + me + "&amp;kind=docs\">只看文档章节</a>"
+        + "</p></div>"
+        + overview
+        + "<div class=\"api-side-card\" id=\"api-side-how\"" + (if module == "" then "" else " hidden") + ">"
+        + "<h3>怎么用</h3><p>点左侧任一模块，即可看到那个模块的全部条目；"
+        + "也可以直接搜函数名、参数名或中文说明。</p></div>"
+}
+
 export func reference_page(Dict req, Database db): Dict {
     string q = http.query(req, "q", "")
     string module = http.query(req, "module", "")
@@ -65,7 +123,7 @@ export func reference_page(Dict req, Database db): Dict {
         error = "尚未生成 docs.db。请在 LenoDocsSrc 目录运行 leno.exe tools/api_index.leno。"
     }
     string total = _str(meta.get("apis", "—"))
-    string generated = _str(meta.get("generated_at", ""))
+    string generated = fmt_generated(_str(meta.get("generated_at", "")))
     string err_html = ""
     if error != "" { err_html = "<div class=\"api-error\">" + http.esc(error) + "</div>" }
     string kind_api = if kind == "api" then " selected" else ""
@@ -92,15 +150,29 @@ export func reference_page(Dict req, Database db): Dict {
     <div class=""api-hint"">提示：至少 3 个字符使用全文索引；两个汉字等短词自动使用模糊匹配。 {http.esc(generated)}</div>
     {err_html}
   </section>
-  <section class=""api-results-head""><span id=""api-total"">正在读取…</span><span>按相关度排序</span></section>
-  <section id=""api-results"" class=""api-results"" aria-live=""polite""></section>
-  <nav class=""api-pager""><button id=""api-prev"" type=""button"">上一页</button><span id=""api-page""></span><button id=""api-next"" type=""button"">下一页</button></nav>
+  <div class=""api-ref-layout"">
+    <aside class=""api-col-left"">
+      <h2 class=""api-col-title"">模块导航</h2>
+      {module_nav(mods, module)}
+    </aside>
+    <div class=""api-col-main"">
+      <section class=""api-results-head""><span id=""api-total"">正在读取…</span><span>按相关度排序</span></section>
+      <section id=""api-results"" class=""api-results"" aria-live=""polite""></section>
+      <nav class=""api-pager""><button id=""api-prev"" type=""button"">上一页</button><span id=""api-page""></span><button id=""api-next"" type=""button"">下一页</button></nav>
+    </div>
+    <aside class=""api-col-right"">
+      {module_side(mods, module, total, generated)}
+    </aside>
+  </div>
 </main>
 <script>window.__API_INIT__=__INIT_JSON__;</script>
 <script src=""/assets/reference.js"" defer></script>
 "
     // 初始值通过 JSON 安全注入，并转义 '<'，防止查询文本闭合 script。
-    string init_json = jsons.encode({q: q, module: module, kind: kind})
+    //   counts 让前端切换模块时能更新左栏高亮与右栏计数，不必再请求一次接口。
+    Dict counts = {}
+    for mods to m { counts.set(_str(m.get("module", "")), _str(m.get("n", "0"))) }
+    string init_json = jsons.encode({q: q, module: module, kind: kind, counts: counts})
     init_json = strings.replace(init_json, "<", "\\u003c")
     body = strings.replace(body, "__INIT_JSON__", init_json)
 
