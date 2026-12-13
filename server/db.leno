@@ -9,7 +9,7 @@ import times
 import "sqlite3" as sql
 use sql.(Database, Statement)
 
-export const int SCHEMA_VERSION = 3
+export const int SCHEMA_VERSION = 4
 
 export func open_db(string path, bool writable): Database {
     sql.initialize()
@@ -326,6 +326,20 @@ func migration_v3(Database db) {
     exec(db, "CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL DEFAULT '')", [])
 }
 
+// v4（2026-12-13）：私信。双向软删除：任一方删掉自己的视图，另一方仍可看到。
+func migration_v4(Database db) {
+    exec(db, "CREATE TABLE messages ("
+        + "id INTEGER PRIMARY KEY AUTOINCREMENT,"
+        + "sender_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,"
+        + "recipient_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,"
+        + "body TEXT NOT NULL, created_at INTEGER NOT NULL,"
+        + "read_at INTEGER NOT NULL DEFAULT 0,"
+        + "deleted_by_sender INTEGER NOT NULL DEFAULT 0,"
+        + "deleted_by_recipient INTEGER NOT NULL DEFAULT 0)", [])
+    exec(db, "CREATE INDEX idx_messages_recv ON messages(recipient_id,created_at)", [])
+    exec(db, "CREATE INDEX idx_messages_send ON messages(sender_id,created_at)", [])
+}
+
 export func migrate(Database db): int {
     exec(db, "CREATE TABLE IF NOT EXISTS schema_migrations ("
         + "version INTEGER PRIMARY KEY, applied_at INTEGER NOT NULL, checksum TEXT NOT NULL DEFAULT '')", [])
@@ -371,6 +385,19 @@ export func migrate(Database db): int {
             throw e
         }
         current = 3
+    }
+    if current < 4 {
+        exec(db, "BEGIN IMMEDIATE", [])
+        try {
+            migration_v4(db)
+            insert(db, "INSERT INTO schema_migrations(version,applied_at,checksum) VALUES (?,?,?)",
+                [4, now(), "v4"])
+            exec(db, "COMMIT", [])
+        } catch e {
+            try { exec(db, "ROLLBACK", []) } catch e2 { print("[db] 回滚失败：" + _str(e2) + "\n") }
+            throw e
+        }
+        current = 4
     }
     string check = _str(scalar_one_text(db, "PRAGMA integrity_check"))
     if check != "ok" { throw "community.db integrity_check=" + check }

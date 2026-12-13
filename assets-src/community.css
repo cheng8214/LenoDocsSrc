@@ -277,6 +277,59 @@
 .invite-list li { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 4px; margin-bottom: 8px; background: var(--panel); }
 .invite-list code { flex: 1; font: 13px/1.6 Consolas, monospace; color: var(--ink); }
 .invite-list form { margin-left: auto; }
+
+/* 个人主页（P4） */
+.pf-head { display: flex; gap: 16px; align-items: flex-start; padding: 18px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); box-shadow: var(--shadow-1); }
+.pf-avatar { display: flex; flex: none; align-items: center; justify-content: center; width: 84px; height: 84px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); font-size: 32px; font-weight: 700; overflow: hidden; }
+.pf-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.pf-info { flex: 1; min-width: 0; }
+.pf-info h1 { margin: 0 0 6px; color: var(--ink); font-size: 20px; }
+.pf-badges { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.pf-sign { margin: 8px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.7; }
+.pf-join { margin: 6px 0 0; color: var(--muted); font-size: 11.5px; }
+.pf-actions { display: flex; flex: none; flex-direction: column; gap: 8px; }
+.pf-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); list-style: none; }
+.pf-stats li { color: var(--muted); font-size: 12px; text-align: center; }
+.pf-stats b { display: block; color: var(--ink); font-size: 18px; }
+.pf-tabs { margin: 10px 0; }
+.pf-list { margin: 0; padding: 0; list-style: none; }
+.pf-list li { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.pf-list li:last-child { border-bottom: 0; }
+.pf-row-title { color: var(--ink); font-size: 14px; font-weight: 600; text-decoration: none; }
+.pf-row-title:hover { color: var(--accent); }
+.pf-row-text { margin: 4px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.6; }
+.pf-row-meta { display: block; margin-top: 4px; color: var(--muted); font-size: 11.5px; }
+
+/* 私信（P4） */
+.msg-list { margin: 0; padding: 0; list-style: none; }
+.msg-row { display: flex; gap: 12px; align-items: center; padding: 12px 4px; border-bottom: 1px solid var(--line); color: var(--ink); text-decoration: none; }
+.msg-row:last-child { border-bottom: 0; }
+.msg-row:hover { background: var(--row-alt); }
+.msg-main { display: flex; flex: 1; flex-direction: column; gap: 3px; min-width: 0; }
+.msg-main b { font-size: 13.5px; }
+.msg-unread { display: inline-block; margin-left: 8px; padding: 0 6px; border-radius: 9px; background: #f26d00; color: #fff; font-size: 10.5px; }
+.msg-snippet { overflow: hidden; color: var(--muted); font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
+.msg-time { flex: none; color: var(--muted); font-size: 11px; }
+.msg-head { display: flex; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.msg-peer { margin-right: 6px; color: var(--ink); font-weight: 700; text-decoration: none; }
+.msg-head a.community-btn { margin-left: auto; }
+.msg-stream { display: flex; flex-direction: column; gap: 10px; margin: 14px 0; }
+.msg-bubble { max-width: 78%; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+.msg-bubble.mine { align-self: flex-end; border-color: transparent; background: var(--accent-soft); }
+.msg-bubble .msg-body { color: var(--ink); font-size: 13.5px; line-height: 1.7; }
+.msg-bubble .msg-body p { margin: 0 0 6px; }
+.msg-bubble .msg-body p:last-child { margin: 0; }
+.msg-foot { margin-top: 6px; color: var(--muted); font-size: 11px; }
+.msg-compose { display: flex; flex-direction: column; gap: 8px; }
+.msg-compose textarea { padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); font: inherit; resize: vertical; }
+.msg-compose button { align-self: flex-end; }
+@media (max-width: 760px) {
+  .pf-head { flex-direction: column; }
+  .pf-actions { flex-direction: row; }
+  .pf-stats { grid-template-columns: repeat(2, 1fr); }
+  .msg-bubble { max-width: 92%; }
+  .msg-time { display: none; }
+}
 .fh-thread-head { padding: 12px 14px; border: 1px solid var(--line); border-bottom: 0; border-radius: 6px 6px 0 0; background: var(--panel); }
 .fh-thread-head h1 { margin: 0 0 6px; color: var(--ink); font-size: 17px; line-height: 1.5; }
 .fh-thread-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 8px; font-size: 12px; }

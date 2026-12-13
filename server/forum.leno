@@ -164,7 +164,7 @@ func level_name(int lv): string {
 }
 
 // 勋章：规则自动判定（不建表）——首发 / 活跃 / 签到达人 / 精华作者
-func user_badges(Database db, int uid): string {
+export func user_badges(Database db, int uid): string {
     if uid <= 0 { return "" }
     int topics = store.scalar(db, "SELECT COUNT(*) AS n FROM forum_topics"
         + " WHERE author_id=? AND status='published'", [uid])
@@ -188,7 +188,7 @@ func checked_in_today(Database db, int uid): bool {
     return store.scalar(db, "SELECT COUNT(*) AS n FROM checkins WHERE user_id=? AND day=?", [uid, day]) > 0
 }
 
-func level_badge(int level): string {    int lv = level
+export func level_badge(int level): string {    int lv = level
     if lv < 1 { lv = 1 }
     string cls = "fh-lv"
     if lv >= 6 { cls = "fh-lv gold" }
@@ -196,7 +196,7 @@ func level_badge(int level): string {    int lv = level
 }
 
 // 头像：有 avatar 用图片，没有就用用户名首字方块（社区默认形态）
-func avatar_html(string avatar, string name): string {
+export func avatar_html(string avatar, string name): string {
     if avatar != "" {
         return "<div class=\"fh-ava\"><img src=\"" + http.esc(avatar) + "\" alt=\"\" loading=\"lazy\"></div>"
     }
@@ -436,7 +436,7 @@ func topic_card_html(Database db, Dict t, bool show_cat): string {
         + cat_chip + "</div>"
         + excerpt_html
         + "<div class=\"fh-row-meta\">"
-        + "<a class=\"fh-author\" href=\"/forum?author=" + _str(store.int_field(t, "author_id", 0)) + "\">"
+        + "<a class=\"fh-author\" href=\"/u/" + _str(store.int_field(t, "author_id", 0)) + "\">"
         + http.esc(author) + "</a>" + level_badge(store.int_field(t, "author_level", 1))
         + "<span>" + when + "</span>"
         + "<span>浏览 " + _str(store.int_field(t, "view_count", 0)) + "</span>"
@@ -577,7 +577,7 @@ export func forum_index(Dict req, Database db, CurrentUser u, SiteConfig cfg): D
     for store.query(db, "SELECT au.id AS id,au.username AS username,au.level AS level,COUNT(*) AS n"
                      + " FROM forum_topics t JOIN users au ON au.id=t.author_id"
                      + " WHERE t.status='published' GROUP BY au.id ORDER BY n DESC LIMIT 5", []) to r {
-        active.add("<li><a href=\"/forum?author=" + _str(store.int_field(r, "id", 0)) + "\">"
+        active.add("<li><a href=\"/u/" + _str(store.int_field(r, "id", 0)) + "\">"
             + http.esc(store.str_field(r, "username", "")) + "</a>"
             + level_badge(store.int_field(r, "level", 1))
             + "<span class=\"n\">" + _str(store.int_field(r, "n", 0)) + " 主题</span></li>")
@@ -973,7 +973,8 @@ export func topic_detail(Dict req, Database db, CurrentUser u, SiteConfig cfg): 
     if ttags.len() > 0 { card.add("<div class=\"fh-thread-tags\">" + tags_html(ttags) + "</div>") }
     string av = store.str_field(t, "author_avatar", "")
     card.add("<div class=\"fh-author-strip\">" + avatar_html(av, store.str_field(t, "author_name", ""))
-        + "<div class=\"fh-author-line\"><b>" + http.esc(store.str_field(t, "author_name", "")) + "</b>"
+        + "<div class=\"fh-author-line\"><a href=\"/u/" + _str(store.int_field(t, "author_id", 0))
+        + "\"><b>" + http.esc(store.str_field(t, "author_name", "")) + "</b></a>"
         + level_badge(store.int_field(t, "author_level", 1))
         + user_badges(db, store.int_field(t, "author_id", 0)) + "</div>"
         + "<span class=\"fh-author-joined\">注册于 " + ui.fmt_time(store.int_field(t, "author_created_at", 0))

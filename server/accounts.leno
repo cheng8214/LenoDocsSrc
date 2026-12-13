@@ -224,6 +224,7 @@ export func me_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict 
         + " · 最近登录 " + ui.fmt_time(store.int_field(full, "last_login_at", 0)) + "</p>"
         + "<p><a class=\"community-btn primary\" href=\"/forum/new\">发帖</a> "
         + "<a class=\"community-btn\" href=\"/resources\">资源中心</a> "
+        + "<a class=\"community-btn\" href=\"/messages\">私信</a> "
         + "<a class=\"community-btn\" href=\"/me/invite\">邀请好友</a></p>"
         + "<h2>修改密码</h2>" + change
         + "<form method=\"post\" action=\"/account/password\" class=\"community-form\">" + ui.csrf_field(u)

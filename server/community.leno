@@ -9,6 +9,7 @@ import "comments.leno" as comments
 import "admin.leno" as admin
 import "resources.leno" as resources
 import "forum.leno" as forum
+import "profile.leno" as profile
 import "media.leno" as media
 import "site_config.leno" as cfgmod
 use store.Database
@@ -42,6 +43,8 @@ export func handles(string path): bool {
         or strings.starts_with(path, "/account/")
         or path == "/comments" or path == "/reports" or strings.starts_with(path, "/comments/")
         or path == "/checkin"
+        or strings.starts_with(path, "/u/")
+        or path == "/messages" or strings.starts_with(path, "/messages/")
         or path == "/media/upload" or strings.starts_with(path, "/media/")
         or path == "/resources" or strings.starts_with(path, "/resources/")
 }
@@ -78,6 +81,27 @@ export func dispatch(Dict req, Database db, CurrentUser u, SiteConfig cfg, strin
         return comments.delete_comment(req, db, u, cfg)
     }
     if path == "/reports" and m == "POST" { return comments.report_post(req, db, u, cfg) }
+
+    // 个人主页
+    if strings.starts_with(path, "/u/") and m == "GET" {
+        Array[string] ps = strings.split(path, "/")
+        req.set("params", param_map("id", seg(ps, 2)))
+        return profile.profile_page(req, db, u, cfg)
+    }
+
+    // 私信：收件箱 / 会话 / 发送 / 删除（只删自己的视图）
+    if path == "/messages" and m == "GET" { return profile.messages_page(req, db, u, cfg) }
+    if path == "/messages/send" and m == "POST" { return profile.message_send(req, db, u, cfg) }
+    if strings.starts_with(path, "/messages/msg/") and strings.ends_with(path, "/delete") and m == "POST" {
+        Array[string] ps = strings.split(path, "/")
+        req.set("params", param_map("id", seg(ps, 3)))
+        return profile.message_delete(req, db, u, cfg)
+    }
+    if strings.starts_with(path, "/messages/") and m == "GET" {
+        Array[string] ps = strings.split(path, "/")
+        req.set("params", param_map("id", seg(ps, 2)))
+        return profile.message_thread(req, db, u, cfg)
+    }
 
     // 签到与邀请
     if path == "/checkin" and m == "POST" { return accounts.checkin_post(req, db, u, cfg) }

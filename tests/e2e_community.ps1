@@ -424,6 +424,47 @@ Check 'guest admin -> login' ($r.StatusCode -eq 200 -and $r.Content -match '登�
 $r = Get-Page $bob '/admin'
 Check 'normal user admin denied' ($r.StatusCode -eq 403) ("status=" + $r.StatusCode)
 
+# ==================== 8.4 P4：个人主页 / 私信 ====================
+$r = Post-Form $alice '/messages/send' @{ _csrf = $csrfA; to = 'bob'; body = '你好 bob，这是端到端私信' }
+Check 'message sent by username' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode)
+
+$r = Get-Page $bob '/messages'
+Check 'inbox list 200' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode)
+Check 'inbox shows unread badge' ($r.Content -match 'msg-unread')
+$aliceId = [regex]::Match($r.Content, '/messages/(\d+)').Groups[1].Value
+Check 'inbox peer id parsed' ($aliceId -ne '') ("id=" + $aliceId)
+
+$r = Get-Page $bob ('/messages/' + $aliceId)
+Check 'thread shows message' ($r.Content -match '端到端私信')
+$r = Get-Page $bob '/messages'
+Check 'opening thread clears unread' (-not ($r.Content -match 'msg-unread'))
+
+$r = Post-Form $bob '/messages/send' @{ _csrf = $csrfB; to_id = $aliceId; body = 'bob 的回复消息' }
+Check 'message reply sent' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode)
+$r = Get-Page $alice '/me'
+Check 'message notification' ($r.Content -match '你收到一条新私信')
+$r = Get-Page $alice '/messages'
+$bobId = [regex]::Match($r.Content, '/messages/(\d+)').Groups[1].Value
+Check 'bob peer id parsed' ($bobId -ne '' -and $bobId -ne $aliceId) ("id=" + $bobId)
+
+$r = Get-Page $g ('/u/' + $aliceId)
+Check 'profile page 200' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode)
+Check 'profile stats shown' ($r.Content -match 'pf-stats' -and $r.Content -match '主题')
+Check 'profile topics listed' ($r.Content -match '端到端测试主题（已编辑）')
+
+$r = Get-Page $g ('/u/' + $aliceId + '?tab=replies')
+Check 'profile replies tab' ($r.Content -match 'pf-tabs' -and $r.Content -match '\?tab=replies')
+
+$r = Get-Page $alice ('/u/' + $aliceId + '?tab=favorites')
+Check 'own favorites tab' ($r.Content -match '我的收藏')
+$r = Get-Page $g ('/u/' + $aliceId + '?tab=favorites')
+Check 'guest favorites hidden' (-not ($r.Content -match '我的收藏'))
+
+$r = Get-Page $g '/u/999999'
+Check 'unknown profile shows not found' ($r.Content -match '未找到')
+$r = Get-Page $g '/messages'
+Check 'guest messages -> login' ($r.StatusCode -eq 200 -and $r.Content -match '登录')
+
 # ==================== 9. 退出登录 ====================
 $r = Post-Form $alice '/logout' @{ _csrf = $csrfA }
 Check 'logout ok' ($r.StatusCode -eq 200)

@@ -1,0 +1,281 @@
+// profile.leno —— 个人主页（/u/<id>）与私信（/messages）。
+//
+// 主页三块：资料卡（头像/等级/勋章/签名/统计）+ 主题 / 回复 / 收藏 三个 tab。
+// 私信：收件箱按"对话"聚合（未读数 + 最后一条），会话页双向消息，发送后通知对方。
+// 收藏是私密的：只有本人能看自己的收藏 tab。
+import strings
+import "HTTP" as http
+import "Markdown" as md
+import "db.leno" as store
+import "auth.leno" as auth
+import "views.leno" as ui
+import "accounts.leno" as accounts
+import "forum.leno" as forum
+import "site_config.leno" as cfgmod
+use store.Database
+use auth.CurrentUser
+use cfgmod.SiteConfig
+
+func form(Dict req, string key): string {
+    var f = req.get("form", null) as Dict
+    if f == null { return "" }
+    return _str(f.get(key, ""))
+}
+
+func form_int(Dict req, string key, int def): int {
+    string v = strings.trim(form(req, key))
+    if v == "" { return def }
+    try { return _int(v) } catch e { return def }
+}
+
+// ---------------------------------------------------------------- 个人主页
+
+export func profile_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    int uid = http.intParam(req, "id", 0)
+    Dict person = store.one(db, "SELECT id,username,role,status,created_at,avatar,points,level,signature"
+        + " FROM users WHERE id=?", [uid])
+    if person.len() == 0 or store.str_field(person, "status", "") != "active" {
+        return ui.not_found(u, "用户")
+    }
+    string name = store.str_field(person, "username", "")
+    string tab = strings.trim(http.query(req, "tab", "topics"))
+    if tab != "replies" and tab != "favorites" { tab = "topics" }
+    bool is_self = u.id == uid
+    // 收藏是私密的：非本人访问收藏 tab 直接落回主题
+    if tab == "favorites" and not is_self { tab = "topics" }
+
+    int n_topics = store.scalar(db, "SELECT COUNT(*) AS n FROM forum_topics"
+        + " WHERE author_id=? AND status='published'", [uid])
+    int n_replies = store.scalar(db, "SELECT COUNT(*) AS n FROM forum_replies"
+        + " WHERE author_id=? AND status='published' AND deleted_at=0", [uid])
+    int n_likes = store.scalar(db, "SELECT COUNT(*) AS n FROM forum_votes v"
+        + " JOIN forum_topics t ON t.id=v.target_id AND v.target_type='topic'"
+        + " WHERE t.author_id=? AND t.status='published'", [uid])
+    int n_favs = store.scalar(db, "SELECT COUNT(*) AS n FROM forum_favorites WHERE user_id=?", [uid])
+
+    string initial = "?"
+    if name != "" { initial = name.slice(0, 0) }
+    string av_inner = store.str_field(person, "avatar", "")
+    if av_inner != "" { av_inner = "<img src=\"" + http.esc(av_inner) + "\" alt=\"\">" } else { av_inner = http.esc(initial) }
+    string head = "<section class=\"pf-head\"><div class=\"pf-avatar\">" + av_inner
+        + "</div><div class=\"pf-info\"><h1>" + http.esc(name) + "</h1>"
+        + "<div class=\"pf-badges\">" + forum.level_badge(store.int_field(person, "level", 1))
+        + forum.user_badges(db, uid)
+        + (if store.str_field(person, "role", "") == "admin"
+           then "<span class=\"fh-medal\">管理员</span>" else "") + "</div>"
+        + (if store.str_field(person, "signature", "") != ""
+           then "<p class=\"pf-sign\">" + http.esc(store.str_field(person, "signature", "")) + "</p>"
+           else "<p class=\"pf-sign community-muted\">这位用户还没有签名。</p>")
+        + "<p class=\"pf-join\">加入于 " + ui.fmt_time(store.int_field(person, "created_at", 0))
+        + " · 积分 " + _str(store.int_field(person, "points", 0)) + "</p></div>"
+        + "<div class=\"pf-actions\">"
+    if u.id > 0 and not is_self {
+        head += "<a class=\"community-btn primary\" href=\"/messages/" + _str(uid) + "\">发私信</a>"
+    }
+    if is_self { head += "<a class=\"community-btn\" href=\"/me\">个人中心</a>" }
+    head += "</div></section>"
+
+    string stats = "<ul class=\"pf-stats\"><li><b>" + _str(n_topics) + "</b><span>主题</span></li>"
+        + "<li><b>" + _str(n_replies) + "</b><span>回复</span></li>"
+        + "<li><b>" + _str(n_likes) + "</b><span>获赞</span></li>"
+        + "<li><b>" + _str(n_favs) + "</b><span>收藏</span></li></ul>"
+
+    string t1 = "<a class=\"" + (if tab == "topics" then "on" else "") + "\" href=\"/u/" + _str(uid) + "\">主题 "
+        + _str(n_topics) + "</a>"
+    string t2 = "<a class=\"" + (if tab == "replies" then "on" else "") + "\" href=\"/u/" + _str(uid)
+        + "?tab=replies\">回复 " + _str(n_replies) + "</a>"
+    string t3 = ""
+    if is_self {
+        t3 = "<a class=\"" + (if tab == "favorites" then "on" else "") + "\" href=\"/u/" + _str(uid)
+            + "?tab=favorites\">我的收藏 " + _str(n_favs) + "</a>"
+    }
+    Array[string] pane = []
+    if tab == "replies" {
+        for store.query(db, "SELECT r.id AS rid,r.body AS body,r.created_at AS created_at,"
+                         + "t.id AS tid,t.title AS title FROM forum_replies r"
+                         + " JOIN forum_topics t ON t.id=r.topic_id"
+                         + " WHERE r.author_id=? AND r.status='published' AND r.deleted_at=0"
+                         + " AND t.status='published' ORDER BY r.created_at DESC,r.id DESC LIMIT 20",
+                         [uid]) to r {
+            string snippet = store.str_field(r, "body", "")
+            if snippet.len() > 120 { snippet = snippet.slice(0, 119) + "…" }
+            pane.add("<li><a class=\"pf-row-title\" href=\"/forum/t/" + _str(store.int_field(r, "tid", 0))
+                + "#reply-" + _str(store.int_field(r, "rid", 0)) + "\">"
+                + http.esc(store.str_field(r, "title", "")) + "</a>"
+                + "<p class=\"pf-row-text\">" + http.esc(snippet) + "</p>"
+                + "<span class=\"pf-row-meta\">" + ui.fmt_time(store.int_field(r, "created_at", 0)) + "</span></li>")
+        }
+    } eif tab == "favorites" {
+        for store.query(db, "SELECT t.id AS id,t.title AS title,t.reply_count AS reply_count,"
+                         + "t.created_at AS created_at,c.name AS category_name FROM forum_favorites f"
+                         + " JOIN forum_topics t ON t.id=f.topic_id"
+                         + " JOIN forum_categories c ON c.id=t.category_id"
+                         + " WHERE f.user_id=? AND t.status='published'"
+                         + " ORDER BY f.created_at DESC LIMIT 20", [uid]) to r {
+            pane.add("<li><a class=\"pf-row-title\" href=\"/forum/t/" + _str(store.int_field(r, "id", 0)) + "\">"
+                + http.esc(store.str_field(r, "title", "")) + "</a>"
+                + "<span class=\"pf-row-meta\">" + http.esc(store.str_field(r, "category_name", ""))
+                + " · 回复 " + _str(store.int_field(r, "reply_count", 0))
+                + " · " + ui.fmt_time(store.int_field(r, "created_at", 0)) + "</span></li>")
+        }
+    } else {
+        for store.query(db, "SELECT t.id AS id,t.title AS title,t.reply_count AS reply_count,"
+                         + "t.view_count AS view_count,t.created_at AS created_at,c.name AS category_name"
+                         + " FROM forum_topics t JOIN forum_categories c ON c.id=t.category_id"
+                         + " WHERE t.author_id=? AND t.status='published'"
+                         + " ORDER BY t.created_at DESC,t.id DESC LIMIT 20", [uid]) to r {
+            pane.add("<li><a class=\"pf-row-title\" href=\"/forum/t/" + _str(store.int_field(r, "id", 0)) + "\">"
+                + http.esc(store.str_field(r, "title", "")) + "</a>"
+                + "<span class=\"pf-row-meta\">" + http.esc(store.str_field(r, "category_name", ""))
+                + " · 浏览 " + _str(store.int_field(r, "view_count", 0))
+                + " · 回复 " + _str(store.int_field(r, "reply_count", 0))
+                + " · " + ui.fmt_time(store.int_field(r, "created_at", 0)) + "</span></li>")
+        }
+    }
+    string panel = "<p class=\"community-muted\">这里还没有内容。</p>"
+    if pane.len() > 0 { panel = "<ul class=\"pf-list\">" + strings.join(pane, "") + "</ul>" }
+
+    string body = head + stats
+        + "<nav class=\"fh-tabs pf-tabs\">" + t1 + t2 + t3 + "</nav>"
+        + "<section class=\"community-card\">" + panel + "</section>"
+    return http.html(ui.page(name + " 的主页", body, u, "forum"))
+}
+
+// ---------------------------------------------------------------- 私信
+
+func peer_of(Database db, int uid): Dict {
+    return store.one(db, "SELECT id,username,avatar,level FROM users WHERE id=? AND status='active'", [uid])
+}
+
+func unread_total(Database db, int uid): int {
+    return store.scalar(db, "SELECT COUNT(*) AS n FROM messages"
+        + " WHERE recipient_id=? AND read_at=0 AND deleted_by_recipient=0", [uid])
+}
+
+export func messages_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    if u.id == 0 { return ui.redirect_see_other("/login") }
+    Array[string] items = []
+    for store.query(db, "SELECT CASE WHEN sender_id=? THEN recipient_id ELSE sender_id END AS peer_id,"
+                     + "MAX(created_at) AS last_at,"
+                     + "SUM(CASE WHEN recipient_id=? AND read_at=0 THEN 1 ELSE 0 END) AS unread"
+                     + " FROM messages WHERE ((sender_id=? AND deleted_by_sender=0)"
+                     + " OR (recipient_id=? AND deleted_by_recipient=0))"
+                     + " GROUP BY peer_id ORDER BY last_at DESC LIMIT 50",
+                     [u.id, u.id, u.id, u.id]) to r {
+        int pid = store.int_field(r, "peer_id", 0)
+        Dict peer = peer_of(db, pid)
+        if peer.len() > 0 {
+        Dict last = store.one(db, "SELECT body,created_at,sender_id FROM messages"
+            + " WHERE ((sender_id=? AND recipient_id=?) OR (sender_id=? AND recipient_id=?))"
+            + " AND ((sender_id=? AND deleted_by_sender=0) OR (recipient_id=? AND deleted_by_recipient=0))"
+            + " ORDER BY created_at DESC,id DESC LIMIT 1", [u.id, pid, pid, u.id, u.id, u.id])
+        string snippet = store.str_field(last, "body", "")
+        if snippet.len() > 60 { snippet = snippet.slice(0, 59) + "…" }
+        int unread = store.int_field(r, "unread", 0)
+        items.add("<li><a class=\"msg-row\" href=\"/messages/" + _str(pid) + "\">"
+            + forum.avatar_html(store.str_field(peer, "avatar", ""), store.str_field(peer, "username", ""))
+            + "<span class=\"msg-main\"><b>" + http.esc(store.str_field(peer, "username", ""))
+            + (if unread > 0 then "<span class=\"msg-unread\">" + _str(unread) + "</span>" else "") + "</b>"
+            + "<span class=\"msg-snippet\">" + http.esc(snippet) + "</span></span>"
+            + "<span class=\"msg-time\">" + ui.fmt_time(store.int_field(r, "last_at", 0)) + "</span></a></li>")
+        }
+    }
+    string list = "<p class=\"community-muted\">还没有私信。去别人的主页点「发私信」开始吧。</p>"
+    if items.len() > 0 { list = "<ul class=\"msg-list\">" + strings.join(items, "") + "</ul>" }
+    string body = "<div class=\"page-head\"><h1>私信</h1><p>共 " + _str(unread_total(db, u.id))
+        + " 条未读。</p></div><section class=\"community-card\">" + list + "</section>"
+    return http.html(ui.page("私信", body, u, ""))
+}
+
+export func message_thread(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    if u.id == 0 { return ui.redirect_see_other("/login") }
+    int peer_id = http.intParam(req, "id", 0)
+    Dict peer = peer_of(db, peer_id)
+    if peer.len() == 0 or peer_id == u.id { return ui.not_found(u, "用户") }
+    // 打开会话即标记已读（只动对方发给我的）
+    store.exec(db, "UPDATE messages SET read_at=? WHERE recipient_id=? AND sender_id=? AND read_at=0",
+        [store.now(), u.id, peer_id])
+
+    Array[string] msgs = []
+    for store.query(db, "SELECT m.*,su.username AS sender_name FROM messages m"
+                     + " JOIN users su ON su.id=m.sender_id"
+                     + " WHERE ((m.sender_id=? AND m.recipient_id=?) OR (m.sender_id=? AND m.recipient_id=?))"
+                     + " AND ((m.sender_id=? AND m.deleted_by_sender=0)"
+                     + " OR (m.recipient_id=? AND m.deleted_by_recipient=0))"
+                     + " ORDER BY m.id ASC LIMIT 200",
+                     [u.id, peer_id, peer_id, u.id, u.id, u.id]) to m {
+        bool mine = store.int_field(m, "sender_id", 0) == u.id
+        string text = store.str_field(m, "body", "")
+        msgs.add("<div class=\"msg-bubble" + (if mine then " mine" else "") + "\" id=\"msg-"
+            + _str(store.int_field(m, "id", 0)) + "\"><div class=\"msg-body\">" + md.to_html_safe(text) + "</div>"
+            + "<div class=\"msg-foot\">" + ui.fmt_time(store.int_field(m, "created_at", 0))
+            + (if mine then " · <form method=\"post\" action=\"/messages/msg/"
+                + _str(store.int_field(m, "id", 0)) + "/delete\" class=\"inline-form\""
+                + " data-confirm=\"仅从你的视图删除这条私信？\">" + ui.csrf_field(u)
+                + "<input type=\"hidden\" name=\"back\" value=\"" + _str(peer_id) + "\">"
+                + "<button class=\"link-btn danger\" type=\"submit\">删除</button></form>"
+               else "") + "</div></div>")
+    }
+    string stream = "<p class=\"community-muted\">还没有消息，打个招呼吧。</p>"
+    if msgs.len() > 0 { stream = strings.join(msgs, "") }
+
+    string form_html = "<form method=\"post\" action=\"/messages/send\" class=\"msg-compose\">"
+        + ui.csrf_field(u) + "<input type=\"hidden\" name=\"to_id\" value=\"" + _str(peer_id) + "\">"
+        + "<textarea name=\"body\" rows=\"4\" required minlength=\"1\" maxlength=\"2000\""
+        + " placeholder=\"发消息给 " + http.esc(store.str_field(peer, "username", "")) + "…\"></textarea>"
+        + "<button class=\"community-btn primary\" type=\"submit\">发送</button></form>"
+
+    string head = "<div class=\"msg-head\">" + forum.avatar_html(store.str_field(peer, "avatar", ""),
+            store.str_field(peer, "username", ""))
+        + "<div><a class=\"msg-peer\" href=\"/u/" + _str(peer_id) + "\">"
+        + http.esc(store.str_field(peer, "username", "")) + "</a>"
+        + forum.level_badge(store.int_field(peer, "level", 1)) + "</div>"
+        + "<a class=\"community-btn\" href=\"/messages\">返回收件箱</a></div>"
+    string body = head + "<section class=\"msg-stream\">" + stream + "</section>" + form_html
+    return http.html(ui.page("与 " + store.str_field(peer, "username", "") + " 的私信", body, u, ""))
+}
+
+export func message_send(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    if u.id == 0 { return ui.redirect_see_other("/login") }
+    if not auth.csrf_ok(req, u) or not accounts.same_origin(req, cfg) {
+        return http.status(400, "CSRF/来源校验失败")
+    }
+    int to_id = form_int(req, "to_id", 0)
+    if to_id <= 0 {
+        string uname = strings.trim(form(req, "to"))
+        if uname != "" {
+            to_id = store.scalar(db, "SELECT id AS n FROM users WHERE username=?", [uname])
+        }
+    }
+    string text = strings.trim(form(req, "body"))
+    Dict peer = peer_of(db, to_id)
+    if peer.len() == 0 or to_id == u.id { return ui.not_found(u, "用户") }
+    if text.len() < 1 or text.len() > 2000 { return http.status(400, "消息需为 1–2000 字符") }
+    store.insert(db, "INSERT INTO messages(sender_id,recipient_id,body,created_at) VALUES (?,?,?,?)",
+        [u.id, to_id, text, store.now()])
+    string snippet = text
+    if snippet.len() > 80 { snippet = snippet.slice(0, 79) + "…" }
+    auth.notify(db, to_id, "message", "你收到一条新私信", snippet, "/messages/" + _str(u.id))
+    return ui.redirect_see_other("/messages/" + _str(to_id) + "?sent=1")
+}
+
+export func message_delete(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    if u.id == 0 { return ui.redirect_see_other("/login") }
+    if not auth.csrf_ok(req, u) or not accounts.same_origin(req, cfg) {
+        return http.status(400, "CSRF/来源校验失败")
+    }
+    int id = http.intParam(req, "id", 0)
+    Dict m = store.one(db, "SELECT id,sender_id,recipient_id FROM messages WHERE id=?", [id])
+    if m.len() == 0 { return ui.not_found(u, "私信") }
+    int sender = store.int_field(m, "sender_id", 0)
+    int recipient = store.int_field(m, "recipient_id", 0)
+    if u.id == sender {
+        store.exec(db, "UPDATE messages SET deleted_by_sender=1 WHERE id=?", [id])
+    } eif u.id == recipient {
+        store.exec(db, "UPDATE messages SET deleted_by_recipient=1 WHERE id=?", [id])
+    } else {
+        return ui.forbid(u)
+    }
+    int back = form_int(req, "back", 0)
+    return ui.redirect_see_other("/messages/" + _str(back))
+}
