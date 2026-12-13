@@ -5795,13 +5795,26 @@ var card = $@&quot;&lt;div class=&quot;&quot;card&quot;&quot;&gt;
 <td><code>{expr}</code></td>
 <td>插值（任意表达式）</td>
 </tr>
+<tr>
+<td><code>{{</code></td>
+<td>一个字面 <code>{</code></td>
+</tr>
+<tr>
+<td><code>}}</code></td>
+<td>一个字面 <code>}</code></td>
+</tr>
 </tbody>
 </table>
 <p>⇒ HTML 属性引号直接写 <code>class=""card""</code>，不用逐个 <code>\"</code>；也支持跨行。</p>
+<pre><code class="language-leno">// 内联样式/脚本不再需要退回 @&quot;...&quot; + 拼接
+var page = $@&quot;&lt;style&gt;.card{{padding:8px}}&lt;/style&gt;&quot;
+var js   = $@&quot;if (x) {{ alert(&quot;&quot;{msg}&quot;&quot;) }}&quot;
+</code></pre>
 <blockquote>
 <p>⚠ 插值<strong>不会自动转义</strong> HTML（<code>{user_input}</code> 原样插入）。用户输入请 <code>esc(...)</code>，
 或用 <code>http.render(tpl, vars)</code>（占位符默认转义）。</p>
-<p>⚠ <code>$@"..."</code> 里想输出字面 <code>{</code> 目前做不到（<code>{</code> 一律当插值开始）——需要时改用 <code>@</code> 原始字符串 + 变量拼接。</p>
+<p>💡 2026-12-13 起 <code>{{</code> / <code>}}</code> 就是字面花括号（与 C# / Python 插值串同口径），
+内联 CSS/JS 可以直接写；<code>@"..."</code>（非插值）里不做折叠，<code>{{</code> 仍是两个字符。</p>
 </blockquote>
 <h3 id="插值里的格式说明符-2026-11-02">插值里的格式说明符（2026-11-02）</h3>
 <p><code>{表达式:说明符}</code> 可以就地指定格式，等价于 <code>format("...", 表达式)</code>：</p>
