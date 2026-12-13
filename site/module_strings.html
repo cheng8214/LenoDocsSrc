@@ -1113,9 +1113,59 @@ main() {
 </code></pre>
 <hr>
 <p><em>文档版本: 1.6</em><br>
-<em>最后更新: 2026-08-31</em></p>
+<em>最后更新: 2026-12-13</em></p>
+<h2 id="api-补充-2026-12-13">API 补充（2026-12-13）</h2>
+<blockquote>
+<p>这一组都能同时当<strong>模块函数</strong>（<code>strings.from_hex(s)</code>）和<strong>字符串方法</strong>（<code>s.from_hex()</code>）用。</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>函数</th>
+<th>签名</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>trim_start_unicode(s)</code></td>
+<td><code>(string) -&gt; string</code></td>
+<td>去左侧空白，<strong>认 Unicode 空白</strong>（全角空格 <code>U+3000</code>、NBSP <code>U+00A0</code> 等）；<code>trim_start</code> 只认 ASCII</td>
+</tr>
+<tr>
+<td><code>trim_end_unicode(s)</code></td>
+<td><code>(string) -&gt; string</code></td>
+<td>去右侧 Unicode 空白，同上</td>
+</tr>
+<tr>
+<td><code>from_bytes(bs)</code></td>
+<td><code>(Array[int]) -&gt; string</code></td>
+<td>字节数组 → 字符串（不校验 UTF-8，二进制请配 <code>bytes</code> 模块用）</td>
+</tr>
+<tr>
+<td><code>from_hex(s)</code></td>
+<td><code>(string) -&gt; string</code></td>
+<td>十六进制文本 → 原始字节组成的字符串；奇数长度/非法字符抛错</td>
+</tr>
+<tr>
+<td><code>from_base64(s)</code></td>
+<td><code>(string) -&gt; string</code></td>
+<td>Base64 → 原始字节；非法输入抛错</td>
+</tr>
+<tr>
+<td><code>to_codepoints(s)</code></td>
+<td><code>(string) -&gt; Array[int]</code></td>
+<td>字符串 → 码点数组（按字符，不是字节）</td>
+</tr>
+<tr>
+<td><code>from_codepoint(cp)</code></td>
+<td><code>(int) -&gt; string</code></td>
+<td>码点 → 字符串；<strong>0..0x10FFFF 之外或代理区 <code>0xD800..0xDFFF</code> 抛错</strong>（不会产出非法 UTF-8）</td>
+</tr>
+</tbody>
+</table>
 </main>
-  <aside class="side"><div class="catnav"><div class="side-title">按分类导航</div><div class="cn-list"><a href="index.html#docs">入门 · 先读这些<span>14</span></a><a href="index.html#docs">模块 API 参考<span>21</span></a><a href="index.html#docs">使用指南<span>11</span></a><a href="index.html#docs">语言设计与实现<span>12</span></a><a href="index.html#docs">GUI · 平台<span>15</span></a><a href="index.html#docs">案例 · 真实项目<span>9</span></a><a href="index.html#docs">开发台账<span>7</span></a><a href="index.html#docs">扩展模块（独立包）<span>29</span></a><a href="index.html#docs">性能 · 排查 · 历史<span>32</span></a></div></div><div class="side-title">本页目录</div><ul><li><a href="#目录">目录</a></li><li><a href="#使用方式">使用方式</a></li><ul class="lv3"><li><a href="#模块调用">模块调用</a></li><li><a href="#实例调用">实例调用</a></li><li><a href="#全局函数">全局函数</a></li></ul><li><a href="#方法列表">方法列表</a></li><ul class="lv3"><li><a href="#基础属性">基础属性</a></li><li><a href="#大小写转换">大小写转换</a></li><li><a href="#修剪空白">修剪空白</a></li><li><a href="#包含检查">包含检查</a></li><li><a href="#查找替换">查找替换</a></li><li><a href="#子串提取">子串提取</a></li><li><a href="#字符串变换">字符串变换</a></li><li><a href="#分割与连接">分割与连接</a></li><li><a href="#单位与进制">单位与进制</a></li><li><a href="#格式化">格式化</a></li><li><a href="#字符编码">字符编码</a></li><li><a href="#字节-码点-忽略大小写-2026-10-02-新增">字节 / 码点 / 忽略大小写（2026-10-02 新增）</a></li></ul><li><a href="#索引说明">索引说明</a></li><ul class="lv3"><li><a href="#unicode-字符索引">Unicode 字符索引</a></li><li><a href="#0-based-索引">0-based 索引</a></li><li><a href="#负数索引">负数索引</a></li></ul><li><a href="#性能提示">性能提示</a></li><li><a href="#与-lua-的对比">与 Lua 的对比</a></li><li><a href="#示例代码">示例代码</a></li></ul></aside>
+  <aside class="side"><div class="catnav"><div class="side-title">按分类导航</div><div class="cn-list"><a href="index.html#docs">入门 · 先读这些<span>14</span></a><a href="index.html#docs">模块 API 参考<span>21</span></a><a href="index.html#docs">使用指南<span>11</span></a><a href="index.html#docs">语言设计与实现<span>12</span></a><a href="index.html#docs">GUI · 平台<span>15</span></a><a href="index.html#docs">案例 · 真实项目<span>9</span></a><a href="index.html#docs">开发台账<span>7</span></a><a href="index.html#docs">扩展模块（独立包）<span>29</span></a><a href="index.html#docs">性能 · 排查 · 历史<span>32</span></a></div></div><div class="side-title">本页目录</div><ul><li><a href="#目录">目录</a></li><li><a href="#使用方式">使用方式</a></li><ul class="lv3"><li><a href="#模块调用">模块调用</a></li><li><a href="#实例调用">实例调用</a></li><li><a href="#全局函数">全局函数</a></li></ul><li><a href="#方法列表">方法列表</a></li><ul class="lv3"><li><a href="#基础属性">基础属性</a></li><li><a href="#大小写转换">大小写转换</a></li><li><a href="#修剪空白">修剪空白</a></li><li><a href="#包含检查">包含检查</a></li><li><a href="#查找替换">查找替换</a></li><li><a href="#子串提取">子串提取</a></li><li><a href="#字符串变换">字符串变换</a></li><li><a href="#分割与连接">分割与连接</a></li><li><a href="#单位与进制">单位与进制</a></li><li><a href="#格式化">格式化</a></li><li><a href="#字符编码">字符编码</a></li><li><a href="#字节-码点-忽略大小写-2026-10-02-新增">字节 / 码点 / 忽略大小写（2026-10-02 新增）</a></li></ul><li><a href="#索引说明">索引说明</a></li><ul class="lv3"><li><a href="#unicode-字符索引">Unicode 字符索引</a></li><li><a href="#0-based-索引">0-based 索引</a></li><li><a href="#负数索引">负数索引</a></li></ul><li><a href="#性能提示">性能提示</a></li><li><a href="#与-lua-的对比">与 Lua 的对比</a></li><li><a href="#示例代码">示例代码</a></li><li><a href="#api-补充-2026-12-13">API 补充（2026-12-13）</a></li></ul></aside>
 </div>
 <nav class="pager"><a href="module_sockets.html">← 上一篇</a><a href="module_sys.html">下一篇 →</a></nav>
 <a class="totop" href="#top" title="返回顶部">↑</a>

@@ -59,3 +59,10 @@ build\leno.exe build\leno_module\LenoLog\test\test_log.leno
 
 8 组断言：INFO 级过滤掉 debug / 行格式（时间戳+等级补位+名字）/ 改等级后 debug 可见 /
 同一文件追加不覆盖 / 中文 / 子 logger 名字 / `levelName` / `OFF` 全静默。
+
+## API 补充（2026-12-13）
+
+| 函数 | 签名 | 说明 |
+|---|---|---|
+| `levelName(lv)` | `(int) -> string` | 级别数字 → 名字（`DEBUG`/`INFO`/`WARN`/`ERROR`/`OFF`）；写自定义格式时用 |
+| `raw(lg, line)` | `(Dict, string) -> bool` | **原样**写一行（不加时间戳与级别前缀），用于把别人的日志/子进程输出并进同一份文件 |

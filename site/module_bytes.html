@@ -295,8 +295,69 @@ Array[int] bytes_le = bytes.encode_utf16le(&quot;中文😀&quot;)   // 中文 2
   动机是同一天给内存压力测试提速时发现"字节读取 + 宽字符解码"在各模块里各有一份，
   且越界口径三套并存。回归：<code>assert/test_bytes.leno</code>。</li>
 </ul>
+<h2 id="api-补充-2026-12-13">API 补充（2026-12-13）</h2>
+<blockquote>
+<p>总表里这几行是<strong>合并写法</strong>（<code>read_i16</code> / <code>i32</code> / <code>i64</code>），API 检索按全名索引，
+这里补成一行一个全名，参数与越界口径和总表完全一致。</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>函数</th>
+<th>签名</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>read_i32(x, o)</code></td>
+<td><code>(any, int) -&gt; int</code></td>
+<td>有符号小端 4 字节，符号扩展</td>
+</tr>
+<tr>
+<td><code>read_i64(x, o)</code></td>
+<td><code>(any, int) -&gt; int</code></td>
+<td>有符号小端 8 字节（超 int48 走装箱，对外仍是 int）</td>
+</tr>
+<tr>
+<td><code>read_f64(x, o)</code></td>
+<td><code>(any, int) -&gt; float</code></td>
+<td>IEEE-754 双精度，按位模式解</td>
+</tr>
+<tr>
+<td><code>read_u32be(x, o)</code></td>
+<td><code>(any, int) -&gt; int</code></td>
+<td>无符号大端 4 字节</td>
+</tr>
+<tr>
+<td><code>read_u64be(x, o)</code></td>
+<td><code>(any, int) -&gt; int</code></td>
+<td>无符号大端 8 字节</td>
+</tr>
+<tr>
+<td><code>write_u32(out, v)</code></td>
+<td><code>(Array[int], int) -&gt; null</code></td>
+<td>追加小端 4 字节</td>
+</tr>
+<tr>
+<td><code>write_u64(out, v)</code></td>
+<td><code>(Array[int], int) -&gt; null</code></td>
+<td>追加小端 8 字节</td>
+</tr>
+<tr>
+<td><code>write_u32be(out, v)</code></td>
+<td><code>(Array[int], int) -&gt; null</code></td>
+<td>追加大端 4 字节</td>
+</tr>
+<tr>
+<td><code>write_u64be(out, v)</code></td>
+<td><code>(Array[int], int) -&gt; null</code></td>
+<td>追加大端 8 字节</td>
+</tr>
+</tbody>
+</table>
 </main>
-  <aside class="side"><div class="catnav"><div class="side-title">按分类导航</div><div class="cn-list"><a href="index.html#docs">入门 · 先读这些<span>14</span></a><a href="index.html#docs">模块 API 参考<span>21</span></a><a href="index.html#docs">使用指南<span>11</span></a><a href="index.html#docs">语言设计与实现<span>12</span></a><a href="index.html#docs">GUI · 平台<span>15</span></a><a href="index.html#docs">案例 · 真实项目<span>9</span></a><a href="index.html#docs">开发台账<span>7</span></a><a href="index.html#docs">扩展模块（独立包）<span>29</span></a><a href="index.html#docs">性能 · 排查 · 历史<span>32</span></a></div></div><div class="side-title">本页目录</div><ul><li><a href="#载体-string-或-array-int">载体：string 或 Array[int</a></li><li><a href="#api-总表">API 总表</a></li><li><a href="#越界口径-本模块最容易踩的一条">越界口径（本模块最容易踩的一条）</a></li><li><a href="#读写示例-biff8-zip-这类小端格式">读写示例（BIFF8 / zip 这类小端格式）</a></li><li><a href="#解码-编码">解码 / 编码</a></li><li><a href="#性能-本机实测-单进程">性能（本机实测，单进程）</a></li><li><a href="#常见坑">常见坑</a></li><li><a href="#版本记录">版本记录</a></li></ul></aside>
+  <aside class="side"><div class="catnav"><div class="side-title">按分类导航</div><div class="cn-list"><a href="index.html#docs">入门 · 先读这些<span>14</span></a><a href="index.html#docs">模块 API 参考<span>21</span></a><a href="index.html#docs">使用指南<span>11</span></a><a href="index.html#docs">语言设计与实现<span>12</span></a><a href="index.html#docs">GUI · 平台<span>15</span></a><a href="index.html#docs">案例 · 真实项目<span>9</span></a><a href="index.html#docs">开发台账<span>7</span></a><a href="index.html#docs">扩展模块（独立包）<span>29</span></a><a href="index.html#docs">性能 · 排查 · 历史<span>32</span></a></div></div><div class="side-title">本页目录</div><ul><li><a href="#载体-string-或-array-int">载体：string 或 Array[int</a></li><li><a href="#api-总表">API 总表</a></li><li><a href="#越界口径-本模块最容易踩的一条">越界口径（本模块最容易踩的一条）</a></li><li><a href="#读写示例-biff8-zip-这类小端格式">读写示例（BIFF8 / zip 这类小端格式）</a></li><li><a href="#解码-编码">解码 / 编码</a></li><li><a href="#性能-本机实测-单进程">性能（本机实测，单进程）</a></li><li><a href="#常见坑">常见坑</a></li><li><a href="#版本记录">版本记录</a></li><li><a href="#api-补充-2026-12-13">API 补充（2026-12-13）</a></li></ul></aside>
 </div>
 <nav class="pager"><a href="module_asyncs.html">← 上一篇</a><a href="module_cstructs.html">下一篇 →</a></nav>
 <a class="totop" href="#top" title="返回顶部">↑</a>

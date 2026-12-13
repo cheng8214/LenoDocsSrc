@@ -81,3 +81,14 @@ python build\leno_module\LenoCSV\test\dev_crosscheck_python.py
 
 为什么需要第 ② 条：自己写的解析器 + 自己的生成器容易"两边一起犯同一个错"，
 必须拿独立实现比对（与 LenoQR 的"矩阵逐格对拍 python qrcode"同一取向）。
+
+## API 补充（2026-12-13）
+
+| 函数 | 签名 | 说明 |
+|---|---|---|
+| `encodeRecords(header, rows, delim = ",", crlf = true)` | `(Array[string], Array[Array[string]], string, bool) -> string` | 表头 + 记录 → 文本（表头只写一次；列数不齐按实际写） |
+| `parseTable(text, delim = ",", hasHeader = true)` | `(string, string, bool) -> CsvTable` | 解析成 `CsvTable{header, rows}`（没有表头时 `header` 为空） |
+| `toDicts(header, rows)` | `(Array[string], Array[Array[string]]) -> Array[Dict]` | 行 → 字典；缺列补 `""`，多列忽略 |
+| `headersOf(recs, keys = null)` | `(Array[any], Array[string]?) -> Array[string]` | 记录 → 表头（按 struct 字段声明顺序）；给 `keys` 则按它裁剪/换序 |
+| `rowsOf(recs, keys = null)` | `(Array[any], Array[string]?) -> Array[Array[string]]` | 记录 → 行（不含表头）；单元格一律 `_str()`；字段名写错会抛错 |
+| `delimByte(delim)` | `(string) -> int` | 分隔符首字节（自检/写测试用） |

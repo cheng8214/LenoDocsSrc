@@ -107,3 +107,10 @@ build\leno.exe build\leno_module\LenoFS\test\test_watch.leno     :: 双引擎各
 
 6 组：count（3 文件/3 目录）/ copytree（逐文件校验，含 6 字节二进制与中文）/
 copy 单文件与源不存在 / rmtree 计数 / 删除不存在路径 / 清理源树。
+
+## API 补充（2026-12-13）
+
+| 函数 | 签名 | 说明 |
+|---|---|---|
+| `watch(path, recursive = false, engine = "auto", exclude = null)` | `(string, bool, string, Array[string]?) -> Watcher` | 目录变化监控。`engine`：`"auto"`/`"win32"`/`"poll"`；`exclude` 是**相对路径前缀**（`$RECYCLE.BIN`、`.git` 这类噪声）。创建失败不抛错，原因在 Watcher 的 `err`，用 `isWatching` 判 |
+| `isWatching(w)` | `(Watcher) -> bool` | 监控是否创建成功；`false` 时读 `w.err` 看原因 |

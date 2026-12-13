@@ -49,3 +49,12 @@ build\leno.exe build\leno_module\LenoZlib\test\test_zlib.leno
 
 - Windows：✅ 已产出并随模块分发（`[native-libs.zlib_native] win = ...`）
 - Linux：⏳ `.so` 未产出（本机无 Linux 环境），`leno.toml` 暂不列 linux 键
+
+## API 补充（2026-12-13）
+
+| 函数 | 签名 | 说明 |
+|---|---|---|
+| `gunzip(data, hint)` | `(string, int) -> string` | gzip 解压（窗口位 31）；`hint` 是预估原始长度，只影响预分配，给 0 也行 |
+| `zlibWrap(data, level)` | `(string, int) -> string` | 生成带 zlib 头的流（窗口位 15），HTTP `Content-Encoding: deflate` 用这个 |
+| `zlibUnwrap(data, hint)` | `(string, int) -> string` | 解 zlib 头（窗口位 15） |
+| `deflateRaw(data, level)` | `(string, int) -> string` | 裸 DEFLATE（窗口位 -15，无头无尾），zip 条目内部用的就是它 |

@@ -116,8 +116,30 @@ log.error(lg, &quot;任务失败：ID=&quot; + _str(42))
 </code></pre>
 <p>8 组断言：INFO 级过滤掉 debug / 行格式（时间戳+等级补位+名字）/ 改等级后 debug 可见 /
 同一文件追加不覆盖 / 中文 / 子 logger 名字 / <code>levelName</code> / <code>OFF</code> 全静默。</p>
+<h2 id="api-补充-2026-12-13">API 补充（2026-12-13）</h2>
+<table>
+<thead>
+<tr>
+<th>函数</th>
+<th>签名</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>levelName(lv)</code></td>
+<td><code>(int) -&gt; string</code></td>
+<td>级别数字 → 名字（<code>DEBUG</code>/<code>INFO</code>/<code>WARN</code>/<code>ERROR</code>/<code>OFF</code>）；写自定义格式时用</td>
+</tr>
+<tr>
+<td><code>raw(lg, line)</code></td>
+<td><code>(Dict, string) -&gt; bool</code></td>
+<td><strong>原样</strong>写一行（不加时间戳与级别前缀），用于把别人的日志/子进程输出并进同一份文件</td>
+</tr>
+</tbody>
+</table>
 </main>
-  <aside class="side"><div class="catnav"><div class="side-title">按分类导航</div><div class="cn-list"><a href="index.html#docs">入门 · 先读这些<span>14</span></a><a href="index.html#docs">模块 API 参考<span>21</span></a><a href="index.html#docs">使用指南<span>11</span></a><a href="index.html#docs">语言设计与实现<span>12</span></a><a href="index.html#docs">GUI · 平台<span>15</span></a><a href="index.html#docs">案例 · 真实项目<span>9</span></a><a href="index.html#docs">开发台账<span>7</span></a><a href="index.html#docs">扩展模块（独立包）<span>29</span></a><a href="index.html#docs">性能 · 排查 · 历史<span>32</span></a></div></div><div class="side-title">本页目录</div><ul><li><a href="#api">API</a></li><li><a href="#设计取舍">设计取舍</a></li><li><a href="#验证">验证</a></li></ul></aside>
+  <aside class="side"><div class="catnav"><div class="side-title">按分类导航</div><div class="cn-list"><a href="index.html#docs">入门 · 先读这些<span>14</span></a><a href="index.html#docs">模块 API 参考<span>21</span></a><a href="index.html#docs">使用指南<span>11</span></a><a href="index.html#docs">语言设计与实现<span>12</span></a><a href="index.html#docs">GUI · 平台<span>15</span></a><a href="index.html#docs">案例 · 真实项目<span>9</span></a><a href="index.html#docs">开发台账<span>7</span></a><a href="index.html#docs">扩展模块（独立包）<span>29</span></a><a href="index.html#docs">性能 · 排查 · 历史<span>32</span></a></div></div><div class="side-title">本页目录</div><ul><li><a href="#api">API</a></li><li><a href="#设计取舍">设计取舍</a></li><li><a href="#验证">验证</a></li><li><a href="#api-补充-2026-12-13">API 补充（2026-12-13）</a></li></ul></aside>
 </div>
 <nav class="pager"><a href="../扩展模块/LenoZlib.html">← 上一篇</a><a href="../扩展模块/LenoMIME.html">下一篇 →</a></nav>
 <a class="totop" href="#top" title="返回顶部">↑</a>

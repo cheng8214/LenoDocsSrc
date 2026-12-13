@@ -171,3 +171,20 @@ Array[int] bytes_le = bytes.encode_utf16le("中文😀")   // 中文 2 字节/�
   `write_*`（含 be）、`decode_utf16le` / `decode_latin1` / `encode_utf16le`、`len` / `check`。
   动机是同一天给内存压力测试提速时发现"字节读取 + 宽字符解码"在各模块里各有一份，
   且越界口径三套并存。回归：`assert/test_bytes.leno`。
+
+## API 补充（2026-12-13）
+
+> 总表里这几行是**合并写法**（`read_i16` / `i32` / `i64`），API 检索按全名索引，
+> 这里补成一行一个全名，参数与越界口径和总表完全一致。
+
+| 函数 | 签名 | 说明 |
+|---|---|---|
+| `read_i32(x, o)` | `(any, int) -> int` | 有符号小端 4 字节，符号扩展 |
+| `read_i64(x, o)` | `(any, int) -> int` | 有符号小端 8 字节（超 int48 走装箱，对外仍是 int） |
+| `read_f64(x, o)` | `(any, int) -> float` | IEEE-754 双精度，按位模式解 |
+| `read_u32be(x, o)` | `(any, int) -> int` | 无符号大端 4 字节 |
+| `read_u64be(x, o)` | `(any, int) -> int` | 无符号大端 8 字节 |
+| `write_u32(out, v)` | `(Array[int], int) -> null` | 追加小端 4 字节 |
+| `write_u64(out, v)` | `(Array[int], int) -> null` | 追加小端 8 字节 |
+| `write_u32be(out, v)` | `(Array[int], int) -> null` | 追加大端 4 字节 |
+| `write_u64be(out, v)` | `(Array[int], int) -> null` | 追加大端 8 字节 |

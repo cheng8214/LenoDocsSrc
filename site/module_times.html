@@ -433,9 +433,41 @@ main() {
 </ol>
 <hr>
 <p><em>文档版本: 1.0</em><br>
-<em>最后更新: 2026-09-16</em></p>
+<em>最后更新: 2026-12-13</em></p>
+<h2 id="api-补充-2026-12-13">API 补充（2026-12-13）</h2>
+<table>
+<thead>
+<tr>
+<th>函数</th>
+<th>签名</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>format_utc(ts, fmt)</code></td>
+<td><code>(int, string) -&gt; string</code></td>
+<td>按 <strong>UTC</strong> 格式化（<code>format</code> 用本地时区），日志/协议时间用这个</td>
+</tr>
+<tr>
+<td><code>parse(text, fmt)</code></td>
+<td><code>(string, string) -&gt; int</code></td>
+<td>文本 → 时间戳，<strong>按本地时区解释</strong>；只支持子集 <code>%Y %m %d %H %M %S</code> 与 <code>%%</code>，格式串里没有 <code>%Y</code> 直接报错（算不出完整日期）</td>
+</tr>
+<tr>
+<td><code>make(year, mon, day[, hour, min, sec])</code></td>
+<td><code>(int×3..6) -&gt; int</code></td>
+<td>日期部件 → 时间戳（本地时区）；后三个可省略，默认 0 —— "只要日期"最常用</td>
+</tr>
+<tr>
+<td><code>utc_offset()</code></td>
+<td><code>() -&gt; int</code></td>
+<td>本机时区相对 UTC 的偏移（秒，东八区 = <code>28800</code>）</td>
+</tr>
+</tbody>
+</table>
 </main>
-  <aside class="side"><div class="catnav"><div class="side-title">按分类导航</div><div class="cn-list"><a href="index.html#docs">入门 · 先读这些<span>14</span></a><a href="index.html#docs">模块 API 参考<span>21</span></a><a href="index.html#docs">使用指南<span>11</span></a><a href="index.html#docs">语言设计与实现<span>12</span></a><a href="index.html#docs">GUI · 平台<span>15</span></a><a href="index.html#docs">案例 · 真实项目<span>9</span></a><a href="index.html#docs">开发台账<span>7</span></a><a href="index.html#docs">扩展模块（独立包）<span>29</span></a><a href="index.html#docs">性能 · 排查 · 历史<span>32</span></a></div></div><div class="side-title">本页目录</div><ul><li><a href="#目录">目录</a></li><li><a href="#使用方式">使用方式</a></li><li><a href="#全局函数">全局函数</a></li><ul class="lv3"><li><a href="#sleep-ms">sleep(ms)</a></li></ul><li><a href="#时间戳获取">时间戳获取</a></li><ul class="lv3"><li><a href="#ms">ms()</a></li><li><a href="#us">us()</a></li><li><a href="#ns">ns()</a></li><li><a href="#now">now()</a></li></ul><li><a href="#时间格式化">时间格式化</a></li><ul class="lv3"><li><a href="#format-timestamp-fmt">format(timestamp, fmt)</a></li></ul><li><a href="#日期时间操作">日期时间操作</a></li><ul class="lv3"><li><a href="#datetime">datetime()</a></li></ul><li><a href="#时间单位对比">时间单位对比</a></li><li><a href="#格式化说明符">格式化说明符</a></li><li><a href="#示例代码">示例代码</a></li><ul class="lv3"><li><a href="#1-性能测试">1. 性能测试</a></li><li><a href="#2-倒计时程序">2. 倒计时程序</a></li><li><a href="#3-定时任务">3. 定时任务</a></li><li><a href="#4-获取当前日期信息">4. 获取当前日期信息</a></li><li><a href="#5-格式化时间显示">5. 格式化时间显示</a></li></ul><li><a href="#注意事项">注意事项</a></li></ul></aside>
+  <aside class="side"><div class="catnav"><div class="side-title">按分类导航</div><div class="cn-list"><a href="index.html#docs">入门 · 先读这些<span>14</span></a><a href="index.html#docs">模块 API 参考<span>21</span></a><a href="index.html#docs">使用指南<span>11</span></a><a href="index.html#docs">语言设计与实现<span>12</span></a><a href="index.html#docs">GUI · 平台<span>15</span></a><a href="index.html#docs">案例 · 真实项目<span>9</span></a><a href="index.html#docs">开发台账<span>7</span></a><a href="index.html#docs">扩展模块（独立包）<span>29</span></a><a href="index.html#docs">性能 · 排查 · 历史<span>32</span></a></div></div><div class="side-title">本页目录</div><ul><li><a href="#目录">目录</a></li><li><a href="#使用方式">使用方式</a></li><li><a href="#全局函数">全局函数</a></li><ul class="lv3"><li><a href="#sleep-ms">sleep(ms)</a></li></ul><li><a href="#时间戳获取">时间戳获取</a></li><ul class="lv3"><li><a href="#ms">ms()</a></li><li><a href="#us">us()</a></li><li><a href="#ns">ns()</a></li><li><a href="#now">now()</a></li></ul><li><a href="#时间格式化">时间格式化</a></li><ul class="lv3"><li><a href="#format-timestamp-fmt">format(timestamp, fmt)</a></li></ul><li><a href="#日期时间操作">日期时间操作</a></li><ul class="lv3"><li><a href="#datetime">datetime()</a></li></ul><li><a href="#时间单位对比">时间单位对比</a></li><li><a href="#格式化说明符">格式化说明符</a></li><li><a href="#示例代码">示例代码</a></li><ul class="lv3"><li><a href="#1-性能测试">1. 性能测试</a></li><li><a href="#2-倒计时程序">2. 倒计时程序</a></li><li><a href="#3-定时任务">3. 定时任务</a></li><li><a href="#4-获取当前日期信息">4. 获取当前日期信息</a></li><li><a href="#5-格式化时间显示">5. 格式化时间显示</a></li></ul><li><a href="#注意事项">注意事项</a></li><li><a href="#api-补充-2026-12-13">API 补充（2026-12-13）</a></li></ul></aside>
 </div>
 <nav class="pager"><a href="module_threads_api.html">← 上一篇</a><a href="module_types.html">下一篇 →</a></nav>
 <a class="totop" href="#top" title="返回顶部">↑</a>

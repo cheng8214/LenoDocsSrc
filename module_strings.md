@@ -1105,4 +1105,18 @@ main() {
 ---
 
 *文档版本: 1.6*  
-*最后更新: 2026-08-31*
+*最后更新: 2026-12-13*
+
+## API 补充（2026-12-13）
+
+> 这一组都能同时当**模块函数**（`strings.from_hex(s)`）和**字符串方法**（`s.from_hex()`）用。
+
+| 函数 | 签名 | 说明 |
+|---|---|---|
+| `trim_start_unicode(s)` | `(string) -> string` | 去左侧空白，**认 Unicode 空白**（全角空格 `U+3000`、NBSP `U+00A0` 等）；`trim_start` 只认 ASCII |
+| `trim_end_unicode(s)` | `(string) -> string` | 去右侧 Unicode 空白，同上 |
+| `from_bytes(bs)` | `(Array[int]) -> string` | 字节数组 → 字符串（不校验 UTF-8，二进制请配 `bytes` 模块用） |
+| `from_hex(s)` | `(string) -> string` | 十六进制文本 → 原始字节组成的字符串；奇数长度/非法字符抛错 |
+| `from_base64(s)` | `(string) -> string` | Base64 → 原始字节；非法输入抛错 |
+| `to_codepoints(s)` | `(string) -> Array[int]` | 字符串 → 码点数组（按字符，不是字节） |
+| `from_codepoint(cp)` | `(int) -> string` | 码点 → 字符串；**0..0x10FFFF 之外或代理区 `0xD800..0xDFFF` 抛错**（不会产出非法 UTF-8） |

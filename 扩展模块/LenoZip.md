@@ -79,3 +79,9 @@ python build\leno_module\LenoZip\test\dev_crosscheck_python.py
 
 第一条是**关键**：它真正走了 `LenoCompress` 的裸 DEFLATE 解码路径（stored 之外的方法），
 第二条则证明我们写出的头/偏移/CRC 能被独立实现接受。
+
+## API 补充（2026-12-13）
+
+| 函数 | 签名 | 说明 |
+|---|---|---|
+| `list(path)` | `(string) -> Dict` | 只读**中央目录**、不解压内容（大包先列后按需 `read`）；返回结构与 `decode` 一致 |

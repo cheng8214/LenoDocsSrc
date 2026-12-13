@@ -67,3 +67,9 @@ build\leno.exe build\leno_module\LenoMarkdown\test\test_markdown.leno
 ```
 
 或随模块套件一起跑：`build\leno.exe build\leno_module\run_all_tests.leno build\leno.exe --only LenoMarkdown`
+
+## API 补充（2026-12-13）
+
+| 函数 | 签名 | 说明 |
+|---|---|---|
+| `to_html_safe(text)` | `(string) -> string` | 渲染 Markdown 并做安全过滤：`<script>`/`on*=` 属性/`javascript:` 链接一律移除或转义 —— **用户提交的内容必须走这个**，`to_html` 只给可信输入用 |
