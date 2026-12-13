@@ -640,3 +640,240 @@ var rs = web.renderMany(b, urls, opt, 3)
 ```bash
 build\leno.exe build\leno_module\LenoWeb\examples\tests\run_tests.leno
 ```
+
+## API 总表（2026-12-13 由 tools/api_docs_gen.leno 从源码补记）
+
+> 签名直接取自 `LenoWeb/lib/*.leno` 的 `export func`（含默认值/可空/泛型），
+> 说明取函数上方注释；**没有注释的留空，未编造语义**。人工补细节时直接改本表。
+
+| 函数 | 签名 | 说明 |
+|---|---|---|
+| `createClient` | `createClient(): HttpClient` | ==================== HTTP 客户端 ==================== |
+| `download` | `download(string url, string savePath): int` | 下载到文件，成功返回字节数，失败返回 -1 |
+| `downloadResume` | `downloadResume(string url, string savePath): int` | 断点续传下载：本地已有部分则只取剩余字节（服务端不支持 Range 会自动整体重下） |
+| `remoteSize` | `remoteSize(string url): int` | 远端资源总大小（HEAD 取 Content-Length）；未知返回 -1 |
+| `getWithRetry` | `getWithRetry(string url, int retries, int delayMs): Response` | 带重试的请求 |
+| `postWithRetry` | `postWithRetry(string url, string body, int retries, int delayMs): Response` |  |
+| `createSession` | `createSession(): Session` | ==================== Session 会话（仿 requests.Session） ==================== |
+| `sessionGet` | `sessionGet(Session s, string url): Response` |  |
+| `sessionPost` | `sessionPost(Session s, string url, string body): Response` |  |
+| `sessionPostJson` | `sessionPostJson(Session s, string url, string json): Response` |  |
+| `sessionPostJSON` | `sessionPostJSON(Session s, string url, Dict data): Response` |  |
+| `sessionPut` | `sessionPut(Session s, string url, string body): Response` |  |
+| `sessionDel` | `sessionDel(Session s, string url): Response` |  |
+| `sessionPatch` | `sessionPatch(Session s, string url, string body): Response` |  |
+| `sessionHead` | `sessionHead(Session s, string url): Response` |  |
+| `sessionSetHeader` | `sessionSetHeader(Session s, string name, string value)` |  |
+| `sessionSetCookie` | `sessionSetCookie(Session s, string cookie)` |  |
+| `sessionSetCredentials` | `sessionSetCredentials(Session s, string user, string pass)` |  |
+| `sessionSetTimeout` | `sessionSetTimeout(Session s, int ms)` |  |
+| `sessionSetProxy` | `sessionSetProxy(Session s, string proxy)` |  |
+| `sessionClose` | `sessionClose(Session s)` |  |
+| `sessionLoadCookies` | `sessionLoadCookies(Session s, string cookieFile): int` |  |
+| `sessionSaveCookies` | `sessionSaveCookies(Session s, string cookieFile): int` |  |
+| `fetchAll` | `fetchAll(Array[string] urls, int concurrency = 8, string userAgent = "", string proxy = "", int timeoutMs = 30000): Array[BatchResult]` | ==================== 并发批抓 ==================== curl_multi 单线程多路复用：N 个请求同时飞，结果按**输入顺序**返回 |
+| `version` | `version(): string` | libcurl 版本串（排查/验证"换过 DLL 没有"用） |
+| `chromeUA` | `chromeUA(): string` |  |
+| `browserHeaders` | `browserHeaders(string ua, string lang): Array[string]` |  |
+| `getWithBrowserHeaders` | `getWithBrowserHeaders(string url, string ua = ""): Response` |  |
+| `getVia` | `getVia(string url, string proxy): Response` |  |
+| `createProxyPool` | `createProxyPool(Array[string] proxies, int fail_threshold = 3, int cool_ms = 60000): ProxyPool` | 代理池：轮询 + 失败冷却（连续失败达阈值临时踢出，到点自动放回） |
+| `proxyPoolFromFile` | `proxyPoolFromFile(string path, int fail_threshold = 3, int cool_ms = 60000): ProxyPool` |  |
+| `sessionSetProxyPool` | `sessionSetProxyPool(Session s, ProxyPool pool)` | 会话挂上池子后，每个 sessionXxx 请求都会自动换代理（用 sessionReportResult 回报成败） |
+| `sessionReportResult` | `sessionReportResult(Session s, bool ok)` |  |
+| `sessionCoolDownProxy` | `sessionCoolDownProxy(Session s, int ms)` |  |
+| `formField` | `formField(string name, string value): MimeField` | ==================== multipart/form-data（文件上传） ==================== |
+| `formFile` | `formFile(string name, string filePath, string fileName = "", string mimeType = ""): MimeField` |  |
+| `postMultipart` | `postMultipart(string url, Array[MimeField] parts): Response` |  |
+| `putMultipart` | `putMultipart(string url, Array[MimeField] parts): Response` |  |
+| `sessionPostMultipart` | `sessionPostMultipart(Session s, string url, Array[MimeField] parts): Response` |  |
+| `charsetBackend` | `charsetBackend(): string` | ==================== 字符集探测与转码 ==================== body 已由 net 层自动转码成 UTF-8；这几个函数供"手动处理原始字节"的场景使用 |
+| `detectCharset` | `detectCharset(string raw, string contentType): string` |  |
+| `decodeCharset` | `decodeCharset(string raw, string charset): string` |  |
+| `encodeCharset` | `encodeCharset(string text, string charset): string` |  |
+| `charsetCanEncode` | `charsetCanEncode(string charset): bool` |  |
+| `toUtf8` | `toUtf8(string raw, string contentType): string` |  |
+| `isValidUtf8` | `isValidUtf8(string s): bool` |  |
+| `isTextual` | `isTextual(string contentType): bool` |  |
+| `defaultCharset` | `defaultCharset(): string` |  |
+| `codepage` | `codepage(string charset): int` |  |
+| `normalizeCharset` | `normalizeCharset(string charset): string` |  |
+| `charsetNeedsDecode` | `charsetNeedsDecode(string charset): bool` |  |
+| `get` | `get(string url): Response` | 便捷 GET/POST/PUT/DELETE/PATCH |
+| `post` | `post(string url, string body): Response` |  |
+| `postJson` | `postJson(string url, string json): Response` |  |
+| `postJSON` | `postJSON(string url, Dict data): Response` |  |
+| `put` | `put(string url, string body): Response` |  |
+| `patch` | `patch(string url, string body): Response` |  |
+| `del` | `del(string url): Response` |  |
+| `formEncode` | `formEncode(Dict data): string` | 表单 / 查询 / URL 编解码 |
+| `buildQuery` | `buildQuery(Dict params): string` |  |
+| `getWithParams` | `getWithParams(string url, Dict params): Response` |  |
+| `postForm` | `postForm(string url, Dict data): Response` |  |
+| `urlEncode` | `urlEncode(string url): string` |  |
+| `urlDecode` | `urlDecode(string url): string` |  |
+| `globalInit` | `globalInit(int flags = 3): int` | 而 net.version() 也是转手 core.version() ⇒ 两个完全等价。以前重复定义会 **静默覆盖**（前一个被丢掉），2026-11-05 的重名检查把它暴露出来 ⇒ 删掉重复的 ✓ |
+| `globalCleanup` | `globalCleanup()` |  |
+| `tag` | `tag(HtmlNode node): string` |  |
+| `text` | `text(HtmlNode node): string` |  |
+| `allText` | `allText(HtmlNode node): string` |  |
+| `cleanText` | `cleanText(string raw): string` |  |
+| `extractTable` | `extractTable(HtmlNode root): Array[Array[string]]` |  |
+| `getTitle` | `getTitle(HtmlNode root): string` |  |
+| `getMeta` | `getMeta(HtmlNode root, string name): string` |  |
+| `getMetas` | `getMetas(HtmlNode root): Dict` |  |
+| `extractForm` | `extractForm(HtmlNode root): Dict` |  |
+| `htmlToText` | `htmlToText(HtmlNode node): string` |  |
+| `stripTags` | `stripTags(string html): string` |  |
+| `textContent` | `textContent(HtmlNode node): string` |  |
+| `removeElement` | `removeElement(HtmlNode root, string selector): int` |  |
+| `attr` | `attr(HtmlNode node, string name): string` |  |
+| `children` | `children(HtmlNode node): Array[HtmlNode]` |  |
+| `getLinks` | `getLinks(string html): Array[string]` |  |
+| `selectText` | `selectText(HtmlNode root, string selector): Array[string]` | 选择器 + 取值一步到位（2026-10-20）：批量取文本 / 批量取属性 |
+| `selectAttr` | `selectAttr(HtmlNode root, string selector, string name): Array[string]` |  |
+| `selectOne` | `selectOne(HtmlNode root, string selector): HtmlNode?` |  |
+| `getElementById` | `getElementById(HtmlNode root, string id): HtmlNode?` |  |
+| `getElementsByTag` | `getElementsByTag(HtmlNode root, string tagName): Array[HtmlNode]` |  |
+| `getElementsByClass` | `getElementsByClass(HtmlNode root, string className): Array[HtmlNode]` |  |
+| `findAll` | `findAll(HtmlNode root, string tagName, string className, string idName): Array[HtmlNode]` |  |
+| `parseUrl` | `parseUrl(string url): Url` | ==================== URL 工具 ==================== |
+| `buildUrl` | `buildUrl(Url u): string` |  |
+| `buildUrlDict` | `buildUrlDict(Dict parts): string` |  |
+| `domain` | `domain(string url): string` |  |
+| `baseUrl` | `baseUrl(string url): string` |  |
+| `resolveUrl` | `resolveUrl(string base, string ref): string` |  |
+| `normalizeUrl` | `normalizeUrl(string url): string` |  |
+| `getQueryParam` | `getQueryParam(string url, string key): string` |  |
+| `stripQuery` | `stripQuery(string url): string` |  |
+| `urlParse` | `urlParse(string url): Url` |  |
+| `parseRobots` | `parseRobots(string text): Dict` |  |
+| `parseCrawlDelay` | `parseCrawlDelay(string robotsText, string userAgent): int` |  |
+| `isRobotsAllowed` | `isRobotsAllowed(string robotsText, string userAgent, string url): bool` |  |
+| `toCsv` | `toCsv(Array[Array[string]] rows): string` |  |
+| `csvField` | `csvField(string v): string` |  |
+| `writeCsv` | `writeCsv(string path, Array[Array[string]] rows, Array[string] header, bool withBom = true): int` |  |
+| `writeCsvRows` | `writeCsvRows(string path, Array[Array[string]] rows, bool withBom = true): int` |  |
+| `parseSitemap` | `parseSitemap(string xml): Array[string]` |  |
+| `parseSitemapEntries` | `parseSitemapEntries(string xml): Array[SitemapEntry]` |  |
+| `parseSitemapIndex` | `parseSitemapIndex(string xml): Array[string]` |  |
+| `isSitemapIndex` | `isSitemapIndex(string xml): bool` |  |
+| `sitemapUrl` | `sitemapUrl(string baseUrl): string` |  |
+| `robotsUrl` | `robotsUrl(string baseUrl): string` |  |
+| `fetchRobots` | `fetchRobots(string siteUrl, string userAgent): string` |  |
+| `fetchSitemapUrls` | `fetchSitemapUrls(string siteUrl, string userAgent): Array[string]` |  |
+| `fetchSitemapUrlsDeep` | `fetchSitemapUrlsDeep(string baseUrl, string userAgent, int maxDepth = 2, int maxSitemaps = 50): Array[string]` |  |
+| `fetchSitemapReport` | `fetchSitemapReport(string baseUrl, string userAgent, int maxDepth = 2, int maxSitemaps = 50): SitemapReport` |  |
+| `createCrawler` | `createCrawler(Dict config): Crawler` | ==================== 爬虫框架 ==================== |
+| `setRobots` | `setRobots(Crawler c, string robotsText)` |  |
+| `start` | `start(Crawler c)` |  |
+| `nextUrl` | `nextUrl(Crawler c): CrawlItem?` |  |
+| `markVisited` | `markVisited(Crawler c, string url)` |  |
+| `enqueue` | `enqueue(Crawler c, string url, int depth, int priority = 0)` |  |
+| `shouldStop` | `shouldStop(Crawler c): bool` |  |
+| `stop` | `stop(Crawler c)` |  |
+| `fetchPage` | `fetchPage(string url, string user_agent): Page?` |  |
+| `fetchPageVia` | `fetchPageVia(string url, string user_agent, string proxy): Page?` |  |
+| `setProxyPool` | `setProxyPool(Crawler c, ProxyPool pool)` | 给爬虫挂代理池：之后用 Crawler.fetchItem(item) 抓取会自动轮换 + 回报成败 |
+| `extractLinks` | `extractLinks(Page page): Array[string]` |  |
+| `saveState` | `saveState(Crawler c, string path)` | 断点续爬：进度落盘 / 载入 / 从 state_path 续爬 |
+| `loadState` | `loadState(Crawler c, string path): int` |  |
+| `resume` | `resume(Crawler c): bool` |  |
+| `gunzip` | `gunzip(string raw): Result[Inflated]` | ==================== gzip / DEFLATE 解压 ==================== 纯 Leno 实现（零依赖）：解 '.gz'、解"响应体是 gzip 字节"的内容 |
+| `inflateRaw` | `inflateRaw(string raw): Result[Inflated]` |  |
+| `isGzip` | `isGzip(string raw): bool` |  |
+| `inflateZlib` | `inflateZlib(string raw): Result[Inflated]` |  |
+| `findBrowser` | `findBrowser(): string` | ==================== 动态渲染（无头浏览器 / CDP）==================== 驱动本机 Chrome/Edge 渲染 SPA，拿回**渲染后**的 HTML —— 再交给 web.parse/web.select |
+| `launchBrowser` | `launchBrowser(BrowserConfig cfg): Browser` |  |
+| `renderPage` | `renderPage(string url, int timeoutMs): RenderResult` |  |
+| `renderWith` | `renderWith(Browser b, string url, int waitLoadMs, int settleMs): RenderResult` |  |
+| `renderAdvanced` | `renderAdvanced(Browser b, string url, RenderOptions opt): RenderResult` | 完整版：等待策略（load / networkidle / selector）+ 交互（点击、滚动、真事件）+ 截图 |
+| `renderOn` | `renderOn(Browser b, string targetId, string url, RenderOptions opt): RenderResult` | 在指定 tab 上渲染（配合 createTarget 做多 tab） |
+| `renderMany` | `renderMany(Browser b, Array[string] urls, RenderOptions opt, int tabs): Array[RenderResult]` | 批量渲染（**顺序**，多 tab 轮转；真并发要在你自己的文件里起线程 —— 见 README） |
+| `createTarget` | `createTarget(Browser b): string` |  |
+| `closeTarget` | `closeTarget(Browser b, string targetId): bool` |  |
+| `closeBrowser` | `closeBrowser(Browser b): bool` |  |
+| `safeGet` | `safeGet(string url): Result[Response]` | Result[T] 安全请求 |
+| `safePost` | `safePost(string url, string body): Result[Response]` |  |
+| `safePostJson` | `safePostJson(string url, string json): Result[Response]` |  |
+| `safeFetchPage` | `safeFetchPage(string url, string ua): Result[Page]` |  |
+| `map[T, U]` | `map[T, U](Array[T] arr, func(T):U fn): Array[U]` | 泛型函数式工具直接 re-export |
+| `filter[T]` | `filter[T](Array[T] arr, func(T):bool fn): Array[T]` |  |
+| `reduce[T, U]` | `reduce[T, U](Array[T] arr, U init, func(U, T):U fn): U` |  |
+| `forEach[T]` | `forEach[T](Array[T] arr, func(T) fn)` |  |
+| `stealthSource` | `stealthSource(): string` | 反检测脚本源码（导出给测试/诊断用：可以手动 evaluate 一次看它到底有没有效果） |
+| `stealthSelfTest` | `stealthSelfTest(CdpClient c): string` | 为什么需要它：'Runtime.evaluate' 遇到**语法错误**只是返回异常详情 —— 我们的 evaluate 只看 value ⇒ 会静默返回空串，于是"注入没生效"完全没有线索（实测就这么卡了一轮）。 |
+| `cdpConnect` | `cdpConnect(string wsUrl, int timeoutMs): CdpClient` | 连上浏览器级 WS（或某个 target 的 WS） |
+| `cdpCall` | `cdpCall(CdpClient c, string method, string paramsJson): string` | 发一条命令并等它的响应；返回 'result' 的 JSON 文本（失败返回 ""） |
+| `waitEvent` | `waitEvent(CdpClient c, string method, int timeoutMs): string` | 等一个事件（先翻已收到的事件队列，再继续收）；超时返回 "" |
+| `evaluate` | `evaluate(CdpClient c, string js): string` | 在页面里求值（returnByValue + awaitPromise），返回字符串结果 |
+| `cdpClose` | `cdpClose(CdpClient c)` |  |
+| `launch` | `launch(BrowserConfig cfg): Browser` |  |
+| `pageWsUrl` | `pageWsUrl(Browser b): string` | ⚠ 不能"取第一个 page"：实测 Edge 首启会自带 'edge://sync-confirmation-dialog/' 这类内部页， 取第一个会连到它上面（然后 '#app' 之类当然找不到） |
+| `targetWsUrl` | `targetWsUrl(Browser b, string targetId): string` | 指定 targetId 的 WS 地址（并发时每个线程用**自己的** target ⇒ 各连各的，互不干扰） |
+| `close` | `close(Browser b): bool` | 关闭浏览器：先走协议（干净），再**按句柄收整棵树**（务实、且必做） |
+| `waitNetworkIdle` | `waitNetworkIdle(CdpClient c, int idleMs, int timeoutMs): bool` | 用 Network.* 事件维护在飞请求数，连续 idleMs 没有在飞请求即算空闲。 超时返回 false —— 调用方照常取值（宁可拿到半成品，也不要卡死） |
+| `waitForSelector` | `waitForSelector(CdpClient c, string css, int timeoutMs): bool` | 等选择器出现（轮询实现：简单，且对动态插入的节点立刻可见） |
+| `clickReal` | `clickReal(CdpClient c, string css): bool` | **真事件**点击：走 'Input.dispatchMouseEvent'，页面拿到的 'event.isTrusted === true'。 有些站点用 isTrusted 挡脚本点击（只用 element.click() 会被识破）⇒ 这种场景用这个。 |
+| `typeText` | `typeText(CdpClient c, string css, string text): bool` | **真事件**输入：先聚焦元素，再用 'Input.insertText' 送文字（会触发 input 事件） |
+| `scrollToBottom` | `scrollToBottom(CdpClient c): int` | 滚到页面底部（无限滚动 / 懒加载用），返回滚动前的文档高度 |
+| `scrollByViewport` | `scrollByViewport(CdpClient c): int` | 一次到底只会填上最后一屏，中途掠过的条目全是空壳（B 站排行榜实测：100 条只填了 35 条）。 配合 'RenderOptions.scrollSettleMs' 就能做到"每屏都停够时间再往下"。 |
+| `captureScreenshot` | `captureScreenshot(CdpClient c, string savePath): bool` | 截图（PNG）写文件；成功返回 true |
+| `createTargets` | `createTargets(Browser b, int n): Array[string]` |  |
+| `render` | `render(string url, int timeoutMs): RenderResult` | 一次性：起浏览器 → 渲染 → 关掉。批量抓取请用 launch + renderWith 复用同一个浏览器 |
+| `backend` | `backend(): string` | 当前可用的转码后端："windows" / "iconv" / "none" |
+| `normalize` | `normalize(string charset): string` | 小写、去引号/空白、'_'与空格统一成 '-' |
+| `needsDecode` | `needsDecode(string charset): bool` | 该字符集名是否需要转码（utf-8/ascii/未知 ⇒ 不需要） |
+| `charsetFromBom` | `charsetFromBom(string body): string` |  |
+| `charsetFromContentType` | `charsetFromContentType(string contentType): string` | 从响应头 Content-Type 里取 charset |
+| `charsetFromMeta` | `charsetFromMeta(string body): string` | ⚠ 只认「<meta ...> 标签内部」的 charset：GBK 的双字节尾字节可能落在 0x40~0x7E， 正文里随时会**碰巧**出现 "charset" 字样，全正文裸搜必误判（实测过）。 |
+| `detect` | `detect(string raw, string contentType): string` | 综合探测：BOM → Content-Type → <meta> → UTF-8 校验 → 系统 ANSI 兜底 返回小写字符集名；"" 表示"未声明且无法推断"（此时调用方应保持原始字节） |
+| `decode` | `decode(string raw, string charset): string` | 把 raw（按 charset 编码的原始字节）转成 UTF-8 未知字符集 / 后端不可用 ⇒ 原样返回（不破坏内容） |
+| `encode` | `encode(string text, string charset): string` | 用途：往 **GBK 站点提交表单/查询** 时，body 必须是 GBK 字节， 直接发 UTF-8 会被服务端按 GBK 解成乱码（搜索关键词、中文用户名尤其常见）。 |
+| `canEncode` | `canEncode(string charset): bool` | 该字符集是否真的可用（后端存在且代码页已知） |
+| `caBundle` | `caBundle(): string` |  |
+| `lib` | `lib(): curl` | （试过改成"模块级急切加载"，但 'func f(): curl' 的返回值被判定为 struct 而非 clib， 赋值给 clib 变量编译不过 ⇒ 保持懒加载。） |
+| `easyInit` | `easyInit(): Ptr[u8]` | 初始化一个 easy handle |
+| `easyCleanup` | `easyCleanup(Ptr[u8] handle)` | 清理 easy handle |
+| `easyReset` | `easyReset(Ptr[u8] handle)` | 重置 easy handle 的所有选项 |
+| `easyStrerror` | `easyStrerror(int errcode): string` | 获取错误描述 |
+| `escape` | `escape(Ptr[u8] handle, string url): string` | URL 编码 使用 ffi.call_ptr 获取返回的 char* 指针，再读取字符串 |
+| `unescape` | `unescape(Ptr[u8] handle, string url): string` | URL 解码 使用 ffi.call_ptr 获取返回的 char* 指针，再读取字符串 |
+| `setopt_int` | `setopt_int(Ptr[u8] handle, int option, int value): int` | 设置整数选项 |
+| `setopt_str` | `setopt_str(Ptr[u8] handle, int option, string value): int` | 设置字符串选项 |
+| `setopt_ptr` | `setopt_ptr(Ptr[u8] handle, int option, any value): int` | 设置指针选项（如回调函数、slist 等） |
+| `setopt_double` | `setopt_double(Ptr[u8] handle, int option, float value): int` | 设置浮点选项（如超时等，libcurl 会将 double 转为 long） |
+| `getinfo_int` | `getinfo_int(Ptr[u8] handle, int option): int` | 获取整数信息 |
+| `getinfo_str` | `getinfo_str(Ptr[u8] handle, int option): string` | 获取字符串信息 |
+| `getinfo_double` | `getinfo_double(Ptr[u8] handle, int option): float` | 获取浮点信息 |
+| `perform` | `perform(Ptr[u8] handle): int` | 连 try/catch 都抓不住 ✗）。现在先判空并返回 CURLE_FAILED_INIT(-1)， 让上层按"网络失败"处理（可重试、可提示），而不是把进程带走 ✓ |
+| `multiInit` | `multiInit(): Ptr[u8]` | 调用方（web_net.fetchAll）按这三个偏移读；偏移写错会读到垃圾句柄 ⇒ 立刻崩， 所以不需要额外的防御性检查（端到端测试就是校验）。 |
+| `multiAdd` | `multiAdd(Ptr[u8] multi, Ptr[u8] easy): int` |  |
+| `multiRemove` | `multiRemove(Ptr[u8] multi, Ptr[u8] easy): int` |  |
+| `multiPerform` | `multiPerform(Ptr[u8] multi, Ptr[u8] running): int` | 驱动一次；running 是 out 参数（还剩几个在飞） |
+| `multiInfoRead` | `multiInfoRead(Ptr[u8] multi, Ptr[u8] msgsLeft): Ptr[u8]` | 取一条完成消息（没有则返回 null）；msgsLeft 是 out 参数 |
+| `multiWait` | `multiWait(Ptr[u8] multi, int timeoutMs): int` | 等 IO 事件或超时（毫秒）。用它代替忙等，把 CPU 让出去。 |
+| `multiCleanup` | `multiCleanup(Ptr[u8] multi): int` |  |
+| `multiStrerror` | `multiStrerror(int code): string` |  |
+| `slistAppend` | `slistAppend(Ptr[u8] list, string str): Ptr[u8]` | 创建 slist（用于 HTTP header 等） |
+| `slistFreeAll` | `slistFreeAll(Ptr[u8] list)` | 释放 slist |
+| `free` | `free(Ptr[u8] p)` | 释放 curl 分配的内存 |
+| `mimeInit` | `mimeInit(Ptr[u8] easy): Ptr[u8]` | 创建 mime 句柄（必须绑定到一个 easy handle；同一 handle 生命周期内有效） |
+| `mimeFree` | `mimeFree(Ptr[u8] mime)` | 释放 mime 句柄（请求结束、easy_cleanup 之前） |
+| `mimeAddPart` | `mimeAddPart(Ptr[u8] mime): Ptr[u8]` | 追加一个 part |
+| `mimeName` | `mimeName(Ptr[u8] part, string name): int` | 设置 part 的表单字段名 |
+| `mimeData` | `mimeData(Ptr[u8] part, string data, int size): int` | 设置 part 的内容（size = 字节数；libcurl 会**立即拷贝**这份数据，故可安全传临时串） |
+| `mimeFileData` | `mimeFileData(Ptr[u8] part, string path): int` | 设置 part 的内容来自磁盘文件（libcurl 自己读文件，流式发送 ⇒ 大文件不占内存） |
+| `mimeFileName` | `mimeFileName(Ptr[u8] part, string name): int` | 指定上传时的文件名（不设则默认用 filedata 的路径） |
+| `mimeType` | `mimeType(Ptr[u8] part, string mimeType): int` | 指定 part 的 MIME 类型（不设时 libcurl 按文件名后缀猜） |
+| `rfcTableCheck` | `rfcTableCheck(): string` | RFC1951 码表自检（空串 = 正常） |
+| `sha1Hex` | `sha1Hex(string s): string` | 十六进制摘要（自检用；RFC 向量见 examples/tests/test_ws.leno） |
+| `base64` | `base64(Array[int] bs): string` | （静默给半截数据比报错难查得多 —— 与 B14 同一取向）。合法数据（Chrome 给的 base64） 完全不受影响；而 PEM / JWT 那种**带换行、缺 padding** 的现在反而能直接解（标准库那份宽容）。 |
+| `base64Decode` | `base64Decode(string s): Array[int]` | Base64 解码（截图拿回来的是 base64 PNG，要还原成字节） 返回字节数组（二进制安全）；非法字符 ⇒ 抛错（消息里带是哪个字符、第几位） |
+| `setTimeout` | `setTimeout(WsClient c, int ms)` | 调整读写超时（'c.ws.timeoutMs' 是字段，外部模块改字段不如调这个明确） |
+| `parseWsUrl` | `parseWsUrl(string url): WsUrl` |  |
+| `connect` | `connect(string url, int timeoutMs): WsClient` | 连接 + 握手（timeoutMs 同时用作读写超时） |
+| `sendText` | `sendText(WsClient c, string text): bool` |  |
+| `recvMessage` | `recvMessage(WsClient c): WsMessage` | 收一条完整消息（自动拼接延续帧、自动回 pong、忽略 pong） |
+| `recvText` | `recvText(WsClient c): string` | 收一条文本消息（非文本返回 ""，错误信息在 lastError） |
+| `lastError` | `lastError(): string` |  |

@@ -675,3 +675,15 @@ main() {
    - `type()` 反映运行时实际值的类型，而非变量声明类型
    - `int? a = null` 时 `type(a)` 返回 `"null"`，不是 `"int?"`
    - BigInt 和普通 int 的 `type()` 都返回 `"int"`
+
+## API 补充（2026-12-13）
+
+| 函数 | 签名 | 说明 |
+|---|---|---|
+| `set_pool_size(n)` | `(int) -> null` | 设置线程池 worker 数。池是**懒启动**的；启动后再调只改"期望值"，不动态增删 worker（避免退出顺序复杂化） |
+| `atomic_add(h, n)` | `(any, int) -> int` | 原子加，返回加之后的值；`h` 由 `threads.atomic(0)` 创建 |
+| `atomic_sub(h, n)` | `(any, int) -> int` | 原子减，返回减之后的值 |
+| `atomic_load(h)` | `(any) -> int` | 原子读 |
+| `atomic_store(h, n)` | `(any, int) -> null` | 原子写 |
+| `atomic_swap(h, n)` | `(any, int) -> int` | 原子交换，返回旧值 |
+| `atomic_cas(h, expected, new)` | `(any, int, int) -> bool` | 比较并交换：值等于 `expected` 时写 `new` 并返回 `true` |

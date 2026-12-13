@@ -198,3 +198,52 @@ if c["volumes"] as bool {
   `Win32.leno` 副本而被顶掉（表现为"行为像旧版"）。遇到怪事跑 `Sys.selfTest()` 先确认拿到的是新实现。
 - `ProcInfo` / `StartupItem` / `SoftwareItem` / `TrashItem` / `SysInfo` / `VolumeInfo` 都是脚本结构体，
   跨模块使用时按惯例 `use Sys.VolumeInfo`（或用 `var v = ...` 让编译器推断）。
+
+## API 总表（2026-12-13 由 tools/api_docs_gen.leno 从源码补记）
+
+> 签名直接取自 `LenoSys/lib/*.leno` 的 `export func`（含默认值/可空/泛型），
+> 说明取函数上方注释；**没有注释的留空，未编造语义**。人工补细节时直接改本表。
+
+| 函数 | 签名 | 说明 |
+|---|---|---|
+| `orDefault[T]` | `orDefault[T](func(): T f, T dflt): T` | （见 src/module/arrays/arrays.c 里 call_closure 的注释，那里是故意不吞的）。 用 Leno 的 try/catch 写，异常派发全在字节码层，安全 ✓ |
+| `orNull[T]` | `orNull[T](func(): T f, T dflt): T` | 实测（2026-10-23）：T 为 int 时 'v == null' 也不报错（Leno 允许具体类型与 null 比较）， 所以这一个函数能覆盖数组 / 字符串 / 数字等全部类型，不必再为每种类型加 orXxx。 |
+| `listOr[T]` | `listOr[T](func(): Array[T] f, Array[T] dflt): Array[T]` | 为真、'len()' 可用 ⇒ 作为兜底值完全够用 ✓ · 与 'orDefault' 同一个"为什么不用 native"的理由（异常派发必须在字节码层 ✓） |
+| `capabilities` | `capabilities(): Dict` | · 'fileIcon'：只有 Windows（Shell API）；Linux 未实现 · 'watch'：全平台（轮询引擎与平台无关）；'watchNative'：只有 Windows（inotify 未实现） |
+| `sysInfo` | `sysInfo(): SysInfo` | 取不到的字段 ⇒ 空 / 0（**不要**当成真的 0 ✗ —— 见 SysInfo 的注释 ✓） ⚠ 'elevated' 由这里统一填（内部就调 'isElevated()' ⇒ 只有一处实现 ✓） |
+| `memInfo` | `memInfo(): Dict` | 物理内存（KB）：{ok, totalKb, availKb} —— /proc/meminfo（老内核缺 MemAvailable ⇒ 解析层降级到 MemFree ✓） |
+| `cpuTimes` | `cpuTimes(): Dict` | CPU 累计时间（jiffies，开机以来）：{ok, idle, total} —— /proc/stat 第一行 ⚠ 与 Windows 侧单位不同（毫秒 vs jiffies）⇒ **只在同一平台内做差**，不要跨平台比较绝对值 |
+| `tokens` | `tokens(string s): Array[string]` | 按空白切词（含制表符；丢弃空串）——df / proc stat / dpkg 都是空白分隔 ✓ |
+| `split_lines` | `split_lines(string s): Array[string]` | 切成行（统一去掉 \r：Windows 侧文本常见 \r\n ✓；**不丢空行** ⇒ 调用方自行判定 ✓） |
+| `last_index_of` | `last_index_of(string s, string ch): int` | （'find("abcabc", "a", 1) == 3' ✓）。我第一版误以为它没有起始位置参数、 手写了逐字符扫描 ✗ —— 那是本语言里不必要的手工活 ✓ |
+| `at` | `at(Array[string] arr, int i): string` | 取第 i 个片段（越界 ⇒ ""，不抛 ✓ 解析时安全） |
+| `is_digit_line` | `is_digit_line(string s): bool` | 该行是否以十进制数字开头（df 的**表头行**排除用 ✓） |
+| `is_number` | `is_number(string s): bool` | 是否**纯十进制数字**（'"60%"' ⇒ false ✓ —— 靠这个把 df 的 Use% 列排除掉 ✓） |
+| `first_int_in` | `first_int_in(string s, int def): int` | 从形如 "... 123 kB" 的文本里取**第一个整数**（找不到 ⇒ def） 用途：/proc/<pid>/status 的 'VmRSS:    1234 kB'；'df' 的兜底解析 ✓ |
+| `parse_df` | `parse_df(string out): Dict` | · B 形态的 'Use%'（'60%'）带百分号 ⇒ 'is_number' 判 false ⇒ 自动排除 ✓ ⇒ 数字列 ≥3 个 ⇒ (nums[0], nums[2])；正好 2 个 ⇒ (nums[0], nums[1]) ✓ |
+| `parse_proc_mounts` | `parse_proc_mounts(string text): Array[string]` | ⇒ 第 **1** 列就是挂载点（设备名的空格同样被转义 ⇒ 列号不会错位 ✓） ⚠ 只认以 '/' 开头的挂载点（排除 swap 之类不以路径挂载的条目 ✓）；输出去重（bind mount 会重复 ✓） |
+| `parse_cpu_stat` | `parse_cpu_stat(string text): Dict` | · 'idle' = idle + iowait（iowait 期间 CPU 实际空闲 ✓） · 单位是 jiffies，两次采样求差即可；调用方只做比例，不需要换算成毫秒 |
+| `parse_mounts_detail` | `parse_mounts_detail(string text): Array[Dict]` | · 只认以 '/' 开头的挂载点（排除 swap 之类）；同一挂载点只留第一条（bind mount 会重复 ✓） · device 也走 unescape_mount（设备名里同样可能有 '\040' ✓） |
+| `unescape_mount` | `unescape_mount(string s): string` | ⚠ 非法转义（'\' 后不是 3 个八进制数字）⇒ **原样保留**（不静默丢字符 —— 宁可路径怪一点， 也不要"看起来对、其实少了个字符"的路径 ✗） |
+| `mount_of` | `mount_of(Array[string] mounts, string path): string` | 取到较短的那个会把文件判到外层分区 ⇒ 回收站建错地方 ✗ ⚠ 空表 ⇒ 返回 ""（调用方按"判不出分区"处理，**不猜** ✓） |
+| `path_under` | `path_under(string path, string mnt): bool` | ⇒ 那样"1000"与"10"会被当成父子关系，跨分区回收站就建错了 ✗ ⚠ 根挂载点 '/' 特殊处理：'"/" + "/"' 拼出 '//'（语义怪）⇒ 直接按"是绝对路径"判 ✓ |
+| `parse_proc_stat` | `parse_proc_stat(string line): Dict` | 形如：'1234 (my proc) S 1 1234 ...'（第 2 段 comm 可能含空格/括号 ⇒ 按最后一个 ')' 切 ✓） 切完剩下的片段从**第 3 个字段**（state）开始 ⇒ state=t[0], ppid=t[1], rss=t[21]（第 24 字段 ✓） |
+| `parse_proc_status_mem` | `parse_proc_status_mem(string text): int` | /proc/<pid>/status 里的常驻内存（VmRSS，单位 KB；找不到 ⇒ -1 ✓ 与 0 区分开） ⚠ 只认 'VmRSS:' 行：'VmSize'（虚拟）不是"占用"✗，两者差一个数量级 |
+| `parse_desktop_entry` | `parse_desktop_entry(string text): Dict` | 认：'Name='（本地化 'Name[zh_CN]=' 跳过 ✗）、'Exec='、'Hidden=true'、'NoDisplay=true' 只认 '[Desktop Entry]' 段；'#' 起首是注释 ✓ |
+| `parse_dpkg_status` | `parse_dpkg_status(string text): Array` | '/var/lib/dpkg/status' 是**空行分隔的键值块**；只取 'Status: install ok installed' 的包 ✓ ⇒ 每块含 Package / Version / Maintainer / Architecture（缺项给 "" ✓） |
+| `parse_xbel_recents` | `parse_xbel_recents(string text, int max): Array[string]` | '<bookmark href="file:///home/u/a.txt" added=... modified=...>' ⇒ 取 href 里的本地路径 ✓ 只认 file:// 方案（http/https 等跳过 ✗）；去重（同一路径多次出现只留一次 ✓） |
+| `parse_os_release` | `parse_os_release(string text): Dict` | 只剥成对的（'"' 与 ''' 都认）；不成对（畸形行）⇒ **原样** ✓ 不猜 ⚠ 只有 'ID'、没有 'PRETTY_NAME' ⇒ 拿 'ID' 顶上（是**真值**，不是编的 ✓） |
+| `unquote` | `unquote(string s): string` | 剥掉两端**成对**的引号（'"x"' / ''x'' ⇒ 'x'；不成对 / 太短 ⇒ 原样 ✓） |
+| `parse_cpuinfo` | `parse_cpuinfo(string text): Dict` | ⇒ ARM 上可能取不到型号（返回 ""）；但**核数照样数得对**（'processor' 行两边都有 ✓） ⚠ 多路 / 多核机器会**重复**同一串型号 ⇒ 取第一个即可（不必去重 ✓） |
+| `parse_meminfo` | `parse_meminfo(string text): Dict` | ⚠ 老内核 / 部分容器**没有** 'MemAvailable' ⇒ 退回 'MemFree'（降级**但不缺席** ✓， 并用 'fallback' 如实标出来 —— 这两个数**口径不同**，调用方要能知道 ✗） |
+| `parse_trashinfo` | `parse_trashinfo(string text): Dict` | ⚠ 只认 '[Trash Info]' 段（'[Desktop Entry]' 那类段一律跳过 ✓，与 parse_desktop_entry 同风格） ⚠ 缺 'Path' ⇒ 'ok=false'（**没账本就不猜路径** ✗ —— 调用方据此跳过该条目 ✓） |
+| `percent_decode` | `percent_decode(string s): string` | 'char(228)+char(184)+char(173)' 拼出来就是合法 UTF-8 的 '中' ✓ ⇒ 直接按**字节**累加即可，不需要"字节数组 → 字符串"的转换 API ✓ |
+| `percent_encode` | `percent_encode(string s): string` | '中 文/a b' ⇒ '%E4%B8%AD%20%E6%96%87%2Fa%20b'（只对**非 unreserved** 编码 ✓） 按**字节**遍历（'byte_len'/'byte' ✓）—— 多字节字符会被拆成 3 个 %XX ✓ 正是 URL 规范要求 |
+| `file_uri_to_path` | `file_uri_to_path(string uri): string` | 'file:///home/u/a%20b.txt' ⇒ '/home/u/a b.txt'；'file:///C:/x' ⇒ 'C:/x' ✓ |
+| `sh_quote` | `sh_quote(string s): string` | 单引号包裹（''' → ''\'''）⇒ 任意路径都能安全拼进 'sh -c' ✓ ⚠ 这是"防注入 + 防空格路径"的唯一正解；直接拼双引号会被 '$'/反引号穿透 ✗ |
+| `build_kill_cmd` | `build_kill_cmd(int pid, bool force): string` | 'kill -TERM 123' / 'kill -KILL 123'（force=true ⇒ -9 ✓） |
+| `parse_whoami_sid` | `parse_whoami_sid(string out): string` | ★ 判据 = "**以 'S-' 起首的那个空白分隔词**"（不去数列：表头/分隔线/域前缀都会变 ✓） ⚠ SID 从不是最后一行也不是固定列 ⇒ 按**前缀**找最稳 ✓；找不到 ⇒ '""'（不猜 ✓） |
+| `parse_recycle_item` | `parse_recycle_item(string raw): Dict` | （老版没有长度字段；且被测机器的记录里长度含不含 NUL 有历史差异 ⇒ 不靠它切 ✓） 返回 {ok, version, sizeBytes, deletedAtSec, path}（ok=false = 结构不认识 ⇒ 调用方跳过 ✓） |
+| `filetime_to_epoch` | `filetime_to_epoch(int ft): int` | ⚠ 这个常数必须写全（11644473600 秒 × 10^7）：少写几个 0 会静默得到**看似合理**的时间 ✗ ⚠ 早于 1970 的时间（不可能出现在删除记录里）⇒ 返回 0（不返回负数 ✓） |
+| `decode_utf16le` | `decode_utf16le(Array[int] by, int from, int maxUnits): string` | ⚠ 全程按**字节**处理（'to_bytes' → 逐字节拼 'from_bytes' ✓）：UTF-16 是字节级格式， 拿 'strings.slice'（字符语义）切会把相邻两字节当成一个码点 ✗ |
+| `driveRootOf` | `driveRootOf(string path): string` | 取 path 所在盘的根（'C:\Users\x' ⇒ 'C:\'）✓ 认不出 ⇒ SystemDrive 兜底 ✓ |

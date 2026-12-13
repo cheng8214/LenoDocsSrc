@@ -457,3 +457,57 @@ Python 压测（Windows x64，同一台机器）：
 - ~~响应 gzip + 静态文件 ETag/Last-Modified~~ ✅ 2026-10 已接（`Compress.gzip`）
 - ~~连接处理下沉到线程~~ ✅ 0.2 已用 `fd` 交接 + 线程池落地（见 `serveWorkers`）
 - ~~简单中间件（日志/超时/鉴权）与 `:param` 路由~~ ✅ `http.before` / `http.after` / `Route(auth)` / `test_route_params`
+
+## API 总表（2026-12-13 由 tools/api_docs_gen.leno 从源码补记）
+
+> 签名直接取自 `LenoHTTP/lib/*.leno` 的 `export func`（含默认值/可空/泛型），
+> 说明取函数上方注释；**没有注释的留空，未编造语义**。人工补细节时直接改本表。
+
+| 函数 | 签名 | 说明 |
+|---|---|---|
+| `mount` | `mount(Dict app, Array[Route] routes): int` | }), ]) |
+| `mountOne` | `mountOne(Dict app, Route rt): bool` |  |
+| `reqFromDict` | `reqFromDict(Dict d): Req` | 边界转换（也供自测直接调用：不启服务器就能验 Req/Res 的映射） |
+| `resToDict` | `resToDict(Res r): Dict` |  |
+| `resText` | `resText(string s): Res` | 响应助手（内容类型沿用 http.text/html/json 的那套定义，不重复维护） |
+| `resHtml` | `resHtml(string s): Res` |  |
+| `resJson` | `resJson(any v): Res` |  |
+| `resStatus` | `resStatus(int code, string s): Res` |  |
+| `resJsonStatus` | `resJsonStatus(int code, any v): Res` |  |
+| `resEmpty` | `resEmpty(int code): Res` |  |
+| `resRedirect` | `resRedirect(string url): Res` |  |
+| `urlEncode` | `urlEncode(string s, bool plusAsSpace = false): string` | RFC 3986 percent-encoding；文件名 filename*=、查询参数和跳转地址都可复用。 |
+| `setCookieOpts` | `setCookieOpts(Dict res, string name, string value, string path = "/", int maxAge = 0, bool secure = true, bool httpOnly = true, string sameSite = "Lax"): Dict` | 新代码尤其 HTTPS 会话 cookie 用这个：默认 Secure + HttpOnly + SameSite=Lax。 旧 setCookie 的输出保持不变（不自动加 Secure），避免破坏既有 HTTP 本地部署。 |
+| `new_app` | `new_app(): Dict` | ==================== 应用 ==================== |
+| `json_status` | `json_status(int code, any obj): Dict` | 带状态码的 JSON 响应（http.json 固定 200，401/400 要自己搓） |
+| `not_found` | `not_found(): Dict` |  |
+| `form` | `form(Dict req, string name, string def): string` |  |
+| `int_param` | `int_param(Dict req, string name, int def): int` |  |
+| `query_int` | `query_int(Dict req, string name, int def): int` |  |
+| `set_cookie` | `set_cookie(Dict res, string name, string value, string path, int maxAge): Dict` | maxAge = 0 ⇒ 会话 cookie（关浏览器就失效）；> 0 ⇒ Max-Age 秒 ⚠ 多枚 cookie：headers["Set-Cookie"] 存成 Array[string]，由 _write_response 逐行写出 ✓ |
+| `set_cookie_opts` | `set_cookie_opts(Dict res, string name, string value, string path, int maxAge, bool secure, bool httpOnly, string sameSite): Dict` | maxAge=0 与旧接口一致：不输出 Max-Age（会话 cookie）；>0 输出 Max-Age 秒。 ⚠ 参数顺序固定，httpOnly 没有默认值上的“跳过前参”魔法；门面提供相同默认值。 |
+| `clear_cookie` | `clear_cookie(Dict res, string name): Dict` | 删除 cookie（Max-Age=0 + 空值） |
+| `html_template` | `html_template(string tpl, Dict vars): Dict` | 便捷：模板 → text/html 响应 |
+| `dispatch` | `dispatch(Dict app, Dict req): Dict` | 顺序：精确路由 → **参数路由** → 静态目录 → 404/405 路径命中但方法不符 ⇒ 405（有路由表的情况下，这比 404 更容易排查） |
+| `stamp` | `stamp(int epoch): string` | ⚠ 函数名别叫 'format' / 'parse'：那是内置名，模块成员用同名字符串调用时会被解析成 内置函数对象（运行时表现为"函数未定义"） |
+| `epoch_of` | `epoch_of(string s): int` | 'Fri, 06 Nov 2026 00:42:44 GMT' → epoch 秒；解析不了 ⇒ -1 |
+| `trim` | `trim(string s): string` | 去掉首尾空格 / 制表符 |
+| `find` | `find(string hay, string needle, int from): int` |  |
+| `split` | `split(string s, string sep): Array[string]` |  |
+| `url_decode` | `url_decode(string s, bool plusAsSpace): string` | %XX 解码；plusAsSpace=true 时 '+' 也当空格（查询串/表单；路径里 '+' 是字面量） |
+| `url_encode` | `url_encode(string s, bool plusAsSpace = false): string` | 通用 percent-encoding（RFC 3986）：默认保留 unreserved 字符，其余按 UTF-8 字节编码。 plusAsSpace=false 时空格为 %20（URL 路径 / filename* 用）；true 时空格为 +（表单查询用）。 |
+| `parse_kv` | `parse_kv(string s): Dict` | "a=1&b=2" → {a:"1", b:"2"}（同键后者覆盖前者；空值保留为 ""） |
+| `parse_headers` | `parse_headers(Array[string] lines): Dict` | 头部行数组 → {小写名: 值} |
+| `split_request_line` | `split_request_line(string line): Array[string]` | 请求行 → [method, target, version] |
+| `split_target` | `split_target(string target): Array[string]` | "path?x=1" → [path, "x=1"]（没有 ? 时第二项为 ""） |
+| `header_end` | `header_end(string buf): int` | 返回 "\r\n\r\n" 的**结束位置**（即正文起点），找不到 -1 |
+| `parse_multipart` | `parse_multipart(string body, string boundary): Dict` | files 每项：{name, filename, contentType, body}（body 是**原始字节**，落盘请直接 write） 同一 name 多次出现：文本字段后者覆盖；文件全部保留（顺序同请求） |
+| `multipart_boundary` | `multipart_boundary(string ct): string` | 'Content-Type: multipart/form-data; boundary=xxx' ⇒ "xxx"（没有 ⇒ ""） |
+| `dechunk` | `dechunk(string raw): Dict` | ok=false, more=true  ⇒ 数据还不够，调用方继续 recv ok=false, more=false ⇒ 报文非法（err 给原因，调用方回 400） |
+| `handle_conn` | `handle_conn(Socket c, Dict app, int idle_ms = 300): Dict` | 现在先 select 等 idle_ms：可读才继续读下一请求，否则关连接（标准 HTTP 客户端会自动重连 ✓）。 worker_loop 在有积压时会传 0（立刻释放空闲连接去接新活）。 |
+| `accept_one` | `accept_one(Dict server, Dict app, int timeout_ms = 5000): Dict` | 'accept()' 会立刻返回 null，调用方以为"处理完了"，实际连接还躺在 backlog 里 ✗ （实测：测试里刚 'threads.start' 起客户端就调 acceptOne，客户端会一直卡在 recv） |
+| `worker_loop` | `worker_loop(Dict app, Channel conns): int` | worker 侧的消费循环：从 Channel 拿 fd → 重建 Socket → 处理 → close（handle_conn 负责） 返回本线程处理过的连接数（join 时汇总） |
+| `serve_workers` | `serve_workers(Dict app, string host, int port, int workers, any entry, int queue = 0, int maxConns = 0): Dict` | maxConns —— 处理满 N 个连接就自动收工（0 = 不限；测试/一次性服务用） 返回 {ok, requests（worker 处理总数）, accepted, dropped, err} |
+| `content_type` | `content_type(string path): string` | · 文本类补 'charset=utf-8'：不写的话浏览器按 latin-1 猜，中文直接乱码 · 认不出 ⇒ 'application/octet-stream'（HTTP 语义：让浏览器下载或交给外部程序） |
+| `meta` | `meta(string root, string rel): Dict` | 只算元信息（**不读内容**）—— 大文件靠它决定要不要分块发（2026-10-21） 返回 {found, path, ctype, size, mtime, etag, err} |
+| `resFromDict` | `resFromDict(Dict d): Res` | Dict → Res（给 resText/resJson 这些助手共用，内容类型只在一处定义） |

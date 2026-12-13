@@ -78,3 +78,22 @@ Option[string] o = res.none[string]()
 build\leno.exe build\leno_module\LenoResult\test\test_result.leno
 build\leno.exe build\leno_module\run_all_tests.leno --only LenoResult
 ```
+
+## API 总表（2026-12-13 由 tools/api_docs_gen.leno 从源码补记）
+
+> 签名直接取自 `LenoResult/lib/*.leno` 的 `export func`（含默认值/可空/泛型），
+> 说明取函数上方注释；**没有注释的留空，未编造语义**。人工补细节时直接改本表。
+
+| 函数 | 签名 | 说明 |
+|---|---|---|
+| `codeName` | `codeName(int code): string` | 错误码 → 名字（日志/HTTP 响应体里用；'"ERR_" + 数字' 那种没人看得懂） |
+| `ok[T]` | `ok[T](T v): Result[T]` | ==================== 构造 ==================== T 能从实参推出来时直接写 'res.ok(42)'；推不出来（T 只在返回类型里）时写 'res.err[int](...)' |
+| `err[T]` | `err[T](int code, string msg): Result[T]` |  |
+| `errText[T]` | `errText[T](string msg): Result[T]` | 最常见的一种失败：有话说、分类就是 INTERNAL 或者调用方懒得分类 |
+| `some[T]` | `some[T](T v): Option[T]` |  |
+| `none[T]` | `none[T](): Option[T]` |  |
+| `mapResult[T, U]` | `mapResult[T, U](Result[T] r, func(T): U f): Result[U]` | ==================== 组合（失败短路，code/msg 一路带过去）==================== |
+| `flatMap[T, U]` | `flatMap[T, U](Result[T] r, func(T): Result[U] f): Result[U]` | 链式调用：'f' 自己也返回 Result；第一个失败就停，后面的 f 不会被调用 |
+| `mapOption[T, U]` | `mapOption[T, U](Option[T] o, func(T): U f): Option[U]` |  |
+| `parseInt` | `parseInt(string s): Result[int]` |  |
+| `parseFloat` | `parseFloat(string s): Result[float]` |  |

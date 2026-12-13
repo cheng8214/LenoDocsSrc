@@ -1394,4 +1394,11 @@ var addr_be = sockets.htonl(addr)
 
 ---
 
-*最后更新: 2026-08-01*
+*最后更新: 2026-12-13*
+
+## API 补充（2026-12-13）
+
+| 函数 | 签名 | 说明 |
+|---|---|---|
+| `aconnect(host, port)` | `(string, int) -> Future` | **异步** connect（只能 `await`）；非阻塞 + select 可写 + `SO_ERROR` 判结果，等价 `connect` 但不占线程 |
+| `from_fd(fd)` | `(int) -> Socket` | 从整数 fd 重建 Socket。**Socket 对象不能跨线程，fd 可以**（线程池交接连接就靠它） |

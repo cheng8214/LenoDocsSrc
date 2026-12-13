@@ -100,3 +100,23 @@ python build\leno_module\LenoXLSX\test\dev_crosscheck_python.py
 
 > ⚠ 没有在真实的 Excel / WPS / LibreOffice 里打开验证过（本机没有 Office）。
 > 结构与值已通过独立 XML 解析器校验；如果发现某个阅读器不认，优先怀疑缺 `styles.xml`。
+
+## API 总表（2026-12-13 由 tools/api_docs_gen.leno 从源码补记）
+
+> 签名直接取自 `LenoXLSX/lib/*.leno` 的 `export func`（含默认值/可空/泛型），
+> 说明取函数上方注释；**没有注释的留空，未编造语义**。人工补细节时直接改本表。
+
+| 函数 | 签名 | 说明 |
+|---|---|---|
+| `readXls` | `readXls(string path): Dict` | 强制按 .xls（BIFF8）读；想知道"为什么不是 xls"时用它，错误信息更具体 |
+| `decode` | `decode(string raw): Dict` |  |
+| `load` | `load(string path): Dict` |  |
+| `escape` | `escape(string s): string` | ==================== 转义 / 反转义 ==================== |
+| `unescape` | `unescape(string s): string` | 解命名实体 + 数字实体；不认识的实体原样保留（不吞数据） |
+| `colName` | `colName(int idx): string` | ==================== 单元格引用 ==================== 0 → A，25 → Z，26 → AA（Excel 列名是"26 进制但无 0"） |
+| `cellRef` | `cellRef(int row0, int col0): string` |  |
+| `colOfRef` | `colOfRef(string ref): int` | "AA12" → 列下标 26（返回 -1 表示不合法） |
+| `rowOfRef` | `rowOfRef(string ref): int` | "AA12" → 行下标 11（返回 -1 表示没有数字部分） |
+| `blocks` | `blocks(string xml, string tag): Array[string]` | 返回所有 '<tag ...>…</tag>' 的**整段**（自闭合只返回标签本身） |
+| `inner` | `inner(string block, string tag): string` | 取一个标签块**内部**的文本（不含标签本身）；自闭合返回 "" |
+| `attr` | `attr(string block, string name): string` | 标签块里的属性值（名对名精确匹配；找不到返回 ""） |

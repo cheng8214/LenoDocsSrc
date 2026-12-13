@@ -54,6 +54,9 @@ func add_name(Dict[string, bool] out, string raw) {
     if seg == "" { return }
     int p = strings.find(seg, "(")
     if p >= 0 { seg = seg.slice(0, p - 1) }
+    // 泛型函数写作 `ok[T](…)` ⇒ 取到 `[` 为止，才能和源码里的 `export func ok` 对上
+    int g = strings.find(seg, "[")
+    if g > 0 { seg = seg.slice(0, g - 1) }
     int dot = 0
     var i = 0
     while i < seg.len() {

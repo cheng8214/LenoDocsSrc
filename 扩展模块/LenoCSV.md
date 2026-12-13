@@ -92,3 +92,17 @@ python build\leno_module\LenoCSV\test\dev_crosscheck_python.py
 | `headersOf(recs, keys = null)` | `(Array[any], Array[string]?) -> Array[string]` | 记录 → 表头（按 struct 字段声明顺序）；给 `keys` 则按它裁剪/换序 |
 | `rowsOf(recs, keys = null)` | `(Array[any], Array[string]?) -> Array[Array[string]]` | 记录 → 行（不含表头）；单元格一律 `_str()`；字段名写错会抛错 |
 | `delimByte(delim)` | `(string) -> int` | 分隔符首字节（自检/写测试用） |
+
+## API 总表（2026-12-13 由 tools/api_docs_gen.leno 从源码补记）
+
+> 签名直接取自 `LenoCSV/lib/*.leno` 的 `export func`（含默认值/可空/泛型），
+> 说明取函数上方注释；**没有注释的留空，未编造语义**。人工补细节时直接改本表。
+
+| 函数 | 签名 | 说明 |
+|---|---|---|
+| `encode_records` | `encode_records(Array[string] header, Array[Array[string]] rows, string delim, bool crlf): string` | 表头 + 记录 → CSV 文本（表头作为第一行） |
+| `parse_table` | `parse_table(string text, string delim, bool hasHeader): CsvTable` | 文本 → 表；hasHeader=false 时 header 为空、rows 是全部行 |
+| `to_dicts` | `to_dicts(Array[string] header, Array[Array[string]] rows): Array[Dict]` | 表头 + 行 → Array[Dict]（每行一个记录；缺的列补空串，多的列忽略） |
+| `headers_of` | `headers_of(Array[any] recs, Array[string]? keys = null): Array[string]` | · 字段名写错 ⇒ 'reflect.get' 抛错并列出可用字段。**不静默给空串** —— 那会变成"这一列全是空"，比直接报错难查得多。 |
+| `rows_of` | `rows_of(Array[any] recs, Array[string]? keys = null): Array[Array[string]]` |  |
+| `delim_byte` | `delim_byte(string delim): int` | 单字节分隔符（"," / ";" / "\t" / "\|" …）。传多字节时只取首字节。 |

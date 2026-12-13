@@ -239,3 +239,91 @@ build\leno.exe leno_module\LenoCrypto\test\test_crypto_vectors.leno
   都分配新数组），但那属于重写核，得先有基准再动 —— 与 J1 同一条思路：别为"看起来快"改算法
 - ⏳ 可用性：GCM 目前只输出 16 字节标签（规范允许 4~16 字节截断），`aes_gcm_seal` 没有
   `tag_len` 参数、`aes_gcm_open` 也按 16 字节校验；需要短标签时再补参数
+
+## API 总表（2026-12-13 由 tools/api_docs_gen.leno 从源码补记）
+
+> 签名直接取自 `LenoCrypto/lib/*.leno` 的 `export func`（含默认值/可空/泛型），
+> 说明取函数上方注释；**没有注释的留空，未编造语义**。人工补细节时直接改本表。
+
+| 函数 | 签名 | 说明 |
+|---|---|---|
+| `sha256_bytes` | `sha256_bytes(Array[int] msg):Array[int]` |  |
+| `sha512_bytes` | `sha512_bytes(Array[int] msg):Array[int]` |  |
+| `sha1_bytes` | `sha1_bytes(Array[int] msg):Array[int]` |  |
+| `md5_bytes` | `md5_bytes(Array[int] msg):Array[int]` |  |
+| `hmac_sha256_bytes` | `hmac_sha256_bytes(Array[int] key_bytes, string message):string` |  |
+| `hmac_sha1_bytes` | `hmac_sha1_bytes(Array[int] key, Array[int] msg):Array[int]` |  |
+| `hmac_sha512_bytes` | `hmac_sha512_bytes(Array[int] key, Array[int] msg):Array[int]` |  |
+| `pbkdf2_sha256_bytes` | `pbkdf2_sha256_bytes(Array[int] password, Array[int] salt, int iterations, int dk_len):Array[int]` |  |
+| `pbkdf2_sha1_bytes` | `pbkdf2_sha1_bytes(Array[int] password, Array[int] salt, int iterations, int dk_len):Array[int]` |  |
+| `constant_time_equal` | `constant_time_equal(any a, any b): bool` | 常量时间比较：等长时逐字节累计所有差异；长度不同立即返回（长度本身不是秘密）。 接受 string（按原始字节）或 Array[int]，便于比较 hex 文本或解码后的摘要。 |
+| `hash_password` | `hash_password(string password, int iterations = 600000): string` |  |
+| `verify_password` | `verify_password(string password, string encoded): bool` |  |
+| `password_needs_rehash` | `password_needs_rehash(string encoded, int iterations = 600000): bool` |  |
+| `hkdf_sha256_extract` | `hkdf_sha256_extract(Array[int] salt, Array[int] ikm):Array[int]` | HKDF-SHA256：extract = HMAC(salt, ikm)；expand 按 RFC 5869 在门面组合（不是新算法） |
+| `hkdf_sha256_expand` | `hkdf_sha256_expand(Array[int] prk, Array[int] info, int length):Array[int]` |  |
+| `hkdf_sha256` | `hkdf_sha256(Array[int] salt, Array[int] ikm, Array[int] info, int length):Array[int]` |  |
+| `poly1305` | `poly1305(Array[int] key, Array[int] msg):Array[int]` |  |
+| `poly1305_verify` | `poly1305_verify(Array[int] tag1, Array[int] tag2):bool` |  |
+| `chacha20_poly1305_seal` | `chacha20_poly1305_seal(Array[int] key, Array[int] nonce, Array[int] aad, Array[int] pt):Array[int]` |  |
+| `chacha20_poly1305_open` | `chacha20_poly1305_open(Array[int] key, Array[int] nonce, Array[int] aad, Array[int] sealed):Array[int]` |  |
+| `tea_encrypt_block` | `tea_encrypt_block(int v0, int v1, int k0, int k1, int k2, int k3):Array[int]` | ==================== TEA / XTEA / XXTEA ==================== |
+| `tea_decrypt_block` | `tea_decrypt_block(int v0, int v1, int k0, int k1, int k2, int k3):Array[int]` |  |
+| `tea_ecb_encrypt` | `tea_ecb_encrypt(Array[int] key, Array[int] data):Array[int]` |  |
+| `tea_ecb_decrypt` | `tea_ecb_decrypt(Array[int] key, Array[int] ct):Array[int]` |  |
+| `xtea_encrypt_block` | `xtea_encrypt_block(int v0, int v1, int k0, int k1, int k2, int k3):Array[int]` |  |
+| `xtea_decrypt_block` | `xtea_decrypt_block(int v0, int v1, int k0, int k1, int k2, int k3):Array[int]` |  |
+| `xtea_ecb_encrypt` | `xtea_ecb_encrypt(Array[int] key, Array[int] data):Array[int]` |  |
+| `xtea_ecb_decrypt` | `xtea_ecb_decrypt(Array[int] key, Array[int] ct):Array[int]` |  |
+| `xxtea_encrypt_words` | `xxtea_encrypt_words(Array[int] v, Array[int] key):Array[int]` |  |
+| `xxtea_decrypt_words` | `xxtea_decrypt_words(Array[int] v, Array[int] key):Array[int]` |  |
+| `xxtea_encrypt` | `xxtea_encrypt(Array[int] key, Array[int] data):Array[int]` |  |
+| `xxtea_decrypt` | `xxtea_decrypt(Array[int] key, Array[int] data):Array[int]` |  |
+| `rc4` | `rc4(Array[int] key, Array[int] data):Array[int]` | ==================== RC4 / RC5 / Speck / Vigenère ==================== |
+| `rc5_key_schedule` | `rc5_key_schedule(int k0, int k1, int k2, int k3):Array[int]` |  |
+| `rc5_encrypt_block` | `rc5_encrypt_block(int a, int b, int k0, int k1, int k2, int k3):Array[int]` |  |
+| `rc5_decrypt_block` | `rc5_decrypt_block(int a, int b, int k0, int k1, int k2, int k3):Array[int]` |  |
+| `rc5_ecb_encrypt` | `rc5_ecb_encrypt(Array[int] key, Array[int] data):Array[int]` |  |
+| `rc5_ecb_decrypt` | `rc5_ecb_decrypt(Array[int] key, Array[int] ct):Array[int]` |  |
+| `speck_key_schedule` | `speck_key_schedule(Array[int] key):Array[int]` |  |
+| `speck_encrypt_block` | `speck_encrypt_block(int x, int y, Array[int] rk):Array[int]` |  |
+| `speck_decrypt_block` | `speck_decrypt_block(int x, int y, Array[int] rk):Array[int]` |  |
+| `speck_encrypt` | `speck_encrypt(Array[int] key, Array[int] data):Array[int]` |  |
+| `speck_decrypt` | `speck_decrypt(Array[int] key, Array[int] data):Array[int]` |  |
+| `vigenere_encrypt` | `vigenere_encrypt(string key, string text):string` |  |
+| `vigenere_decrypt` | `vigenere_decrypt(string key, string ciphertext):string` |  |
+| `hex_to_bytes` | `hex_to_bytes(string hex):Array[int]` | ==================== AES / CBC / GCM ==================== |
+| `bytes_to_hex` | `bytes_to_hex(Array[int] data):string` |  |
+| `pkcs7_pad_bytes` | `pkcs7_pad_bytes(Array[int] data, int block):Array[int]` |  |
+| `pkcs7_unpad_bytes` | `pkcs7_unpad_bytes(Array[int] data, int block):Array[int]` |  |
+| `aes_encrypt_block` | `aes_encrypt_block(Array[int] plaintext, Array[int] key):Array[int]` |  |
+| `aes_decrypt_block` | `aes_decrypt_block(Array[int] ciphertext, Array[int] key):Array[int]` |  |
+| `aes128_cbc_encrypt_bytes` | `aes128_cbc_encrypt_bytes(Array[int] key16, Array[int] iv16, Array[int] pt):Array[int]` |  |
+| `aes128_cbc_decrypt_bytes` | `aes128_cbc_decrypt_bytes(Array[int] key16, Array[int] iv16, Array[int] ct):Array[int]` |  |
+| `aes128_cbc_encrypt_str` | `aes128_cbc_encrypt_str(Array[int] key16, Array[int] iv16, string plaintext):Array[int]` |  |
+| `aes128_cbc_decrypt_str` | `aes128_cbc_decrypt_str(Array[int] key16, Array[int] iv16, Array[int] ct):string` |  |
+| `aes256_encrypt_block` | `aes256_encrypt_block(Array[int] plaintext, Array[int] key32):Array[int]` |  |
+| `aes256_decrypt_block` | `aes256_decrypt_block(Array[int] ciphertext, Array[int] key32):Array[int]` |  |
+| `aes_gcm_seal` | `aes_gcm_seal(Array[int] key, Array[int] nonce, Array[int] aad, Array[int] pt):Array[int]` |  |
+| `aes_gcm_open` | `aes_gcm_open(Array[int] key, Array[int] nonce, Array[int] aad, Array[int] sealed):Array[int]` |  |
+| `gcm_tag_bytes` | `gcm_tag_bytes(Array[int] key, Array[int] nonce, Array[int] aad, Array[int] ct):Array[int]` |  |
+| `gcm_open_parts` | `gcm_open_parts(Array[int] key, Array[int] nonce, Array[int] aad, Array[int] ct, Array[int] tag):Array[int]` |  |
+| `random_hex` | `random_hex(int n):string` |  |
+| `isFastAvailable` | `isFastAvailable():bool` |  |
+| `fastLoadError` | `fastLoadError():string` |  |
+| `load_error` | `load_error(): string` | 诊断用：为什么没加载上（可用时为空串） |
+| `available` | `available(): bool` |  |
+| `aead_seal` | `aead_seal(Array[int] key, Array[int] nonce, Array[int] aad, Array[int] pt): Array[int]` |  |
+| `aead_open` | `aead_open(Array[int] key, Array[int] nonce, Array[int] aad, Array[int] sealed): Array[int]` |  |
+| `aes_cbc_encrypt` | `aes_cbc_encrypt(Array[int] key, Array[int] iv, Array[int] pt): Array[int]` |  |
+| `aes_cbc_decrypt` | `aes_cbc_decrypt(Array[int] key, Array[int] iv, Array[int] ct): Array[int]` |  |
+| `vigenere` | `vigenere(string key, string text, int dir): string` |  |
+| `pbkdf2` | `pbkdf2(int alg, Array[int] pw, Array[int] salt, int iters, int dklen): Array[int]` |  |
+| `hkdf` | `hkdf(Array[int] salt, Array[int] ikm, Array[int] info, int outlen): Array[int]` |  |
+| `gcm_tag` | `gcm_tag(Array[int] key, Array[int] nonce, Array[int] aad, Array[int] ct): Array[int]` |  |
+| `tea_block` | `tea_block(int enc, string key16, string in8): Array[int]` |  |
+| `xtea_block` | `xtea_block(int enc, string key16, string in8): Array[int]` |  |
+| `rc5_block` | `rc5_block(int enc, string key16, string in8): Array[int]` |  |
+| `speck_block` | `speck_block(int enc, string rk108, string in8): Array[int]` |  |
+| `rc5_schedule` | `rc5_schedule(string key16): Array[int]` |  |
+| `speck_schedule` | `speck_schedule(string key16): Array[int]` |  |

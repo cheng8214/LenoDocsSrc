@@ -315,3 +315,43 @@ build\leno.exe leno_gui\应用\二维码生成器\qr_maker.leno shot
   透传（`quirc_data.eci`）。
 - **编码增强**：ECI 分配号 ≥128（GB18030 等）、SVG 输出（不需要 SDL）。
 - **POSIX**：在 Linux/macOS 上跑 `build_so.sh` + 五个测试，再往 `leno.toml` 补 `linux`/`mac`。
+
+## API 总表（2026-12-13 由 tools/api_docs_gen.leno 从源码补记）
+
+> 签名直接取自 `LenoQR/lib/*.leno` 的 `export func`（含默认值/可空/泛型），
+> 说明取函数上方注释；**没有注释的留空，未编造语义**。人工补细节时直接改本表。
+
+| 函数 | 签名 | 说明 |
+|---|---|---|
+| `decodeGray` | `decodeGray(Ptr[u8] gray, int w, int h, int stride): Dict` | ==================== 识别 ==================== |
+| `decodeARGB` | `decodeARGB(Ptr[u8] px, int w, int h, int pitch): Dict` |  |
+| `decodeRGB24` | `decodeRGB24(Ptr[u8] px, int w, int h, int pitch): Dict` |  |
+| `decodeAllGray` | `decodeAllGray(Ptr[u8] gray, int w, int h, int stride): Dict` | {found, count, texts: Array[string], metas: Array[int], err} metas 每枚码 4 个整数：[version, ecc_level, mask, data_type] |
+| `decodeAllARGB` | `decodeAllARGB(Ptr[u8] px, int w, int h, int pitch): Dict` |  |
+| `decodeAllRGB24` | `decodeAllRGB24(Ptr[u8] px, int w, int h, int pitch): Dict` |  |
+| `encode` | `encode(string text, string ecc = "M"): Dict` | rows = size 行字符串，每行 '0'/'1'（'1' = 黑） ⚠ 矩阵生成与解码无关：不加载原生库也能用（DLL 只服务识别端） |
+| `encodeVersion` | `encodeVersion(string text, string ecc, int version): Dict` | 指定版本（不做自动选择；容量不够会 ok=false） |
+| `encodeEci` | `encodeEci(string text, string ecc = "M"): Dict` | ECI 26（UTF-8）显式声明：兼容少数"未声明编码就按 Latin-1 显示"的老扫码器 |
+| `encodeKanjiSJIS` | `encodeKanjiSJIS(string sjis, string ecc = "M"): Dict` | Kanji 模式：入参必须是 **Shift-JIS 字节**（本库不做转码） |
+| `toGray` | `toGray(Dict res, int scale = 4, int quiet = 4): string` | 矩阵 → 灰度字节串（1 字节/像素，0=黑 255=白）⇒ 可直接喂 decodeGray 做回环 |
+| `toARGB` | `toARGB(Dict res, int scale = 4, int quiet = 4): string` | 矩阵 → ARGB8888 字节串（B,G,R,A） |
+| `dataCodewords` | `dataCodewords(int version, int ecc): int` | 规格表查询（做容量提示用） |
+| `capacityBytes` | `capacityBytes(int version, int ecc): int` |  |
+| `gfMul` | `gfMul(int a, int b): int` |  |
+| `gf_mul` | `gf_mul(int a, int b): int` |  |
+| `data_codewords` | `data_codewords(int version, int ecc): int` | 数据码字总数（不含纠错）：组1 + 组2 |
+| `capacity_bytes` | `capacity_bytes(int version, int ecc): int` | 某个版本/纠错下，字节模式能装多少字节（给调用方做"内容太长"的提示） |
+| `lib_name` | `lib_name(): string` | 从 test/ 跑时拼出来的是 leno_module/lib/ 这个不存在的路径（第一版踩过 ✗）。 加载失败时的兜底顺序见 lib()：子目录路径 → 裸文件名（打包后库被复制到 exe 同目录）。 |
+| `bare_name` | `bare_name(): string` | 裸文件名：打包后库被复制到 **exe 同目录**（package_install.c 的 collector_add 只取 basename，子目录前缀会被剥掉）⇒ 那种场景下没有平台子目录可拼，只能按纯名字找。 |
+| `lib` | `lib(): quirc` |  |
+| `path` | `path(): string` | 诊断用：传给 ffi.load 的库文件名 |
+| `max_payload` | `max_payload(): int` |  |
+| `scan_gray` | `scan_gray(Ptr[u8] gray, int w, int h, int stride, Ptr[u8] out, int cap): int` |  |
+| `scan_argb` | `scan_argb(Ptr[u8] px, int w, int h, int pitch, Ptr[u8] out, int cap): int` |  |
+| `scan_rgb24` | `scan_rgb24(Ptr[u8] px, int w, int h, int pitch, Ptr[u8] out, int cap): int` |  |
+| `scan_begin_gray` | `scan_begin_gray(Ptr[u8] gray, int w, int h, int stride): Ptr` | ==================== 多码枚举（ABI 2）==================== 生命周期：scan_begin_* → scan_count / scan_get / scan_meta → scan_end（必须调） |
+| `scan_begin_argb` | `scan_begin_argb(Ptr[u8] px, int w, int h, int pitch, int bpp): Ptr` |  |
+| `scan_count` | `scan_count(Ptr handle): int` |  |
+| `scan_get` | `scan_get(Ptr handle, int index, Ptr[u8] out, int cap): int` |  |
+| `scan_meta` | `scan_meta(Ptr handle, int index, Ptr out4): int` |  |
+| `scan_end` | `scan_end(Ptr handle)` |  |

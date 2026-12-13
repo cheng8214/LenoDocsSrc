@@ -211,13 +211,28 @@ func module_of(string rel, string text): string {
         // 同步副本顶部有：import 名 "HTTP" / "WebNet" / ...
         var marker = strings.find(text, "import 名 ")
         if marker >= 0 {
-            var q1 = strings.find(text.slice(marker, text.len() - 1), "\"")
+            // 文档里写 `import 名 \`HTTP\``（反引号）或 `import 名 "HTTP"`（引号）都有 ⇒ 两种都认。
+            //   ⚠ 只在前 800 字符里找，且必须是**短标识符**（无 / . 空格）：
+            //     否则后面的"例：import 名 XXX"之类的路径会被当成模块名（实测 2026-12-13）。
+            int head_end = text.len() - 1
+            if head_end > 799 { head_end = 799 }
+            string head = text.slice(0, head_end)
+            var q1 = strings.find(head.slice(marker, head.len() - 1), "`")
+            string quote = "`"
+            if q1 < 0 {
+                q1 = strings.find(head.slice(marker, head.len() - 1), "\"")
+                quote = "\""
+            }
             if q1 >= 0 {
                 q1 = marker + q1
-                var q2 = strings.find(text.slice(q1 + 1, text.len() - 1), "\"")
+                var q2 = strings.find(head.slice(q1 + 1, head.len() - 1), quote)
                 if q2 >= 0 {
                     q2 = q1 + 1 + q2
-                    return text.slice(q1 + 1, q2 - 1)
+                    string cand = strings.trim(head.slice(q1 + 1, q2 - 1))
+                    if cand != "" and cand.len() <= 24 and not strings.has(cand, "/")
+                            and not strings.has(cand, ".") and not strings.has(cand, " ") {
+                        return cand
+                    }
                 }
             }
         }
@@ -678,6 +693,20 @@ func process_api_tables(Database db, Array[string] lines, Array[HeadingAt] hs, i
                             if q < 0 { break }
                             q = p + 1 + q
                             string sig = strings.trim(signatures.slice(p + 1, q - 1))
+                            // 表头分两列（`函数` + `签名`）时，函数列只有名字、没有括号 ⇒
+                            //   名字不足以当签名，就去紧邻的下一列取 `name(…)`。
+                            //   （tools/api_docs_gen.leno 生成的表就是这种形状，2026-12-13）
+                            if not is_api_heading(sig) and sig_col + 1 < cells.len() {
+                                string cell2 = cells[sig_col + 1]
+                                int pp = strings.find(cell2, "`")
+                                if pp >= 0 {
+                                    int qq = strings.find(cell2.slice(pp + 1, cell2.len() - 1), "`")
+                                    if qq >= 0 {
+                                        string cand = strings.trim(cell2.slice(pp + 1, pp + qq))
+                                        if strings.starts_with(cand, sig) and is_api_heading(cand) { sig = cand }
+                                    }
+                                }
+                            }
                             if is_api_heading(sig) {
                                 ApiItem it = new ApiItem()
                                 it.module = doc.module

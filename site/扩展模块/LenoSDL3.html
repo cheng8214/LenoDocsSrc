@@ -31,7 +31,7 @@
 <nav class="tutorialbar" aria-label="站点导航"><div class="tb-inner"><a href="../index.html">首页</a><a href="../apps.html">作品</a><a href="../docs.html" class="on">文档</a><a href="../api/reference">API</a><a href="../forum">论坛</a><a href="../download.html">下载</a></div></nav>
 <div class="banner">📦 扩展模块（独立包，非语言内置标准库）· ⚠ 包名 ≠ import 名，见 <a href="../扩展模块/_总览.html">总览对照表</a>。本页是从 Leno 仓 README 同步的副本。</div>
 <div class="layout">
-  <nav class="nav" id="nav" aria-label="全站文档目录"><div class="side-title">全站目录</div><details><summary>01 入门 · 先读这些 <span style="color:var(--muted);font-weight:400">14</span></summary><div class="nv-group"><a href="../Leno零基础入门.html">Leno零基础入门</a><a href="../安装与第一个项目.html">安装与第一个项目</a><a href="../常见任务cookbook.html">常见任务cookbook</a><a href="../示例程序导览.html">示例程序导览</a><a href="../Leno入门篇.html">Leno入门篇</a><a href="../Leno进阶篇.html">Leno进阶篇</a><a href="../Leno参考篇.html">Leno参考篇</a><a href="../Leno入门教程.html">Leno入门教程</a><a href="../FAQ.html">常见问题</a><a href="../idioms.html">惯用写法速查</a><a href="../语言陷阱速查.html">语言陷阱速查</a><a href="../Leno_规范草稿.html">Leno_规范草稿</a><a href="../区间口径约定.html">区间口径约定</a><a href="../Leno语法对照_Python_JS_Go.html">Leno 对照 Python / JS / Go</a></div></details><details><summary>02 模块 API 参考 <span style="color:var(--muted);font-weight:400">21</span></summary><div class="nv-group"><a href="../module_arrays.html">arrays 模块 API</a><a href="../module_asyncs.html">asyncs 模块 API</a><a href="../module_bytes.html">bytes 模块 API</a><a href="../module_cstructs.html">cstructs 模块 API</a><a href="../module_dicts.html">dicts 模块 API</a><a href="../module_dirs.html">dirs 模块 API</a><a href="../module_ffi_api.html">ffi 模块 API</a><a href="../module_files.html">files 模块 API</a><a href="../module_io.html">io 模块 API</a><a href="../module_jsons.html">jsons 模块 API</a><a href="../module_maths.html">maths 模块 API</a><a href="../module_rands.html">rands 模块 API</a><a href="../module_reflect.html">reflect 模块 API</a><a href="../module_regexs.html">regexs 模块 API</a><a href="../module_sockets.html">sockets 模块 API</a><a href="../module_strings.html">strings 模块 API</a><a href="../module_sys.html">sys 模块 API</a><a href="../module_threads_api.html">threads 模块 API</a><a href="../module_times.html">times 模块 API</a><a href="../module_types.html">types 模块 API</a><a href="../module_web.html">web 模块 API</a></div></details><details><summary>03 使用指南 <span style="color:var(--muted);font-weight:400">11</span></summary><div class="nv-group"><a href="../FFI使用指南.html">FFI使用指南</a><a href="../frozen使用指南.html">frozen使用指南</a><a href="../import使用指南.html">import 使用指南</a><a href="../threads使用指南.html">threads使用指南</a><a href="../包管理与安装使用指南.html">包管理与安装使用指南</a><a href="../单文件打包使用指南.html">单文件打包使用指南</a><a href="../并发选择指引.html">并发选择指引</a><a href="../布局配方.html">布局配方</a><a href="../Leno跨模块clib开发经验.html">Leno跨模块clib开发经验</a><a href="../加密算法示例指南.html">加密算法示例指南</a><a href="../cstruct内存布局与ABI对齐.html">C 结构体布局与 ABI 对齐（进阶）</a></div></details><details><summary>04 语言设计与实现 <span style="color:var(--muted);font-weight:400">12</span></summary><div class="nv-group"><a href="../F2_非可空与可空类型设计.html">非可空与可空类型设计（F2）</a><a href="../类型收窄与绑定语法改进.html">类型收窄与绑定语法改进</a><a href="../解构语法实现文档.html">解构语法实现文档</a><a href="../enum载荷_设计草案.html">enum 载荷（已实现）</a><a href="../注解系统与optkeys设计草案.html">注解系统与 @optkeys（已实现）</a><a href="../struct 里const可行性.html">struct 中 const 的可行性</a><a href="../struct_extend_设计草案.html">struct 继承设计草案</a><a href="../cstruct_packed_align_设计文档.html">C 结构体对齐与 packed 设计</a><a href="../错误与空值契约.html">错误与空值契约</a><a href="../单一事实来源与重复实现收敛.html">单一事实来源与重复实现收敛</a><a href="../寄存式与栈式的差异清单.html">寄存式与栈式的差异清单</a><a href="../错误堆栈追踪改进方案.html">错误堆栈追踪改进方案</a></div></details><details><summary>05 GUI · 平台 <span style="color:var(--muted);font-weight:400">15</span></summary><div class="nv-group"><a href="../LenoSDL3_Card卡片控件设计文档.html">LenoSDL3_Card卡片控件设计文档</a><a href="../archive/LenoSDL3_Table方法表断裂编译器bug排查记录.html">LenoSDL3_Table方法表断裂编译器bug排查记录</a><a href="../LenoSDL3_三个疑难排查复盘.html">LenoSDL3_三个疑难排查复盘</a><a href="../扩展模块/LenoSDL3_常用API与易踩坑速查.html">LenoSDL3_常用API与易踩坑速查</a><a href="../archive/LenoSDL3_打包后窗口句柄下发静默失效排查记录.html">LenoSDL3_打包后窗口句柄下发静默失效排查记录</a><a href="../扩展模块/LenoSDL3_控件优化清单.html">LenoSDL3_控件优化清单</a><a href="../LenoSDL3_控件实战教程.html">LenoSDL3_控件实战教程</a><a href="../LenoSDL3_窗口与控件参考.html">LenoSDL3_窗口与控件参考</a><a href="../archive/LenoSDL3_裁剪过多导致闪烁排查记录.html">LenoSDL3_裁剪过多导致闪烁排查记录</a><a href="../LenoSDL3像素直写渲染优化.html">LenoSDL3像素直写渲染优化</a><a href="../Android正经App路线.html">Android正经App路线</a><a href="../archive/Android能力实测_2026-11-18.html">Android能力实测_2026-11-18</a><a href="../LenoWeb能力缺口与修复路线.html">LenoWeb能力缺口与修复路线</a><a href="../扩展模块/LenoWeb.html">Web · HTTP/HTML/爬虫</a><a href="../archive/LenoNet_崩溃问题排查记录.html">LenoNet_崩溃问题排查记录</a></div></details><details><summary>06 案例 · 真实项目 <span style="color:var(--muted);font-weight:400">9</span></summary><div class="nv-group"><a href="../案例/Aria.html">Aria</a><a href="../案例/AriaDeployd.html">AriaDeployd</a><a href="../案例/LenoCleaner.html">LenoCleaner</a><a href="../案例/LenoDumate.html">LenoDumate</a><a href="../案例/LenoGame.html">LenoGame</a><a href="../案例/LenoMusic.html">LenoMusic</a><a href="../案例/LenoTrae.html">LenoTrae</a><a href="../案例/LenoWorkBuddy.html">LenoWorkBuddy</a><a href="../案例/_总览.html">真实项目案例总览</a></div></details><details><summary>07 开发台账 <span style="color:var(--muted);font-weight:400">7</span></summary><div class="nv-group"><a href="../待办与路线图.html">待办与路线图</a><a href="../待修_2026-11-17_实测发现.html">待修_2026-11-17_实测发现</a><a href="../待修_编译与语义问题.html">待修_编译与语义问题</a><a href="../类型可见性与use逃生阀修复追踪.html">类型可见性与use逃生阀修复追踪</a><a href="../线程并发能力修复追踪.html">线程并发能力修复追踪</a><a href="../Leno语言改进建议.html">Leno语言改进建议</a><a href="../语言摩擦与隐式契约清单.html">语言摩擦与隐式契约清单</a></div></details><details open><summary>08 扩展模块（独立包） <span style="color:var(--muted);font-weight:400">29</span></summary><div class="nv-group"><a href="../扩展模块/LenoCLI.html">CLI · 命令行解析</a><a href="../扩展模块/LenoCSV.html">CSV · 表格读写</a><a href="../扩展模块/LenoCompress.html">Compress · 压缩</a><a href="../扩展模块/LenoConfig.html">Config · 配置读取</a><a href="../扩展模块/LenoContainers.html">Containers · 栈/队列/LRU</a><a href="../扩展模块/LenoCrypto.html">Crypto · 加密</a><a href="../扩展模块/LenoFS.html">FS · 文件系统/目录监控</a><a href="../扩展模块/LenoGlob.html">Glob · 通配匹配</a><a href="../扩展模块/LenoHTTP.html">HTTP · 服务端</a><a href="../扩展模块/LenoImage.html">LenoImage</a><a href="../扩展模块/LenoMarkdown.html">LenoMarkdown</a><a href="../扩展模块/LenoMusic.html">LenoMusic</a><a href="../扩展模块/LenoTar.html">LenoTar</a><a href="../扩展模块/LenoTemplate.html">LenoTemplate</a><a href="../扩展模块/LenoValidate.html">LenoValidate</a><a href="../扩展模块/LenoZlib.html">LenoZlib</a><a href="../扩展模块/LenoLog.html">Log · 日志</a><a href="../扩展模块/LenoMIME.html">MIME · 文件类型识别</a><a href="../扩展模块/LenoQR.html">QR · 二维码</a><a href="../扩展模块/LenoResult.html">Result · 错误与空值</a><a href="../扩展模块/LenoSDL3.html" class="active" aria-current="page">SDL3 · GUI 渲染</a><a href="../扩展模块/LenoStats.html">Stats · 统计</a><a href="../扩展模块/LenoSys.html">Sys · 系统/磁盘/进程</a><a href="../扩展模块/LenoTUI.html">TUI · 终端输出</a><a href="../扩展模块/LenoUUID.html">UUID · 唯一 ID</a><a href="../扩展模块/LenoXLSX.html">XLSX · Excel</a><a href="../扩展模块/LenoZip.html">Zip · 归档</a><a href="../扩展模块/LenoSqlite.html">sqlite3 · 数据库</a><a href="../扩展模块/_总览.html">扩展模块总览</a></div></details><details><summary>09 性能 · 排查 · 历史 <span style="color:var(--muted);font-weight:400">32</span></summary><div class="nv-group"><a href="../archive/FFI优化方案.html">FFI优化方案</a><a href="../archive/GC与分配优化.html">GC与分配优化</a><a href="../archive/JIT安全点与去优化_参考实现调研.html">JIT安全点与去优化_参考实现调研</a><a href="../archive/JIT实现与调试记录.html">JIT实现与调试记录</a><a href="../archive/JIT模块调用优化与bailout排查记录.html">JIT模块调用优化与bailout排查记录</a><a href="../archive/JIT闭包与upvalue设计_R5.html">JIT闭包与upvalue设计_R5</a><a href="../LENB-format-reverse-notes.html">LENB 格式逆向笔记</a><a href="../archive/leno对比.html">Leno vs Python（早期对比 · 已归档）</a><a href="../archive/Leno报错提示改进计划.html">Leno报错提示改进计划</a><a href="../archive/Leno真实项目可用性评估_2026-11-08.html">Leno真实项目可用性评估_2026-11-08</a><a href="../archive/VM字节码校验与崩溃防护设计方案.html">VM字节码校验与崩溃防护设计方案</a><a href="../VM自证与语言债_路线_2026-11.html">VM自证与语言债_路线_2026-11</a><a href="../async_await入门指南.html">async / await 入门指南</a><a href="../archive/代码生成性能排查记录.html">代码生成性能排查记录</a><a href="../archive/优化方案_内存态序列化运行.html">优化方案_内存态序列化运行</a><a href="../archive/内联器崩溃排查记录.html">内联器崩溃排查记录</a><a href="../archive/函数调用性能优化_调用帧与多返回值解构.html">函数调用性能优化_调用帧与多返回值解构</a><a href="../archive/多线程struct与模块全局变量问题记录.html">多线程struct与模块全局变量问题记录</a><a href="../大对象零拷贝共享设计.html">大对象零拷贝共享设计</a><a href="../archive/字节码优化分析.html">字节码优化分析</a><a href="../archive/字节码融合指令优化_光线追踪对象版.html">字节码融合指令优化_光线追踪对象版</a><a href="../archive/密集数据与FFI能力评估_2026-11-11.html">密集数据与FFI能力评估_2026-11-11</a><a href="../archive/性能_分支与枚举.html">性能_分支与枚举</a><a href="../archive/性能优化记录.html">性能优化记录</a><a href="../archive/性能测试总结_Leno_vs_Python.html">性能测试总结_Leno_vs_Python</a><a href="../archive/易用性痛点（TraeSign 移植实录）.html">易用性痛点（TraeSign 移植实录）</a><a href="../archive/枚举求值与模块符号表问题.html">枚举求值与模块符号表问题</a><a href="../archive/移植音乐下载器实录与待办.html">移植音乐下载器实录与待办</a><a href="../窥孔优化复盘.html">窥孔优化复盘</a><a href="../编译器崩溃排查手册.html">编译器崩溃排查手册</a><a href="../语法改进建议_2026-11-02.html">语法改进建议_2026-11-02</a><a href="../archive/语言与框架问题_Aria实战_2026-10-31.html">语言与框架问题_Aria实战_2026-10-31</a></div></details></nav>
+  <nav class="nav" id="nav" aria-label="全站文档目录"><div class="side-title">全站目录</div><details><summary>01 入门 · 先读这些 <span style="color:var(--muted);font-weight:400">14</span></summary><div class="nv-group"><a href="../Leno零基础入门.html">Leno零基础入门</a><a href="../安装与第一个项目.html">安装与第一个项目</a><a href="../常见任务cookbook.html">常见任务cookbook</a><a href="../示例程序导览.html">示例程序导览</a><a href="../Leno入门篇.html">Leno入门篇</a><a href="../Leno进阶篇.html">Leno进阶篇</a><a href="../Leno参考篇.html">Leno参考篇</a><a href="../Leno入门教程.html">Leno入门教程</a><a href="../FAQ.html">常见问题</a><a href="../idioms.html">惯用写法速查</a><a href="../语言陷阱速查.html">语言陷阱速查</a><a href="../Leno_规范草稿.html">Leno_规范草稿</a><a href="../区间口径约定.html">区间口径约定</a><a href="../Leno语法对照_Python_JS_Go.html">Leno 对照 Python / JS / Go</a></div></details><details><summary>02 模块 API 参考 <span style="color:var(--muted);font-weight:400">21</span></summary><div class="nv-group"><a href="../module_arrays.html">arrays 模块 API</a><a href="../module_asyncs.html">asyncs 模块 API</a><a href="../module_bytes.html">bytes 模块 API</a><a href="../module_cstructs.html">cstructs 模块 API</a><a href="../module_dicts.html">dicts 模块 API</a><a href="../module_dirs.html">dirs 模块 API</a><a href="../module_ffi_api.html">ffi 模块 API</a><a href="../module_files.html">files 模块 API</a><a href="../module_io.html">io 模块 API</a><a href="../module_jsons.html">jsons 模块 API</a><a href="../module_maths.html">maths 模块 API</a><a href="../module_rands.html">rands 模块 API</a><a href="../module_reflect.html">reflect 模块 API</a><a href="../module_regexs.html">regexs 模块 API</a><a href="../module_sockets.html">sockets 模块 API</a><a href="../module_strings.html">strings 模块 API</a><a href="../module_sys.html">sys 模块 API</a><a href="../module_threads_api.html">threads 模块 API</a><a href="../module_times.html">times 模块 API</a><a href="../module_types.html">types 模块 API</a><a href="../module_web.html">web 模块 API</a></div></details><details><summary>03 使用指南 <span style="color:var(--muted);font-weight:400">11</span></summary><div class="nv-group"><a href="../FFI使用指南.html">FFI使用指南</a><a href="../frozen使用指南.html">frozen使用指南</a><a href="../import使用指南.html">import 使用指南</a><a href="../threads使用指南.html">threads使用指南</a><a href="../包管理与安装使用指南.html">包管理与安装使用指南</a><a href="../单文件打包使用指南.html">单文件打包使用指南</a><a href="../并发选择指引.html">并发选择指引</a><a href="../布局配方.html">布局配方</a><a href="../Leno跨模块clib开发经验.html">Leno跨模块clib开发经验</a><a href="../加密算法示例指南.html">加密算法示例指南</a><a href="../cstruct内存布局与ABI对齐.html">C 结构体布局与 ABI 对齐（进阶）</a></div></details><details><summary>04 语言设计与实现 <span style="color:var(--muted);font-weight:400">12</span></summary><div class="nv-group"><a href="../F2_非可空与可空类型设计.html">非可空与可空类型设计（F2）</a><a href="../类型收窄与绑定语法改进.html">类型收窄与绑定语法改进</a><a href="../解构语法实现文档.html">解构语法实现文档</a><a href="../enum载荷_设计草案.html">enum 载荷（已实现）</a><a href="../注解系统与optkeys设计草案.html">注解系统与 @optkeys（已实现）</a><a href="../struct 里const可行性.html">struct 中 const 的可行性</a><a href="../struct_extend_设计草案.html">struct 继承设计草案</a><a href="../cstruct_packed_align_设计文档.html">C 结构体对齐与 packed 设计</a><a href="../错误与空值契约.html">错误与空值契约</a><a href="../单一事实来源与重复实现收敛.html">单一事实来源与重复实现收敛</a><a href="../寄存式与栈式的差异清单.html">寄存式与栈式的差异清单</a><a href="../错误堆栈追踪改进方案.html">错误堆栈追踪改进方案</a></div></details><details><summary>05 GUI · 平台 <span style="color:var(--muted);font-weight:400">15</span></summary><div class="nv-group"><a href="../LenoSDL3_Card卡片控件设计文档.html">LenoSDL3_Card卡片控件设计文档</a><a href="../archive/LenoSDL3_Table方法表断裂编译器bug排查记录.html">LenoSDL3_Table方法表断裂编译器bug排查记录</a><a href="../LenoSDL3_三个疑难排查复盘.html">LenoSDL3_三个疑难排查复盘</a><a href="../扩展模块/LenoSDL3_常用API与易踩坑速查.html">LenoSDL3_常用API与易踩坑速查</a><a href="../archive/LenoSDL3_打包后窗口句柄下发静默失效排查记录.html">LenoSDL3_打包后窗口句柄下发静默失效排查记录</a><a href="../扩展模块/LenoSDL3_控件优化清单.html">LenoSDL3_控件优化清单</a><a href="../LenoSDL3_控件实战教程.html">LenoSDL3_控件实战教程</a><a href="../LenoSDL3_窗口与控件参考.html">LenoSDL3_窗口与控件参考</a><a href="../archive/LenoSDL3_裁剪过多导致闪烁排查记录.html">LenoSDL3_裁剪过多导致闪烁排查记录</a><a href="../LenoSDL3像素直写渲染优化.html">LenoSDL3像素直写渲染优化</a><a href="../Android正经App路线.html">Android正经App路线</a><a href="../archive/Android能力实测_2026-11-18.html">Android能力实测_2026-11-18</a><a href="../LenoWeb能力缺口与修复路线.html">LenoWeb能力缺口与修复路线</a><a href="../扩展模块/LenoWeb.html">Web · HTTP/HTML/爬虫</a><a href="../archive/LenoNet_崩溃问题排查记录.html">LenoNet_崩溃问题排查记录</a></div></details><details><summary>06 案例 · 真实项目 <span style="color:var(--muted);font-weight:400">9</span></summary><div class="nv-group"><a href="../案例/Aria.html">Aria</a><a href="../案例/AriaDeployd.html">AriaDeployd</a><a href="../案例/LenoCleaner.html">LenoCleaner</a><a href="../案例/LenoDumate.html">LenoDumate</a><a href="../案例/LenoGame.html">LenoGame</a><a href="../案例/LenoMusic.html">LenoMusic</a><a href="../案例/LenoTrae.html">LenoTrae</a><a href="../案例/LenoWorkBuddy.html">LenoWorkBuddy</a><a href="../案例/_总览.html">真实项目案例总览</a></div></details><details><summary>07 开发台账 <span style="color:var(--muted);font-weight:400">7</span></summary><div class="nv-group"><a href="../待办与路线图.html">待办与路线图</a><a href="../待修_2026-11-17_实测发现.html">待修_2026-11-17_实测发现</a><a href="../待修_编译与语义问题.html">待修_编译与语义问题</a><a href="../类型可见性与use逃生阀修复追踪.html">类型可见性与use逃生阀修复追踪</a><a href="../线程并发能力修复追踪.html">线程并发能力修复追踪</a><a href="../Leno语言改进建议.html">Leno语言改进建议</a><a href="../语言摩擦与隐式契约清单.html">语言摩擦与隐式契约清单</a></div></details><details open><summary>08 扩展模块（独立包） <span style="color:var(--muted);font-weight:400">32</span></summary><div class="nv-group"><a href="../扩展模块/LenoCLI.html">CLI · 命令行解析</a><a href="../扩展模块/LenoCSV.html">CSV · 表格读写</a><a href="../扩展模块/LenoCompress.html">Compress · 压缩</a><a href="../扩展模块/LenoConfig.html">Config · 配置读取</a><a href="../扩展模块/LenoContainers.html">Containers · 栈/队列/LRU</a><a href="../扩展模块/LenoCrypto.html">Crypto · 加密</a><a href="../扩展模块/LenoFS.html">FS · 文件系统/目录监控</a><a href="../扩展模块/LenoGlob.html">Glob · 通配匹配</a><a href="../扩展模块/LenoHTTP.html">HTTP · 服务端</a><a href="../扩展模块/LenoHack.html">LenoHack</a><a href="../扩展模块/LenoHw.html">LenoHw</a><a href="../扩展模块/LenoImage.html">LenoImage</a><a href="../扩展模块/LenoMarkdown.html">LenoMarkdown</a><a href="../扩展模块/LenoMusic.html">LenoMusic</a><a href="../扩展模块/LenoTar.html">LenoTar</a><a href="../扩展模块/LenoTemplate.html">LenoTemplate</a><a href="../扩展模块/LenoValidate.html">LenoValidate</a><a href="../扩展模块/LenoWin32.html">LenoWin32</a><a href="../扩展模块/LenoZlib.html">LenoZlib</a><a href="../扩展模块/LenoLog.html">Log · 日志</a><a href="../扩展模块/LenoMIME.html">MIME · 文件类型识别</a><a href="../扩展模块/LenoQR.html">QR · 二维码</a><a href="../扩展模块/LenoResult.html">Result · 错误与空值</a><a href="../扩展模块/LenoSDL3.html" class="active" aria-current="page">SDL3 · GUI 渲染</a><a href="../扩展模块/LenoStats.html">Stats · 统计</a><a href="../扩展模块/LenoSys.html">Sys · 系统/磁盘/进程</a><a href="../扩展模块/LenoTUI.html">TUI · 终端输出</a><a href="../扩展模块/LenoUUID.html">UUID · 唯一 ID</a><a href="../扩展模块/LenoXLSX.html">XLSX · Excel</a><a href="../扩展模块/LenoZip.html">Zip · 归档</a><a href="../扩展模块/LenoSqlite.html">sqlite3 · 数据库</a><a href="../扩展模块/_总览.html">扩展模块总览</a></div></details><details><summary>09 性能 · 排查 · 历史 <span style="color:var(--muted);font-weight:400">32</span></summary><div class="nv-group"><a href="../archive/FFI优化方案.html">FFI优化方案</a><a href="../archive/GC与分配优化.html">GC与分配优化</a><a href="../archive/JIT安全点与去优化_参考实现调研.html">JIT安全点与去优化_参考实现调研</a><a href="../archive/JIT实现与调试记录.html">JIT实现与调试记录</a><a href="../archive/JIT模块调用优化与bailout排查记录.html">JIT模块调用优化与bailout排查记录</a><a href="../archive/JIT闭包与upvalue设计_R5.html">JIT闭包与upvalue设计_R5</a><a href="../LENB-format-reverse-notes.html">LENB 格式逆向笔记</a><a href="../archive/leno对比.html">Leno vs Python（早期对比 · 已归档）</a><a href="../archive/Leno报错提示改进计划.html">Leno报错提示改进计划</a><a href="../archive/Leno真实项目可用性评估_2026-11-08.html">Leno真实项目可用性评估_2026-11-08</a><a href="../archive/VM字节码校验与崩溃防护设计方案.html">VM字节码校验与崩溃防护设计方案</a><a href="../VM自证与语言债_路线_2026-11.html">VM自证与语言债_路线_2026-11</a><a href="../async_await入门指南.html">async / await 入门指南</a><a href="../archive/代码生成性能排查记录.html">代码生成性能排查记录</a><a href="../archive/优化方案_内存态序列化运行.html">优化方案_内存态序列化运行</a><a href="../archive/内联器崩溃排查记录.html">内联器崩溃排查记录</a><a href="../archive/函数调用性能优化_调用帧与多返回值解构.html">函数调用性能优化_调用帧与多返回值解构</a><a href="../archive/多线程struct与模块全局变量问题记录.html">多线程struct与模块全局变量问题记录</a><a href="../大对象零拷贝共享设计.html">大对象零拷贝共享设计</a><a href="../archive/字节码优化分析.html">字节码优化分析</a><a href="../archive/字节码融合指令优化_光线追踪对象版.html">字节码融合指令优化_光线追踪对象版</a><a href="../archive/密集数据与FFI能力评估_2026-11-11.html">密集数据与FFI能力评估_2026-11-11</a><a href="../archive/性能_分支与枚举.html">性能_分支与枚举</a><a href="../archive/性能优化记录.html">性能优化记录</a><a href="../archive/性能测试总结_Leno_vs_Python.html">性能测试总结_Leno_vs_Python</a><a href="../archive/易用性痛点（TraeSign 移植实录）.html">易用性痛点（TraeSign 移植实录）</a><a href="../archive/枚举求值与模块符号表问题.html">枚举求值与模块符号表问题</a><a href="../archive/移植音乐下载器实录与待办.html">移植音乐下载器实录与待办</a><a href="../窥孔优化复盘.html">窥孔优化复盘</a><a href="../编译器崩溃排查手册.html">编译器崩溃排查手册</a><a href="../语法改进建议_2026-11-02.html">语法改进建议_2026-11-02</a><a href="../archive/语言与框架问题_Aria实战_2026-10-31.html">语言与框架问题_Aria实战_2026-10-31</a></div></details></nav>
   <main class="content" id="top"><div class="posthead"><span class="ph-cat">08 扩展模块（独立包）</span><h1>LenoSDL3 / lib 目录说明</h1><p class="ph-lead">📦 扩展模块 （非语言内置标准库）· 包名 LenoSDL3 · import 名 "SDL3"</p><div class="ph-meta"><span>更新于 2026-12-03</span><span>适用 v0.4.0</span></div></div><blockquote>
 <p>📦 <strong>扩展模块</strong>（非语言内置标准库）· 包名 <code>LenoSDL3</code> · import 名 "SDL3"
 源 README：<code>Leno/build/leno_module/LenoSDL3/README.md</code>（本页是同步副本，改请改源）</p>
@@ -93,8 +93,2239 @@ catch e { g_lib = ffi.load(libBare(&quot;SDL3_ttf&quot;)) }
 <li>换库后跑 <code>build\leno.exe build\leno_module\run_all_tests.leno --only LenoSDL3</code>。
   <code>test_renderer_texbatch</code> 会真的建窗口并渲染 ⇒ 能证明库确实加载成功，不是只拼对了路径。</li>
 </ul>
+<h2 id="api-总表-2026-12-13-由-tools-api_docs_gen-leno-从源码补记">API 总表（2026-12-13 由 tools/api_docs_gen.leno 从源码补记）</h2>
+<blockquote>
+<p>签名直接取自 <code>LenoSDL3/lib/*.leno</code> 的 <code>export func</code>（含默认值/可空/泛型），
+说明取函数上方注释；<strong>没有注释的留空，未编造语义</strong>。人工补细节时直接改本表。</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>函数</th>
+<th>签名</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>createCalendar</code></td>
+<td><code>createCalendar(Dict opts): Calendar</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>weekdayName</code></td>
+<td><code>weekdayName(int y, int m, int d, Array[string] names): string</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>createPopMenu</code></td>
+<td><code>createPopMenu(Dict opts): PopMenu</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>menuFade</code></td>
+<td><code>menuFade(): float</code></td>
+<td>菜单（下拉/右键）弹出淡入的进度（0~1）—— 自测断言用（2026-11-27）</td>
+</tr>
+<tr>
+<td><code>createCheckBox</code></td>
+<td><code>createCheckBox(Dict opts): CheckBox</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>createButton</code></td>
+<td><code>createButton(Dict opts): Button</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>createLabel</code></td>
+<td><code>createLabel(Dict opts): Label</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>edit_set_marks</code></td>
+<td><code>edit_set_marks(Edit e, Array[int] ls)</code></td>
+<td>★ 2026-12-11：行号栏书签（Edit 方法数已满 ⇒ 走模块级自由函数，见 sdl_edit 文件尾）</td>
+</tr>
+<tr>
+<td><code>edit_set_marks_color</code></td>
+<td><code>edit_set_marks_color(Edit e, Color c)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>edit_on_gutter</code></td>
+<td><code>edit_on_gutter(Edit e, func(int, int):void cb)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>createEdit</code></td>
+<td><code>createEdit(Dict opts): Edit</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>createRadioButton</code></td>
+<td><code>createRadioButton(Dict opts): RadioButton</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>createToggle</code></td>
+<td><code>createToggle(Dict opts): Toggle</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>createSlider</code></td>
+<td><code>createSlider(Dict opts): Slider</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>createProgressBar</code></td>
+<td><code>createProgressBar(Dict opts): ProgressBar</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>createListBox</code></td>
+<td><code>createListBox(Dict opts): ListBox</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>createComboBox</code></td>
+<td><code>createComboBox(Dict opts): ComboBox</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>createPanel</code></td>
+<td><code>createPanel(Dict opts): Panel</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>createTabControl</code></td>
+<td><code>createTabControl(Dict opts): TabControl</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>createSpinBox</code></td>
+<td><code>createSpinBox(Dict opts): SpinBox</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>createTable</code></td>
+<td><code>createTable(Dict opts): Table</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>closeContextMenus</code></td>
+<td><code>closeContextMenus(Ptr[u8] hwnd)</code></td>
+<td><strong>不看宿主还在不在</strong> ⇒ 宿主被换页/隐藏后菜单会继续留在屏幕上、还点不动 ✗ 传 null = 关掉所有窗口的（应用换页时最省事 ✓）</td>
+</tr>
+<tr>
+<td><code>createScrollView</code></td>
+<td><code>createScrollView(Dict opts): ScrollView</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>createVirtualGrid</code></td>
+<td><code>createVirtualGrid(Dict opts): VirtualGrid</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>createTreeView</code></td>
+<td><code>createTreeView(Dict opts): TreeView</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>createBarChart</code></td>
+<td><code>createBarChart(Dict opts): BarChart</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>createLineChart</code></td>
+<td><code>createLineChart(Dict opts): LineChart</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>createPieChart</code></td>
+<td><code>createPieChart(Dict opts): PieChart</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>createTray</code></td>
+<td><code>createTray(Dict opts): Tray</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>createImageView</code></td>
+<td><code>createImageView(Dict opts): ImageView</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>imageCacheCount</code></td>
+<td><code>imageCacheCount(): int</code></td>
+<td>图片纹理共享缓存（2026-10-27 补）：同一路径的 ImageView 共用一个纹理， 整页重建后不必重新解码 ⇒ 不再"重建即闪" ✓</td>
+</tr>
+<tr>
+<td><code>setImageCacheMax</code></td>
+<td><code>setImageCacheMax(int n)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>imageCacheRefOf</code></td>
+<td><code>imageCacheRefOf(Ptr[u8] t): int</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>createSeparator</code></td>
+<td><code>createSeparator(Dict opts): Separator</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>createBadge</code></td>
+<td><code>createBadge(Dict opts): Badge</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>createAlert</code></td>
+<td><code>createAlert(Dict opts): Alert</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>createSteps</code></td>
+<td><code>createSteps(Dict opts): Steps</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>createScrim</code></td>
+<td><code>createScrim(Dict opts): Scrim</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>createLinkButton</code></td>
+<td><code>createLinkButton(Dict opts): LinkButton</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>createSpinner</code></td>
+<td><code>createSpinner(Dict opts): Spinner</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>createRingProgress</code></td>
+<td><code>createRingProgress(Dict opts): RingProgress</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>createGroupBox</code></td>
+<td><code>createGroupBox(Dict opts): GroupBox</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>createGridLayout</code></td>
+<td><code>createGridLayout(Dict opts): GridLayout</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>createCard</code></td>
+<td><code>createCard(Dict opts): Card</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>createSplitter</code></td>
+<td><code>createSplitter(Dict opts): Splitter</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>createDragHint</code></td>
+<td><code>createDragHint(Dict opts): DragHint</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>createTitleBar</code></td>
+<td><code>createTitleBar(Dict opts): TitleBar</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>parseTitleBarActions</code></td>
+<td><code>parseTitleBarActions(Array[Dict] src): Array[TitleBarAction]</code></td>
+<td>标题栏「动作按钮」的两个纯函数也透出去（调用方/示例/测试都靠同一份判定 ✓，2026-10-07 ✓）</td>
+</tr>
+<tr>
+<td><code>is_builtin_icon</code></td>
+<td><code>is_builtin_icon(string n): bool</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>createCanvas</code></td>
+<td><code>createCanvas(Dict opts): Canvas</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>isTrayEntryChecked</code></td>
+<td><code>isTrayEntryChecked(Ptr[u8] e): bool</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>isTrayEntryEnabled</code></td>
+<td><code>isTrayEntryEnabled(Ptr[u8] e): bool</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>setTrayEntryEnabled</code></td>
+<td><code>setTrayEntryEnabled(Ptr[u8] e, bool v)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>setTrayEntryLabel</code></td>
+<td><code>setTrayEntryLabel(Ptr[u8] e, string l)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>setTrayEntryChecked</code></td>
+<td><code>setTrayEntryChecked(Ptr[u8] e, bool v)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>clickTrayEntry</code></td>
+<td><code>clickTrayEntry(Ptr[u8] e)</code></td>
+<td>模拟点击托盘条目（同步执行其回调）—— 托盘应用的无头自测入口 ✓</td>
+</tr>
+<tr>
+<td><code>interceptTrayClick</code></td>
+<td><code>interceptTrayClick(): bool</code></td>
+<td>先 createTray，再调本函数开拦截；<strong>不要调 tray.getMenu()</strong>（不建菜单 ⇒ SDL 永不开它的 模态菜单 ⇒ 画面不冻结 ✓）。之后在主循环里 pollTrayClick() 取"图标被点 + 光标位置" ✓</td>
+</tr>
+<tr>
+<td><code>releaseTrayClick</code></td>
+<td><code>releaseTrayClick()</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>pollTrayClick</code></td>
+<td><code>pollTrayClick(): Array</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>clickTrayIcon</code></td>
+<td><code>clickTrayIcon(int kind = 2): bool</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>setTipDelay</code></td>
+<td><code>setTipDelay(int ms)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>tipReport</code></td>
+<td><code>tipReport(string text, float ax, float ay)</code></td>
+<td>手动指定提示气泡（2026-10-27 补）：给"进度条悬停显示时间"这类<strong>内容随光标变化</strong>的提示用 on_hover 拿到光标处的值 ⇒ 格式化后调 tipReport(text, x, y)；鼠标离开时 tipClear() ✓</td>
+</tr>
+<tr>
+<td><code>tipClear</code></td>
+<td><code>tipClear()</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>tipReportEx</code></td>
+<td><code>tipReportEx(string owner, string text, float ax, float ay)</code></td>
+<td>带<strong>归属者</strong>的版本（推荐）：气泡归 owner，别处清不掉，只受 'tipClearEx(owner)' 管 ✓ on_hover 这类"手动弹气泡"的回调必须用它 —— 用无条件 tipClear 会把别人的提示一起清掉 ✗</td>
+</tr>
+<tr>
+<td><code>tipSetWindow</code></td>
+<td><code>tipSetWindow(int wid)</code></td>
+<td>应用<strong>主动</strong>弹气泡（如异步 LSP hover）时，没有真实 mouse motion 帮你设置窗口 ID ⇒ 要自己设， 否则 tipRender 因 'wid != _tipWindowId' 直接跳过绘制。真实 motion 时会由 Window 再设一遍。</td>
+</tr>
+<tr>
+<td><code>tipClearEx</code></td>
+<td><code>tipClearEx(string owner)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>tipOwner</code></td>
+<td><code>tipOwner(): string</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>tipVisible</code></td>
+<td><code>tipVisible(): bool</code></td>
+<td>诊断：提示气泡当前是否已显示 / 当前文本（排障"没弹出来"用 ✓）</td>
+</tr>
+<tr>
+<td><code>tipFade</code></td>
+<td><code>tipFade(): float</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>tipText</code></td>
+<td><code>tipText(): string</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>toast</code></td>
+<td><code>toast(string text)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>toastKind</code></td>
+<td><code>toastKind(string text, int kind)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>toastFull</code></td>
+<td><code>toastFull(string text, int kind = 0, int ms = 2400, int pos = 0)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>toastClear</code></td>
+<td><code>toastClear()</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>setToastDuration</code></td>
+<td><code>setToastDuration(int ms)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>setToastMargin</code></td>
+<td><code>setToastMargin(float px)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>setToastMaxWidth</code></td>
+<td><code>setToastMaxWidth(float px)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>setToastPosition</code></td>
+<td><code>setToastPosition(int pos)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>setToastFontSize</code></td>
+<td><code>setToastFontSize(float px)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>toastVisible</code></td>
+<td><code>toastVisible(): bool</code></td>
+<td>诊断（自检/排障）：分得清"没弹出来"与"弹了但被清/没画" ✓</td>
+</tr>
+<tr>
+<td><code>toastCurrent</code></td>
+<td><code>toastCurrent(): string</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>frameId</code></td>
+<td><code>frameId(): int</code></td>
+<td>全局帧号（每帧 +1）：量实际帧率 / 判断动画是否在跑（≈ 帧数 ÷ 时间）✓</td>
+</tr>
+<tr>
+<td><code>createHBox</code></td>
+<td><code>createHBox(Dict opts): HBox</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>createVBox</code></td>
+<td><code>createVBox(Dict opts): VBox</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>createAnchorBox</code></td>
+<td><code>createAnchorBox(Dict opts): AnchorBox</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>createOverlayDialog</code></td>
+<td><code>createOverlayDialog(Dict opts): OverlayDialog</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>createDialogWindow</code></td>
+<td><code>createDialogWindow(Dict style): Window</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>createModelessDialog</code></td>
+<td><code>createModelessDialog(Dict style): Window</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>runModal</code></td>
+<td><code>runModal(Window win, any onEvent, any onRender): bool</code></td>
+<td>'isRunLoopActive' 的说明）⇒ 异步路径下结果必须由按钮/关闭回调交出 ✓ 返回 bool：true = 真的阻塞跑完模态循环；false = 主循环已在跑、只注册了窗口（★ 2026-11-08）</td>
+</tr>
+<tr>
+<td><code>isRunLoopActive</code></td>
+<td><code>isRunLoopActive(): bool</code></td>
+<td>主循环是否已在运行（'runModal' 是否只是个"注册"动作）</td>
+</tr>
+<tr>
+<td><code>modState</code></td>
+<td><code>modState(): int</code></td>
+<td>但那里没有 Event 可问 —— 以前只能应用自己开 FFI 调 SDL_GetModState。 位口径与 Event.keyMod() 一致：LSHIFT=1 / RSHIFT=2 / LCTRL=64 / RCTRL=128 / LALT=256 / RALT=512。</td>
+</tr>
+<tr>
+<td><code>dialogLabel</code></td>
+<td><code>dialogLabel(string text, float fontSize, Color color = 0, int align = 0): Label</code></td>
+<td>==================== 对话框布局辅助工具（转发 sdl_dialog） ====================</td>
+</tr>
+<tr>
+<td><code>dialogPropRow</code></td>
+<td><code>dialogPropRow(string label, string value, float maxW): HBox</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>dialogButtonRow</code></td>
+<td><code>dialogButtonRow(Array[Button] buttons, float spacing = 8.0): HBox</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>dialogSpacer</code></td>
+<td><code>dialogSpacer(): Label</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>testClickAt</code></td>
+<td><code>testClickAt(int wid, float x, float y): bool</code></td>
+<td>自测用：向某窗口注入鼠标事件（<strong>客户区</strong>坐标 ✓；详见 sdl_window 的同名函数）</td>
+</tr>
+<tr>
+<td><code>testRightClickAt</code></td>
+<td><code>testRightClickAt(int wid, float x, float y): bool</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>testMouseAt</code></td>
+<td><code>testMouseAt(int wid, float x, float y, bool pressed): bool</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>testDblClickAt</code></td>
+<td><code>testDblClickAt(int wid, float x, float y, int button = 1): bool</code></td>
+<td>★ 2026-11-28：注入一次<strong>双击</strong>（四条事件：down/up clicks=1 + down/up clicks=2） 此前 'clicks' 写死 1 ⇒ Table/Canvas/TreeView/标题栏/Edit 的双击路径全都无法自动回归 ✗</td>
+</tr>
+<tr>
+<td><code>testMoveAt</code></td>
+<td><code>testMoveAt(int wid, float x, float y, int buttons = 0): bool</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>testTouchDown</code></td>
+<td><code>testTouchDown(int wid, float x, float y): bool</code></td>
+<td>★ 2026-11-21：注入<strong>手指</strong>触点（自测用，与 Android 真实手指同一条代码路径 ✓） ⚠ 一帧一个事件：down → move ×N → up（同帧多条 motion 会被主循环合并成一条 ✗）</td>
+</tr>
+<tr>
+<td><code>testTouchUp</code></td>
+<td><code>testTouchUp(int wid, float x, float y): bool</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>testTouchMove</code></td>
+<td><code>testTouchMove(int wid, float x, float y): bool</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>testWheelAt</code></td>
+<td><code>testWheelAt(int wid, float x, float y, float dy, int mod = 0): bool</code></td>
+<td>★ 2026-11-01：注入一次鼠标滚轮（'dy' 负 = 向下滚）—— 验"滚到底自动加载" ✓</td>
+</tr>
+<tr>
+<td><code>testFocusLost</code></td>
+<td><code>testFocusLost(int wid): bool</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>testKeyDown</code></td>
+<td><code>testKeyDown(int wid, int scancode, int mod = 0): bool</code></td>
+<td>★ 2026-10-13：注入一次按键（焦点链 Tab / Shift+Tab / Enter / Space 的自动回归要用 ✓）</td>
+</tr>
+<tr>
+<td><code>testGlobalEvent</code></td>
+<td><code>testGlobalEvent(int evType): bool</code></td>
+<td>这些在桌面上永远不会自然发生，却决定手机上会不会白烧电、离屏纹理会不悬空 ⇒ 要能自动化 ✓ 例：'testGlobalEvent(EventType.DID_ENTER_BACKGROUND)'</td>
+</tr>
+<tr>
+<td><code>isBackgrounded</code></td>
+<td><code>isBackgrounded(): bool</code></td>
+<td>当前是否处于"后台"（切出去后框架停止出帧 ✓）</td>
+</tr>
+<tr>
+<td><code>testFocusGained</code></td>
+<td><code>testFocusGained(int wid): bool</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>testLastAppliedCursor</code></td>
+<td><code>testLastAppliedCursor(): int</code></td>
+<td>★ 2026-10-13：读<strong>上一次真正应用</strong>的光标 kind（-1 = 从未应用过 ✓）—— "悬停是手型、按下去不能变成箭头"这条回归要用 ✓（用法见 'leno_gui/自测/test_cursor_press.leno'）</td>
+</tr>
+<tr>
+<td><code>testLastAppliedReq</code></td>
+<td><code>testLastAppliedReq(): int</code></td>
+<td>诊断用：上一次应用光标时的<strong>两个来源</strong>（无人请求 / 被强制 ⇒ -1 ✓）</td>
+</tr>
+<tr>
+<td><code>testLastAppliedForce</code></td>
+<td><code>testLastAppliedForce(): int</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>dialogTitleBar</code></td>
+<td><code>dialogTitleBar(Window dlg2, string title): TitleBar</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>dialogTitleBarEx</code></td>
+<td><code>dialogTitleBarEx(Window dlg2, string title, any style): TitleBar</code></td>
+<td>可覆盖配色的版本（2026-11-27 反哺 Aria 登录窗白底标题栏；style = Dict 或 null）</td>
+</tr>
+<tr>
+<td><code>dialogFramePaint</code></td>
+<td><code>dialogFramePaint(Renderer r, int w, int h)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>msgBox</code></td>
+<td><code>msgBox(string title, Array[string] lines, string okText, string cancelText, bool danger, func():void onOk)</code></td>
+<td>★ 回调式：onOk 在用户点主按钮之后触发（<strong>不要</strong>写成 'if msgBox(...) {}' —— 主循环已跑时 runModal 立即返回 ⇒ 那样恒判 false、点确认毫无反应 ✗，这是实测踩过的坑 ✓）</td>
+</tr>
+<tr>
+<td><code>msgBoxIn</code></td>
+<td><code>msgBoxIn(Window parent, string title, Array[string] lines, string okText, string cancelText, bool danger, func():void onOk)</code></td>
+<td>★ 2026-12-02：浮层版确认框 —— 画在 'parent' 窗口里（不开第二个 OS 窗口；参数/回调同 msgBox）</td>
+</tr>
+<tr>
+<td><code>pickColor</code></td>
+<td><code>pickColor(Dict opts, func(Color):void onPick)</code></td>
+<td>⚠ 别把回调塞进 Dict：'opts.get(...) as func(Color):void' 实测恒为 null（见 sdl_colorpicker 的注释） 面板：8 个常用色板 + R/G/B/A 滑杆 + 实时预览 + 十六进制值；取消 / ESC / ✕ 不回调 ✓</td>
+</tr>
+<tr>
+<td><code>pickColorOverlay</code></td>
+<td><code>pickColorOverlay(Window win, Dict opts, func(Color):void onPick)</code></td>
+<td>★ 2026-12-06：<strong>窗口内浮层</strong>版取色（不新开 OS 窗口）—— 同一套面板挂在 OverlayDialog 上。 桌面应用里"点色块改颜色"应该用这个；pickColor 留给需要独立窗口的场合（或移动端）。</td>
+</tr>
+<tr>
+<td><code>pickFontOverlay</code></td>
+<td><code>pickFontOverlay(Window win, Dict opts, func(string, float):void onPick)</code></td>
+<td>pickFontOverlay(app.win, {font_path: 当前, font_size: 当前字号}, func(string path, float size) { ... })</td>
+</tr>
+<tr>
+<td><code>font_files</code></td>
+<td><code>font_files(): Array[string]</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>createFontBox</code></td>
+<td><code>createFontBox(Dict opts): FontBox</code></td>
+<td>字体框：显示用选中字体渲染的样例文字，点一下由应用弹 pickFontOverlay（与颜色色块同用法）</td>
+</tr>
+<tr>
+<td><code>schema_keys</code></td>
+<td><code>schema_keys(string typ): Array[string]</code></td>
+<td>sdl_ui 的 .ui 加载、LenoIDE 设计器的属性行/默认值/中文名、文档 都从这里派生。 别在别处再抄一份键表/默认值 —— 那正是这次整治的"漂移"根源。</td>
+</tr>
+<tr>
+<td><code>schema_has</code></td>
+<td><code>schema_has(string typ, string key): bool</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>schema_scope</code></td>
+<td><code>schema_scope(string typ, string key): string</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>schema_def</code></td>
+<td><code>schema_def(string typ, string key): string</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>schema_typed_kind</code></td>
+<td><code>schema_typed_kind(string typ, string key): string</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>schema_kind</code></td>
+<td><code>schema_kind(string key): string</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>schema_label</code></td>
+<td><code>schema_label(string key): string</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>schema_choices</code></td>
+<td><code>schema_choices(string key): Array[string]</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>schema_choice_labels</code></td>
+<td><code>schema_choice_labels(string key): Array[string]</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>init</code></td>
+<td><code>init(int flags = 32): bool</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>initVideo</code></td>
+<td><code>initVideo(): bool</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>quit</code></td>
+<td><code>quit()</code></td>
+<td>外部 bat 替换 exe 时文件被占用、连续 15 次 move 全失败（30 秒后写 aria_update.err）。 要退出程序请用 <strong>'requestExit()'</strong>（下面那个：置 _exitRequested，让 win.run 返回）。</td>
+</tr>
+<tr>
+<td><code>exitApp</code></td>
+<td><code>exitApp()</code></td>
+<td>★ 2026-11-08：语义明确的退出入口 —— 名字直说"退出应用"，避免再有人误用 quit()。 等价于 requestExit()（deployd 那种"启动-停止"也走这个）✓</td>
+</tr>
+<tr>
+<td><code>frameTotal</code></td>
+<td><code>frameTotal(): int</code></td>
+<td>★ 2026-11-08 诊断：累计渲染帧数 + 当前定时器明细（排查空闲 CPU 占用用）</td>
+</tr>
+<tr>
+<td><code>timerDump</code></td>
+<td><code>timerDump(): string</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>getError</code></td>
+<td><code>getError(): string</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>getDisplayPixelDensity</code></td>
+<td><code>getDisplayPixelDensity(): float</code></td>
+<td>应用一般<strong>不需要</strong>自己调 —— 框架的 'Window.getSize()' / 'Renderer' 已按它换算 ✓ （'contentScale' 在 Android 上不可信：'SDL_GetWindowDisplayScale' 实测恒返回 1.0）</td>
+</tr>
+<tr>
+<td><code>delay</code></td>
+<td><code>delay(int ms)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>getTicks</code></td>
+<td><code>getTicks(): int</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>renderDrivers</code></td>
+<td><code>renderDrivers(): Array[string]</code></td>
+<td>本机可用的渲染驱动名（排查/自测用：看 SDL_RENDER_DRIVER 这类名字对应哪个真实驱动 ✓）</td>
+</tr>
+<tr>
+<td><code>startTextInput</code></td>
+<td><code>startTextInput(Ptr[u8] w): bool</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>stopTextInput</code></td>
+<td><code>stopTextInput(Ptr[u8] w): bool</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>setTextInputArea</code></td>
+<td><code>setTextInputArea(Ptr[u8] w, Ptr[u8] rect, int cursor): bool</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>getMouseState</code></td>
+<td><code>getMouseState(): int</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>currentMousePos</code></td>
+<td><code>currentMousePos(): [float, float]</code></td>
+<td>★ 2026-12-06：拖放要"当前指针位置 + 左键是否还按着"（设计器把工具箱拖到预览上）</td>
+</tr>
+<tr>
+<td><code>load_ui</code></td>
+<td><code>load_ui(string path): UiWindow</code></td>
+<td>★ 2026-12-06：一个窗口一个 .ui —— 从 JSON 建窗口，行为在 .leno 里按 id 绑定</td>
+</tr>
+<tr>
+<td><code>load_ui_overlay</code></td>
+<td><code>load_ui_overlay(Window host, string path): UiWindow</code></td>
+<td>★ 2026-12-08：浮层 .ui（kind: "overlay"）→ OverlayDialog，挂到 host 窗口；用法同 load_ui</td>
+</tr>
+<tr>
+<td><code>load_ui_dialog</code></td>
+<td><code>load_ui_dialog(Window host, string path): UiWindow</code></td>
+<td>★ 2026-12-08：同一份 .ui → <strong>真对话框窗口</strong>（独立 OS 弹窗，模态）；show() 弹出 / close() 关闭</td>
+</tr>
+<tr>
+<td><code>ui_opts</code></td>
+<td><code>ui_opts(Dict d): Dict</code></td>
+<td>★ 2026-12-06：'.ui' 节点 → createXxx 的 opts（LenoIDE 设计器的真控件预览直接复用， 保证"设计器能改的键"和"运行时认的键"是<strong>同一份表</strong>，不会再各写一份然后漂移）</td>
+</tr>
+<tr>
+<td><code>ui_events</code></td>
+<td><code>ui_events(string typ): Array[string]</code></td>
+<td>控件支持的事件名（设计器双击弹窗列事件用；与运行时 bind 派发表同源）</td>
+</tr>
+<tr>
+<td><code>tipReportSpans</code></td>
+<td><code>tipReportSpans(string owner, string text, Array[Array[TipSpan]] spans, float ax, float ay)</code></td>
+<td>带颜色的气泡（LSP hover 用）：spans[i] 与 text 的第 i 行一一对应</td>
+</tr>
+<tr>
+<td><code>tipReportSpansNow</code></td>
+<td><code>tipReportSpansNow(string owner, string text, Array[Array[TipSpan]] spans, float ax, float ay)</code></td>
+<td>★ 2026-12-08：立即显示的气泡（LenoIDE 输入参数提示用，详见 sdl_tooltip.tipReportSpansNow）</td>
+</tr>
+<tr>
+<td><code>mouseLeftDown</code></td>
+<td><code>mouseLeftDown(): bool</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>getGlobalMouseState</code></td>
+<td><code>getGlobalMouseState(): int</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>getDisplayUsableAt</code></td>
+<td><code>getDisplayUsableAt(int x, int y): [int, int, int, int]</code></td>
+<td>⚠ 这里同样"先解构再 return"：直接转发在老版 leno.exe 上会报假的"类型不匹配" （2026-11-16 已在语言侧修好，详见 sdl_core.leno 里那段说明）⇒ 保留显式解构以兼容旧 VM ✓</td>
+</tr>
+<tr>
+<td><code>getDisplayUsable</code></td>
+<td><code>getDisplayUsable(int displayId): [int, int, int, int]</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>showCursor</code></td>
+<td><code>showCursor(): bool</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>hideCursor</code></td>
+<td><code>hideCursor(): bool</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>cursorVisible</code></td>
+<td><code>cursorVisible(): bool</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>warpMouse</code></td>
+<td><code>warpMouse(Ptr[u8] w, float x, float y): bool</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>setSystemCursor</code></td>
+<td><code>setSystemCursor(int kind): Ptr[u8]</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>showMessageBox</code></td>
+<td><code>showMessageBox(string title, string msg, int flags = 0)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>setPopupCapture</code></td>
+<td><code>setPopupCapture(float x, float y, float w, float h)</code></td>
+<td>· 应用在事件回调里<strong>直投</strong>给浮层控件（如 'lb.process(ev)'）时没有上下文 ⇒ 落到"无窗口"槽 ⇒ 'inPopupCapture' 返回 false ⇒ 直投能正常生效 ✓（这正是自定义浮层要的 ✓）</td>
+</tr>
+<tr>
+<td><code>clearPopupCapture</code></td>
+<td><code>clearPopupCapture()</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>inPopupCapture</code></td>
+<td><code>inPopupCapture(float mx, float my): bool</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>setDispatchWindow</code></td>
+<td><code>setDispatchWindow(int wid)</code></td>
+<td>派发/渲染上下文（框架内部用；自检也用它来模拟"某个窗口"的判定 ✓）</td>
+</tr>
+<tr>
+<td><code>clearDispatchWindow</code></td>
+<td><code>clearDispatchWindow()</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>dispatchWid</code></td>
+<td><code>dispatchWid(): int</code></td>
+<td>★ 2026-11-17：'markFrameRedraw()' 的归属就是看它 —— 有上下文 ⇒ 只脏那个窗口。 自测/诊断可用（断言"定时器回调里应当 -1 ⇒ 退回全局重绘" ✓）</td>
+</tr>
+<tr>
+<td><code>markFrameRedraw</code></td>
+<td><code>markFrameRedraw()</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>requestRedraw</code></td>
+<td><code>requestRedraw()</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>requestRedrawWindow</code></td>
+<td><code>requestRedrawWindow(int wid)</code></td>
+<td>（实测：Aria 桌面歌词 20fps 时主窗口跟着全量重绘，CPU 3% → 10%）。 wid 取自 'win.getID()'；'Window.redraw()' 是同一件事的便捷写法 ✓</td>
+</tr>
+<tr>
+<td><code>consumeRedrawRequest</code></td>
+<td><code>consumeRedrawRequest(): bool</code></td>
+<td>取出并清除"待重绘"标志（自检/诊断用：可断言"这一帧跑完后是否还欠一帧" ✓） 场景：动画控件必须在"动画未结束时"每帧再请求一帧，否则事件循环会挂起 ✗（见 sdl_scrollview.leno ✓）</td>
+</tr>
+<tr>
+<td><code>requestExit</code></td>
+<td><code>requestExit()</code></td>
+<td>请求主循环退出（销毁所有窗口并返回；托盘回调/定时器等非 onEvent 上下文用 ✓）</td>
+</tr>
+<tr>
+<td><code>getClipboardText</code></td>
+<td><code>getClipboardText(): string</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>setClipboardText</code></td>
+<td><code>setClipboardText(string t): bool</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>getPerfCounter</code></td>
+<td><code>getPerfCounter(): int</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>getPerfFrequency</code></td>
+<td><code>getPerfFrequency(): int</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>getTicksNS</code></td>
+<td><code>getTicksNS(): int</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>hasClipboardText</code></td>
+<td><code>hasClipboardText(): bool</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>createVirtualWindow</code></td>
+<td><code>createVirtualWindow(Dict opts): Window</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>isVirtual</code></td>
+<td><code>isVirtual(int wid): bool</code></td>
+<td>该窗口 ID 是否是虚拟子窗口（虚拟窗口没有 OS 窗口句柄，'getID()' 是框架发的合成 ID ✓）</td>
+</tr>
+<tr>
+<td><code>setDensityOverride</code></td>
+<td><code>setDensityOverride(float v)</code></td>
+<td>典型 2.75），桌面恒 1.0（桌面 SDL 已给逻辑尺寸，再除会缩小界面 ✗）。 只有测试/调试需要"在桌面上跑 Android 的坐标换算路径"时才设它 ✓</td>
+</tr>
+<tr>
+<td><code>getDensityOverride</code></td>
+<td><code>getDensityOverride(): float</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>createWindow</code></td>
+<td><code>createWindow(Dict opts): Window</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>setRoot</code></td>
+<td><code>setRoot(Window win, Widget root)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>setRootAt</code></td>
+<td><code>setRootAt(Window win, Widget root, float ox, float oy)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>pushModal</code></td>
+<td><code>pushModal(int w)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>popModalIfTop</code></td>
+<td><code>popModalIfTop(int w)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>dumpLayout</code></td>
+<td><code>dumpLayout(Widget c)</code></td>
+<td>布局调试：打印任意控件子树的布局（尺寸 + flex 参数 + 剩余空间诊断 ✓）；窗口用 win.dumpLayout() ✓</td>
+</tr>
+<tr>
+<td><code>setModalWid</code></td>
+<td><code>setModalWid(int w)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>getModalWid</code></td>
+<td><code>getModalWid(): int</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>createRenderer</code></td>
+<td><code>createRenderer(Ptr[u8] w): Renderer</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>getBatchFillSubmits</code></td>
+<td><code>getBatchFillSubmits(): int</code></td>
+<td>批处理统计（转发自 sdl_renderer 模块级全局函数）</td>
+</tr>
+<tr>
+<td><code>getBatchFillBatched</code></td>
+<td><code>getBatchFillBatched(): int</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>getBatchOutSubmits</code></td>
+<td><code>getBatchOutSubmits(): int</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>getBatchOutBatched</code></td>
+<td><code>getBatchOutBatched(): int</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>getBatchLineSubmits</code></td>
+<td><code>getBatchLineSubmits(): int</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>getBatchLineBatched</code></td>
+<td><code>getBatchLineBatched(): int</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>getBatchTexSubmits</code></td>
+<td><code>getBatchTexSubmits(): int</code></td>
+<td>★ 2026-12-11：文字/图片批（tex）的提交次数也要能读 —— 滚动卡顿定位时 "每帧多少个 draw call"是关键指标（Aria 发现页实测 ~140 次/帧 ✗）</td>
+</tr>
+<tr>
+<td><code>getBatchTexBatched</code></td>
+<td><code>getBatchTexBatched(): int</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>_dbgLinePtr</code></td>
+<td><code>_dbgLinePtr(Renderer r): Ptr[f32]</code></td>
+<td>调试：暴露行批处理缓冲（供坐标级回归测试读回 float 比对，验证后可删除）</td>
+</tr>
+<tr>
+<td><code>_dbgLineCount</code></td>
+<td><code>_dbgLineCount(Renderer r): int</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>_dbgTexIdxPtr</code></td>
+<td><code>_dbgTexIdxPtr(): Ptr[u8]</code></td>
+<td>调试：文字批处理的索引缓冲（回归"每矩形 4k,4k+1,4k+2,4k,4k+2,4k+3"这个模式）</td>
+</tr>
+<tr>
+<td><code>_dbgTexIdxCount</code></td>
+<td><code>_dbgTexIdxCount(): int</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>createEvent</code></td>
+<td><code>createEvent(): Event</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>createFont</code></td>
+<td><code>createFont(string p, float s): Font</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>createFontAuto</code></td>
+<td><code>createFontAuto(float s): Font</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>acquireFont</code></td>
+<td><code>acquireFont(string p, float s): Font</code></td>
+<td>引用计数版字体获取/释放：acquire 时 +1，release 时 -1，归零才真正关闭并从池摘除， 避免共享字体被任一持有方直接 close 误关。控件内部统一使用此组 API。</td>
+</tr>
+<tr>
+<td><code>acquireFontAuto</code></td>
+<td><code>acquireFontAuto(float s): Font</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>releaseFont</code></td>
+<td><code>releaseFont(Font f)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>setUIFontScale</code></td>
+<td><code>setUIFontScale(float s)</code></td>
+<td>★ 2026-12-02：全局 UI 字号缩放（0.8–1.2；控件按各自 font_size 请求，这里统一乘系数）</td>
+</tr>
+<tr>
+<td><code>setUiFont</code></td>
+<td><code>setUiFont(string p)</code></td>
+<td>按 face index 加载 ttc 里的第 n 个字面（0 = 第一个） 全局 UI 字体覆盖：应用可换成雅黑 Light / 等线 / 自带 ttf ✓</td>
+</tr>
+<tr>
+<td><code>uiFontPath</code></td>
+<td><code>uiFontPath(): string</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>defaultCjkFont</code></td>
+<td><code>defaultCjkFont(): string</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>defaultCjkFontLight</code></td>
+<td><code>defaultCjkFontLight(): string</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>createTextTexture</code></td>
+<td><code>createTextTexture(Ptr[u8] ren, Font f, string t, int r, int g, int b): TextTexture</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>createTextTextureWrapped</code></td>
+<td><code>createTextTextureWrapped(Ptr[u8] ren, Font f, string t, int r, int g, int b, int wrapW): TextTexture</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>createGlyphTexture</code></td>
+<td><code>createGlyphTexture(Ptr[u8] ren, Font f, int glyph, int r, int g, int b): TextTexture</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>createTextTextureSolid</code></td>
+<td><code>createTextTextureSolid(Ptr[u8] ren, Font f, string t, int r, int g, int b): TextTexture</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>createTextTextureShaded</code></td>
+<td><code>createTextTextureShaded(Ptr[u8] ren, Font f, string t, int fr, int fg, int fb, int br, int bg, int bb): TextTexture</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>ttfInit</code></td>
+<td><code>ttfInit(): bool</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>ttfQuit</code></td>
+<td><code>ttfQuit()</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>ttfLib</code></td>
+<td><code>ttfLib(): sdl3_ttf</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>loadAnim</code></td>
+<td><code>loadAnim(Ptr[u8] renderer, string path, bool loop = true): Anim</code></td>
+<td>返回 Anim：'a.tick(dt)' / 'a.drawTo(ren, x, y, w, h)' / 'a.destroySelf()' 静态图也能加载（1 帧）；无显示器/解码失败 ⇒ 'a.ok == false'（不抛）</td>
+</tr>
+<tr>
+<td><code>newAnim</code></td>
+<td><code>newAnim(): Anim</code></td>
+<td>空动画（手工组装帧用：'var a = SDL3.newAnim()' 后自己填 frames/delays）</td>
+</tr>
+<tr>
+<td><code>loadFramesAnim</code></td>
+<td><code>loadFramesAnim(Ptr[u8] renderer, Array[string] paths, int delayMs): Anim</code></td>
+<td>PNG 序列动画（webm/gif 放不了时的通用替代：抽帧后用这个播）</td>
+</tr>
+<tr>
+<td><code>loadImage</code></td>
+<td><code>loadImage(string path): Ptr[u8]</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>loadImageTexture</code></td>
+<td><code>loadImageTexture(Ptr[u8] ren, string path): Ptr[u8]</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>textureFromPixels</code></td>
+<td><code>textureFromPixels(Ptr[u8] ren, int w, int h, Array[int] px): Ptr[u8]</code></td>
+<td>像素直传（LenoImage 的 BGRA px → 纹理）；loadImageTexture 现在也走这条</td>
+</tr>
+<tr>
+<td><code>setTextureScaleMode</code></td>
+<td><code>setTextureScaleMode(Ptr[u8] tex, int mode)</code></td>
+<td>放大后就是一圈白/脏边"描边"（《超级玛丽》的白边 ✓）。用法与理由见 sdl_image.leno ✓ 形参是 'int'（同框架既有 FFI 风格 ✓）；传 'ScaleMode.NEAREST' 照旧 ✓（枚举↔C 整型的静态检查问题已修 ✓）</td>
+</tr>
+<tr>
+<td><code>saveImagePNG</code></td>
+<td><code>saveImagePNG(Ptr[u8] surface, string path): bool</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>saveImageJPG</code></td>
+<td><code>saveImageJPG(Ptr[u8] surface, string path, int q = 90): bool</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>saveImageBMP</code></td>
+<td><code>saveImageBMP(Ptr[u8] surface, string path): bool</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>saveImageWEBP</code></td>
+<td><code>saveImageWEBP(Ptr[u8] surface, string path, float q = 80.0): bool</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>imageVersion</code></td>
+<td><code>imageVersion(): int</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>createSurfaceFromRaw</code></td>
+<td><code>createSurfaceFromRaw(int w, int h, int fmt, Ptr[u8] pixels, int pitch): Ptr[u8]</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>destroySurface</code></td>
+<td><code>destroySurface(Ptr[u8] surface)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>createTextureFromSurface</code></td>
+<td><code>createTextureFromSurface(Ptr[u8] renderer, Ptr[u8] surface): Ptr[u8]</code></td>
+<td>由 surface 创建纹理（配合逐像素直写渲染：自己写 pixels 缓冲 -&gt; CreateSurfaceFrom -&gt; 这里上传）</td>
+</tr>
+<tr>
+<td><code>destroyTexture</code></td>
+<td><code>destroyTexture(Ptr[u8] texture)</code></td>
+<td>销毁纹理（配合逐像素直写渲染：createTextureFromSurface 用完即销毁）</td>
+</tr>
+<tr>
+<td><code>captureScreen</code></td>
+<td><code>captureScreen(): Dict</code></td>
+<td>var shot = if Sys.isWindows() then Win32.captureScreen() else SDL3.captureScreen() 返回 '{w,h,fmt,pitch,pixels}'（与 Win32.captureScreen <strong>同形</strong> ✓，pixels 需调用方 ffi.free ✓）</td>
+</tr>
+<tr>
+<td><code>pngFileToPixels</code></td>
+<td><code>pngFileToPixels(string path): Dict</code></td>
+<td>PNG 文件 → 像素（导出以便单测；也方便"先存盘再解码"的用法 ✓）</td>
+</tr>
+<tr>
+<td><code>showOpenFileDialog</code></td>
+<td><code>showOpenFileDialog(Window win, any onResult, Dict opts)</code></td>
+<td>在外部解析不到）。实测：LenoSDL3 自己的示例能跑、外部应用 'import "SDL3"' 后无入口。 回调签名与 sdl_filedialog 一致：func(Array[string] paths, int filter)，取消时 paths 为空。</td>
+</tr>
+<tr>
+<td><code>showSaveFileDialog</code></td>
+<td><code>showSaveFileDialog(Window win, any onResult, Dict opts)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>showOpenFolderDialog</code></td>
+<td><code>showOpenFolderDialog(Window win, any onResult, Dict opts)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>isDialogActive</code></td>
+<td><code>isDialogActive(): bool</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>getTheme</code></td>
+<td><code>getTheme(): Theme</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>setTheme</code></td>
+<td><code>setTheme(Theme t)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>darkTheme</code></td>
+<td><code>darkTheme(): Theme</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>lightTheme</code></td>
+<td><code>lightTheme(): Theme</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>midnightTheme</code></td>
+<td><code>midnightTheme(): Theme</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>brighten</code></td>
+<td><code>brighten(Color c, int delta): Color</code></td>
+<td>==================== 颜色工具函数 ====================</td>
+</tr>
+<tr>
+<td><code>darken</code></td>
+<td><code>darken(Color c, int delta): Color</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>withAlpha</code></td>
+<td><code>withAlpha(Color c, int a): Color</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>mixhl</code></td>
+<td><code>mixhl(Color base, Color hl, float t): Color</code></td>
+<td>高亮渐变（底色 → 高亮色，t=0..1）：底色透明时走 alpha 淡入，不会先混成黑色（2026-11-27）</td>
+</tr>
+<tr>
+<td><code>packColor</code></td>
+<td><code>packColor(int r, int g, int b, int a = 255): Color</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>colorR</code></td>
+<td><code>colorR(Color c): int</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>colorG</code></td>
+<td><code>colorG(Color c): int</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>colorB</code></td>
+<td><code>colorB(Color c): int</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>colorA</code></td>
+<td><code>colorA(Color c): int</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>loadFrames</code></td>
+<td><code>loadFrames(Ptr[u8] renderer, Array[string] paths, int delayMs): Anim</code></td>
+<td>再用它播 —— 帧时长由调用方统一给（视频是等间隔抽帧，所以固定值就对 ✓） ⚠ 与 load 一样：renderer 必须是"实际绘制它的那个"（见下方注释）</td>
+</tr>
+<tr>
+<td><code>load</code></td>
+<td><code>load(Ptr[u8] renderer, string path, bool loop): Anim</code></td>
+<td>} （手动轮询模式没有这个问题：自己建 window + renderer，全程就一个渲染器 ✓）</td>
+</tr>
+<tr>
+<td><code>nativeHandle</code></td>
+<td><code>nativeHandle(Ptr[u8] window): Ptr[u8]</code></td>
+<td>SDL 窗口 → 原生句柄（Windows: HWND；其他平台: null） 取不到（dummy 视频驱动 / 非 Windows）⇒ null，调用方按"不支持"处理 ✓</td>
+</tr>
+<tr>
+<td><code>setClickThrough</code></td>
+<td><code>setClickThrough(Ptr[u8] window, bool on): bool</code></td>
+<td>2026-11-16 就是它"读回 true 但鼠标根本没穿过去"骗了一轮 ✓ 真判据：外部 'WindowFromPoint(窗口中心)' 是否仍命中本窗口（见本文件头的实测记录）</td>
+</tr>
+<tr>
+<td><code>isClickThrough</code></td>
+<td><code>isClickThrough(Ptr[u8] window): bool</code></td>
+<td>当前是否处于穿透状态（自检 / 托盘菜单打勾用）</td>
+</tr>
+<tr>
+<td><code>lastWindowId</code></td>
+<td><code>lastWindowId(): int</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>libDir</code></td>
+<td><code>libDir(): string</code></td>
+<td>库所在的平台子目录：win / linux / android/<abi></td>
+</tr>
+<tr>
+<td><code>libPath</code></td>
+<td><code>libPath(string base): string</code></td>
+<td>平台相对路径。传<strong>不含前缀与扩展名</strong>的基名（"SDL3" / "SDL3_image" / "SDL3_ttf"）。 libwebp 系列命名不规则（libwebp-7.dll vs libwebp.so.7），用 libDir() 自己拼。</td>
+</tr>
+<tr>
+<td><code>libBare</code></td>
+<td><code>libBare(string base): string</code></td>
+<td>裸文件名：打包后库被复制到 <strong>exe 同目录</strong>（package_install.c 的 collector_add 只取 basename，子目录前缀会被剥掉）⇒ 那种场景下没有平台子目录可拼，只能按纯名字找。</td>
+</tr>
+<tr>
+<td><code>lib</code></td>
+<td><code>lib(): sdl3</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>textInputActive</code></td>
+<td><code>textInputActive(Ptr[u8] window): bool</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>setWindowParent</code></td>
+<td><code>setWindowParent(Ptr[u8] child, Ptr[u8] parent): bool</code></td>
+<td>（<strong>不是</strong> HWND）—— 传错类型时 SDL 只返回 false、不报错（本轮踩过 ✓）。 返回 false = 后端未实现/参数无效 ⇒ 调用方保持原有行为，别当异常。</td>
+</tr>
+<tr>
+<td><code>isWindowHidden</code></td>
+<td><code>isWindowHidden(Ptr[u8] window): bool</code></td>
+<td>窗口是否处于隐藏状态（收进托盘那种）。给"拥有者关系只在拥有者可见时建立"用 ✓</td>
+</tr>
+<tr>
+<td><code>wheelSeq</code></td>
+<td><code>wheelSeq(): int</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>noteWheelScroll</code></td>
+<td><code>noteWheelScroll()</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>clearWheelUsed</code></td>
+<td><code>clearWheelUsed()</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>wheelUsed</code></td>
+<td><code>wheelUsed(): bool</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>getGlobalMouse</code></td>
+<td><code>getGlobalMouse(): [int, int]</code></td>
+<td>注意：SDL_GetGlobalMouseState 写入 float*，必须用 SDL_FPoint (f32 字段)， 不能用 SDL_Point (i32 字段)</td>
+</tr>
+<tr>
+<td><code>getWindowPos</code></td>
+<td><code>getWindowPos(Ptr[u8] window): [int, int]</code></td>
+<td>一次 FFI 调用获取窗口位置 x, y</td>
+</tr>
+<tr>
+<td><code>getWindowSize</code></td>
+<td><code>getWindowSize(Ptr[u8] window): [int, int]</code></td>
+<td>一次 FFI 调用获取窗口尺寸 w, h</td>
+</tr>
+<tr>
+<td><code>getWindowDisplayScale</code></td>
+<td><code>getWindowDisplayScale(Ptr[u8] window): float</code></td>
+<td>返回的是<strong>物理像素</strong> ⇒ 不除这个数，1080×2400 的手机上 13px 的字只有 ~4dp（看不清）。 Android 上恒 &gt; 0（3.0 左右）；桌面上开了系统缩放也会 &gt; 0，取不到时返回 1.0 ✓</td>
+</tr>
+<tr>
+<td><code>getPlatformDensity</code></td>
+<td><code>getPlatformDensity(): float</code></td>
+<td>③ 兜底 1.0（dummy 驱动 / 无显示器） ⚠ <strong>不要</strong>用 'SDL_GetWindowDisplayScale'：Android 后端没实现，实测恒返回 1.0 ✗</td>
+</tr>
+<tr>
+<td><code>displayUsable</code></td>
+<td><code>displayUsable(int id): [int, int, int, int]</code></td>
+<td>返回 x, y, w, h（<strong>虚拟桌面</strong>坐标：副屏在主屏左边/上边时是负值 ⇒ 别假设 ≥ 0 ✓） 取不到（dummy 视频驱动 / 显示器刚拔掉）⇒ w/h 返回 0，调用方自己兜底 ✓</td>
+</tr>
+<tr>
+<td><code>displayUsableAt</code></td>
+<td><code>displayUsableAt(int x, int y): [int, int, int, int]</code></td>
+<td>该 bug 已在语言侧修掉（Leno: src/type.c + codegen_stmt.c），但<strong>旧版 leno.exe</strong> （LenoVersion 里那几份）仍然会报 ⇒ 框架这里保持显式解构，谁拿旧 VM 都能编过 ✓</td>
+</tr>
+<tr>
+<td><code>getWindowFlags</code></td>
+<td><code>getWindowFlags(Ptr[u8] window): int</code></td>
+<td>查询窗口状态标志（SDL_GetWindowFlags） SDL_WINDOW_MAXIMIZED = 0x80, SDL_WINDOW_MINIMIZED = 0x40, SDL_WINDOW_FULLSCREEN = 0x01</td>
+</tr>
+<tr>
+<td><code>isWindowMaximized</code></td>
+<td><code>isWindowMaximized(Ptr[u8] window): bool</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>resetFrameCursor</code></td>
+<td><code>resetFrameCursor()</code></td>
+<td>每帧事件处理开始前调用，清空本帧请求</td>
+</tr>
+<tr>
+<td><code>markFrameMotion</code></td>
+<td><code>markFrameMotion()</code></td>
+<td>本帧确实发生了鼠标移动 —— <strong>窗口</strong>在派发 motion 事件时调用 ✓ （控件<strong>不必</strong>再自己调；保留此函数供"滚轮也改变了命中项"这类控件显式声明 ✓）</td>
+</tr>
+<tr>
+<td><code>globalMarkForced</code></td>
+<td><code>globalMarkForced(): bool</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>requestCursor</code></td>
+<td><code>requestCursor(int kind)</code></td>
+<td>★ 2026-10-13：请求<strong>自己</strong>置 seen ⇒ "只在拖拽里请求"的控件（如 Table 列宽分割线） 不依赖 motion 也能被应用 ✓</td>
+</tr>
+<tr>
+<td><code>forceFrameCursor</code></td>
+<td><code>forceFrameCursor(int kind)</code></td>
+<td>拖拽等场景强制光标：优先级高于所有 requestCursor 调用 解决：拖拽中 MOVE(9) 被 TreeView 的 POINTER(11) 覆盖的问题</td>
+</tr>
+<tr>
+<td><code>applyFrameCursor</code></td>
+<td><code>applyFrameCursor()</code></td>
+<td>⚠ 'not _frameCursorSeen' 的早退<strong>很重要</strong>：按下 / 松开这种"没有请求的非 motion 帧" 必须<strong>原样沿用</strong>上一帧的光标（以前因为 markFrameRedraw 置位而错误地重算成箭头 ✗ → 光标帧语义 ✓）</td>
+</tr>
+<tr>
+<td><code>hasGlobalRedraw</code></td>
+<td><code>hasGlobalRedraw(): bool</code></td>
+<td>只看不消费：本帧有没有"全脏"请求（run 循环用 —— <strong>必须等真出帧了才 consume</strong>， 否则这次请求会被帧率节流吞掉：'consume' 把标志清了、帧却没画 ⇒ 那次重绘永久丢失 ✗）</td>
+</tr>
+<tr>
+<td><code>hasWindowRedraw</code></td>
+<td><code>hasWindowRedraw(): bool</code></td>
+<td>run 循环入口用：有没有"某个窗口欠一帧"</td>
+</tr>
+<tr>
+<td><code>hasWindowRedrawFor</code></td>
+<td><code>hasWindowRedrawFor(int wid): bool</code></td>
+<td>★ 2026-11-18：run 循环要"先看有没有请求、再决定画不画"（不能先 take，否则被窗口级 动画节流挡下时那个请求就丢了）⇒ 补两个小接口：只看、画完再消费 ✓</td>
+</tr>
+<tr>
+<td><code>dropWindowRedraw</code></td>
+<td><code>dropWindowRedraw(int wid)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>setFrameGap</code></td>
+<td><code>setFrameGap(int ms)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>frameGap</code></td>
+<td><code>frameGap(): int</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>takeWindowRedraw</code></td>
+<td><code>takeWindowRedraw(int wid): bool</code></td>
+<td>run 循环逐窗口用：这个窗口这一帧要不要画（画完就把它的标记消掉）</td>
+</tr>
+<tr>
+<td><code>clearWindowRedraws</code></td>
+<td><code>clearWindowRedraws()</code></td>
+<td>帧末：本帧已经按"全脏"画过 ⇒ 窗口级标记也一并作废（它们已经被覆盖）</td>
+</tr>
+<tr>
+<td><code>advanceFrame</code></td>
+<td><code>advanceFrame()</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>dropPopupCaptures</code></td>
+<td><code>dropPopupCaptures(int wid)</code></td>
+<td>窗口销毁时把它那一块清掉（否则残留在表里 ✗ —— 虽然不会再被命中，但会一直占着 ✓）</td>
+</tr>
+<tr>
+<td><code>hasPopupCapture</code></td>
+<td><code>hasPopupCapture(): bool</code></td>
+<td>★ 2026-12-06：当前派发窗口是否有<strong>已展开的弹层</strong>（= 上一帧 render 登记过捕获区）。 子控件路由（sdl_route）用它决定：弹层开着 ⇒ 保持广播，让弹层主人能收到"点外面"关掉菜单/下拉。</td>
+</tr>
+<tr>
+<td><code>beginInlineEdit</code></td>
+<td><code>beginInlineEdit()</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>endInlineEdit</code></td>
+<td><code>endInlineEdit()</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>hasInlineEdit</code></td>
+<td><code>hasInlineEdit(): bool</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>enableWindowShadow</code></td>
+<td><code>enableWindowShadow(Ptr[u8] sdlWindow)</code></td>
+<td>DwmExtendFrameIntoClientArea 要的是 HWND，必须经 SDL_GetWindowProperties 取 "SDL.window.win32.hwnd"（直接传 SDL_Window* 会 E_INVALIDARG = 0x80070057，实测）。</td>
+</tr>
+<tr>
+<td><code>restoreFocus</code></td>
+<td><code>restoreFocus(int parentWid)</code></td>
+<td>模态对话框关闭后恢复焦点到下层窗口（由事件循环在窗口销毁时调用） parentWid 为要恢复焦点的窗口 ID，-1 表示无指定窗口</td>
+</tr>
+<tr>
+<td><code>set_marks</code></td>
+<td><code>set_marks(Edit e, Array[int] ls)</code></td>
+<td>应用通过 SDL3.edit_set_marks() / SDL3.edit_on_gutter() 调用，效果等价。 ★ 2026-12-13 起方法数上限已抬到 65535（u16）；这些自由函数<strong>保留</strong>，避免改已发布的 API。</td>
+</tr>
+<tr>
+<td><code>set_marks_color</code></td>
+<td><code>set_marks_color(Edit e, Color c)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>parse_hex_at</code></td>
+<td><code>parse_hex_at(string ln, int from, int cnt): Color</code></td>
+<td>ln[from] 起 6 位（RRGGBB）或 8 位（RRGGBBAA）</td>
+</tr>
+<tr>
+<td><code>ink_box</code></td>
+<td><code>ink_box(Font f, float lineHeight): Array[float]</code></td>
+<td>返回 [距行顶偏移, 高度]：按字体的 '#'/'F' 墨迹算，上下各留 1px</td>
+</tr>
+<tr>
+<td><code>scan_line</code></td>
+<td><code>scan_line(Renderer r, Font f, string ln, int c0, int c1, float baseX, float ly, float lineHeight, int lineNo): Array[ColorHit]</code></td>
+<td>baseX = x + padX + gw - scrollX（文字区起点，含横向滚动） ly    = 本显示行的顶部 y</td>
+</tr>
+<tr>
+<td><code>hit_at</code></td>
+<td><code>hit_at(Array[ColorHit] hits, float mx, float my): bool</code></td>
+<td>鼠标是否落在某个色块上（悬停手型 / 点击命中共用）</td>
+</tr>
+<tr>
+<td><code>hsv</code></td>
+<td><code>hsv(float h, float s, float v): Color</code></td>
+<td>HSV(0..360, 0..1, 0..1) → Color（拾色器用；纯函数，原来在 sdl_edit 里）</td>
+</tr>
+<tr>
+<td><code>layout</code></td>
+<td><code>layout(float caretX, float caretY, float caretH, int n, float leftX, float topY, float rightX, float bottomY): PopupGeom</code></td>
+<td>按光标矩形 + 编辑框可见区算弹层位置：优先光标下方，放不下翻到上方，再夹进编辑框</td>
+</tr>
+<tr>
+<td><code>visible_count</code></td>
+<td><code>visible_count(int n): int</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>first_of</code></td>
+<td><code>first_of(int sel, int n): int</code></td>
+<td>选中项滚出可视区时，把首行下标挪一挪（返回新的 first）</td>
+</tr>
+<tr>
+<td><code>render</code></td>
+<td><code>render(Renderer r, Font f, Array[CompletionItem] items, int sel, PopupGeom g, Color txtColor)</code></td>
+<td>画弹层（sel = 当前高亮下标；first 由 layout/first_of 决定）</td>
+</tr>
+<tr>
+<td><code>build</code></td>
+<td><code>build(Array[string] lines, Array[bool] oldCollapsed): FoldModel</code></td>
+<td>· 某行之后若接着"更深缩进"的连续行 ⇒ 这行可折叠 · 空行算块内（块中间的空行不会提前截断区间）</td>
+</tr>
+<tr>
+<td><code>chevron</code></td>
+<td><code>chevron(Renderer r, float cx, float cy, bool down, Color c)</code></td>
+<td>折角：down=true 画「∨」（可展开），false 画「›」（已折叠）</td>
+</tr>
+<tr>
+<td><code>draw</code></td>
+<td><code>draw(Renderer r, Font f, Array[int] drLi, int drCount, int firstLine, int lastLineV, float x, float y, float pad, float gw, float scrollY, float lineHeight, bool foldArrows, Array[int] foldEnd, Array[bool] foldCollapsed, Color gutterText, Color txtColor, Array[int] marks, Color markColor)</code></td>
+<td>drLi / drCount  = 显示行 → 逻辑行映射；foldEnd/foldCollapsed = 折叠模型 x/y/pad/gw/scrollY/lineHeight = 编辑器几何</td>
+</tr>
+<tr>
+<td><code>hex2u</code></td>
+<td><code>hex2u(int v): string</code></td>
+<td>0..255 → 两位大写十六进制</td>
+</tr>
+<tr>
+<td><code>rect_sv</code></td>
+<td><code>rect_sv(float px, float py): Array[float]</code></td>
+<td>SV 方块 / 色相条矩形（相对面板左上角固定偏移）</td>
+</tr>
+<tr>
+<td><code>rect_hue</code></td>
+<td><code>rect_hue(float px, float py): Array[float]</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>open_xy</code></td>
+<td><code>open_xy(float hitX, float hitY, float edX, float edY, float edW, float edH): Array[float]</code></td>
+<td>面板该放哪：优先色块上方，放不下就下方；整体夹进编辑框内。返回 [x, y]</td>
+</tr>
+<tr>
+<td><code>hsv_from_rgb</code></td>
+<td><code>hsv_from_rgb(Color c): Array[float]</code></td>
+<td>RGB → [h, s, v]（打开面板时把当前颜色换算成 HSV）</td>
+</tr>
+<tr>
+<td><code>sv_from_point</code></td>
+<td><code>sv_from_point(float mx, float my, float px, float py): Array[float]</code></td>
+<td>鼠标点 → SV 的 [sat, val]</td>
+</tr>
+<tr>
+<td><code>hue_from_point</code></td>
+<td><code>hue_from_point(float my, float px, float py): float</code></td>
+<td>色相条上按 y → 0..360</td>
+</tr>
+<tr>
+<td><code>hit_region</code></td>
+<td><code>hit_region(float mx, float my, float px, float py): int</code></td>
+<td>命中：1 = SV 方块，2 = 色相条，0 = 都没点到</td>
+</tr>
+<tr>
+<td><code>hex_text</code></td>
+<td><code>hex_text(float hue, float sat, float val, Color base, int spanLen): string</code></td>
+<td>写回文本用的 "#RRGGBB[AA]"（alpha 取原字面量：9 位色值才有 alpha）</td>
+</tr>
+<tr>
+<td><code>last_hit_before</code></td>
+<td><code>last_hit_before(string ln, string needle, int limit): int</code></td>
+<td>一行里 needle 的最后一次出现（起点 &lt; limit）；-1 = 没有</td>
+</tr>
+<tr>
+<td><code>next_hit</code></td>
+<td><code>next_hit(Array[string] lines, string needle, int sl, int sc): Array[int]</code></td>
+<td>从 (sl, sc) 之后找下一个命中（含回绕）</td>
+</tr>
+<tr>
+<td><code>prev_hit</code></td>
+<td><code>prev_hit(Array[string] lines, string needle, int sl, int sc): Array[int]</code></td>
+<td>从 (sl, sc) 之前找上一个命中（含回绕）</td>
+</tr>
+<tr>
+<td><code>leading_ws</code></td>
+<td><code>leading_ws(string ln): int</code></td>
+<td>行首空白（空格 / Tab）长度</td>
+</tr>
+<tr>
+<td><code>last_sig_char</code></td>
+<td><code>last_sig_char(string ln, int upto): string</code></td>
+<td>行首最后一个非空白字符（没有 ⇒ ""）；upto 是搜索上界（不含）</td>
+</tr>
+<tr>
+<td><code>setGeometryOffset</code></td>
+<td><code>setGeometryOffset(float dx, float dy, float s)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>setPointerIsTouch</code></td>
+<td><code>setPointerIsTouch(bool v)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>clearDismissHandled</code></td>
+<td><code>clearDismissHandled()</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>dismissHandled</code></td>
+<td><code>dismissHandled(): bool</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>markDismissHandled</code></td>
+<td><code>markDismissHandled()</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>clearWheelHandled</code></td>
+<td><code>clearWheelHandled()</code></td>
+<td>状态放在 core 里（noteWheelScroll 也要置同一位 ⇒ 只能有一份） 这里只做薄封装，主循环每事件 clear</td>
+</tr>
+<tr>
+<td><code>wheelHandled</code></td>
+<td><code>wheelHandled(): bool</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>markWheelHandled</code></td>
+<td><code>markWheelHandled()</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>markSelfClose</code></td>
+<td><code>markSelfClose(int wid)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>takeSelfClose</code></td>
+<td><code>takeSelfClose(int wid): bool</code></td>
+<td>取走标记：命中 ⇒ 删除并返回 true（一次性语义，给 isUserClose 用 ✓）</td>
+</tr>
+<tr>
+<td><code>clearSelfClose</code></td>
+<td><code>clearSelfClose(int wid)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>isSelfClose</code></td>
+<td><code>isSelfClose(int wid): bool</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>mod_state</code></td>
+<td><code>mod_state(): int</code></td>
+<td>但那里没有 Event 可问 —— 以前只能应用自己开 FFI 调 SDL_GetModState。 位口径与 Event.keyMod() 一致：LSHIFT=1 / RSHIFT=2 / LCTRL=64 / RCTRL=128 / LALT=256 / RALT=512。</td>
+</tr>
+<tr>
+<td><code>isActive</code></td>
+<td><code>isActive(): bool</code></td>
+<td>当前是否还有对话框在等待结果（可选轮询用）</td>
+</tr>
+<tr>
+<td><code>linux_font_find</code></td>
+<td><code>linux_font_find(): string</code></td>
+<td>Linux 找一个可用的中文字体；找不到返回 ""</td>
+</tr>
+<tr>
+<td><code>set_ui_font_scale</code></td>
+<td><code>set_ui_font_scale(float s)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>invalidateRendererTextures</code></td>
+<td><code>invalidateRendererTextures(Ptr[u8] renderer)</code></td>
+<td>全局：某渲染器销毁时，使所有 Font 缓存中由它创建的纹理失效（避免命中失效纹理导致字体不显示）。 由 Renderer.destroy() 在 SDL_DestroyRenderer 之前调用。</td>
+</tr>
+<tr>
+<td><code>loadTexture</code></td>
+<td><code>loadTexture(Ptr[u8] renderer, string path): Ptr[u8]</code></td>
+<td>从文件直接加载为 GPU 纹理（LenoImage 解码 → 像素直传）</td>
+</tr>
+<tr>
+<td><code>loadTextureAuto</code></td>
+<td><code>loadTextureAuto(Ptr[u8] renderer, string path): Ptr[u8]</code></td>
+<td>用 LenoImage 解码（PNG/JPG/GIF/BMP/TGA/WebP）→ 纹理</td>
+</tr>
+<tr>
+<td><code>savePNG</code></td>
+<td><code>savePNG(Ptr[u8] surface, string path): bool</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>saveJPG</code></td>
+<td><code>saveJPG(Ptr[u8] surface, string path, int quality): bool</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>saveBMP</code></td>
+<td><code>saveBMP(Ptr[u8] surface, string path): bool</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>saveWEBP</code></td>
+<td><code>saveWEBP(Ptr[u8] surface, string path, int quality): bool</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>version</code></td>
+<td><code>version(): int</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>add_layer</code></td>
+<td><code>add_layer(PopupLayer l)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>remove_layer</code></td>
+<td><code>remove_layer(PopupLayer l)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>draw_layers</code></td>
+<td><code>draw_layers(Renderer r, Ptr[u8] hwnd, int ww, int wh)</code></td>
+<td>第二遍绘制：只画本窗口、且 open 的层；按 prio 升序（稳定）</td>
+</tr>
+<tr>
+<td><code>close_layers</code></td>
+<td><code>close_layers(Ptr[u8] hwnd)</code></td>
+<td>收起本窗口所有弹层（打开模态浮层时用；hwnd==null ⇒ 全部窗口）</td>
+</tr>
+<tr>
+<td><code>setExtraPassWindow</code></td>
+<td><code>setExtraPassWindow(func(Widget, Ptr[u8], int, int):void cb)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>setExtraPassResize</code></td>
+<td><code>setExtraPassResize(func(Widget, Ptr[u8], int, int):void cb)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>setExtraApplyThemeChild</code></td>
+<td><code>setExtraApplyThemeChild(func(Widget, Theme):void cb)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>applyThemeChild</code></td>
+<td><code>applyThemeChild(Widget c, Theme t)</code></td>
+<td>容器侧入口：把一个<strong>内容控件</strong>交给注册方下钻（未注册时安全 no-op ✓）</td>
+</tr>
+<tr>
+<td><code>passWindowHandle</code></td>
+<td><code>passWindowHandle(Widget c, Ptr[u8] hwnd)</code></td>
+<td>容器内的 Edit 收不到窗口句柄，IME 候选框位置始终在 (0,0)。 容器侧入口（只知道句柄 ✓）：尺寸按"未知"传 ⇒ 下游只拿到句柄 ✓（与老行为一致 ✓）</td>
+</tr>
+<tr>
+<td><code>passWindowHandleSized</code></td>
+<td><code>passWindowHandleSized(Widget c, Ptr[u8] hwnd, int ww, int hh)</code></td>
+<td>窗口里原来<strong>自己写了两份类型表</strong>（还漂移了：一份有 ListBox/GridLayout、另一份有 Card 却漏 ListBox ✗， 靠"每帧安全网"掩盖着 ✓）⇒ 两处都改成调这里，<strong>类型判断只在本文件一处</strong> ✓</td>
+</tr>
+<tr>
+<td><code>passWindowResize</code></td>
+<td><code>passWindowResize(Widget c, Ptr[u8] hwnd, int ww, int hh)</code></td>
+<td>导出：供 sdl_window 的三个循环（主循环 / 模态窗 / 悬停弹层窗）统一调用 ✓</td>
+</tr>
+<tr>
+<td><code>parseMenuItems</code></td>
+<td><code>parseMenuItems(Array[Dict] src): Array[MenuItem]</code></td>
+<td>把用户传入的 Array[Dict] 解析为 Array[MenuItem]（递归支持子菜单）</td>
+</tr>
+<tr>
+<td><code>registerContextMenu</code></td>
+<td><code>registerContextMenu(MenuBar m)</code></td>
+<td>★ 2026-12-08：右键菜单不再单独维护注册表 —— 直接进统一弹层栈（prio 240，盖住菜单下拉）</td>
+</tr>
+<tr>
+<td><code>createMenuBar</code></td>
+<td><code>createMenuBar(Dict opts): MenuBar</code></td>
+<td>工厂</td>
+</tr>
+<tr>
+<td><code>take_log</code></td>
+<td><code>take_log(): Array[string]</code></td>
+<td>取出并清空已收集的警告（自测用 ✓；正常运行不需要它 ✓）</td>
+</tr>
+<tr>
+<td><code>_strict</code></td>
+<td><code>_strict(): bool</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>near</code></td>
+<td><code>near(string k, Array[string] known): string</code></td>
+<td>找"最像"的已知键（编辑距离 ≤ 2）⇒ 给"你是不是想要 xxx？"的提示 ✓ 实测价值最大的就是这条：'icon' ⇒ 'image' ✓（我为此读了一整天源码才定位到 ✗）</td>
+</tr>
+<tr>
+<td><code>format_line</code></td>
+<td><code>format_line(string msg): string</code></td>
+<td>自测也断言不到 ✗（'take_log()' 存的是<strong>原文</strong>、前缀只打在 stdout ✓） ⇒ 抽出来 ⇒ 自测可以<strong>直接断言这个函数</strong>（两种模式都对得上 ✓ 见 test_ui_opts_guard ⑦ ✓）</td>
+</tr>
+<tr>
+<td><code>warn_once</code></td>
+<td><code>warn_once(string who, string key, string msg)</code></td>
+<td>只报一次（同一 (who,key) ✓）；STRICT 时加醒目前缀 ✓</td>
+</tr>
+<tr>
+<td><code>check</code></td>
+<td><code>check(string who, Dict opts, Array[string] known)</code></td>
+<td>对账：opts 里出现不在 known 里的键 ⇒ 警告 ✓（默认每个只报一次 ✓）</td>
+</tr>
+<tr>
+<td><code>barTrackColor</code></td>
+<td><code>barTrackColor(Theme th): Color</code></td>
+<td>默认配色（映射只写在这一处 ⇒ 两边不可能各调各的 ✓）</td>
+</tr>
+<tr>
+<td><code>barFillColor</code></td>
+<td><code>barFillColor(Theme th): Color</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>barTextColor</code></td>
+<td><code>barTextColor(Theme th): Color</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>drawBar</code></td>
+<td><code>drawBar(Renderer r, float x, float y, float w, float h, float ratio, Color track, Color fill)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>parseProgress</code></td>
+<td><code>parseProgress(string s): float</code></td>
+<td>每帧走一次异常"，在渲染循环里太重 ✗ ⇒ 还是先按码点自校验、再自己算数值更省也更明确 ✓ 'to_codepoints' 一趟取完 ⇒ O(n) 且不造临时串 ✓）</td>
+</tr>
+<tr>
+<td><code>fan_cap</code></td>
+<td><code>fan_cap(Widget? head, Array[Widget] kids, Event ev, KidCapture cap)</code></td>
+<td>主路由：head（可选，Panel 的布局子控件）+ kids（容器的子控件数组）</td>
+</tr>
+<tr>
+<td><code>fan_cap2</code></td>
+<td><code>fan_cap2(Widget? a, Widget? b, Event ev, KidCapture cap)</code></td>
+<td>两个子控件的便捷版（Splitter 这种固定两栏）</td>
+</tr>
+<tr>
+<td><code>spec_of</code></td>
+<td><code>spec_of(string typ): ControlSpec?</code></td>
+<td>==================== 查询 ====================</td>
+</tr>
+<tr>
+<td><code>keys_of</code></td>
+<td><code>keys_of(string typ): Array[string]</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>has_key</code></td>
+<td><code>has_key(string typ, string key): bool</code></td>
+<td>---- 按类型查询（.ui 加载 / 属性页都走这些）----</td>
+</tr>
+<tr>
+<td><code>key_scope</code></td>
+<td><code>key_scope(string typ, string key): string</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>key_def</code></td>
+<td><code>key_def(string typ, string key): string</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>typed_kind</code></td>
+<td><code>typed_kind(string typ, string key): string</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>key_kind</code></td>
+<td><code>key_kind(string k): string</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>key_label</code></td>
+<td><code>key_label(string k): string</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>key_choices</code></td>
+<td><code>key_choices(string k): Array[string]</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>key_choices_for</code></td>
+<td><code>key_choices_for(string typ, string k): Array[string]</code></td>
+<td>旧的全局 key_choices 只记第一份 ⇒ RingProgress 的 "value" 映射不到，静默变 0 ✗。 .ui 解析必须按控件类型查，设计师枚举下拉也用这个口径 ✓</td>
+</tr>
+<tr>
+<td><code>key_choice_labels</code></td>
+<td><code>key_choice_labels(string k): Array[string]</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>setCap</code></td>
+<td><code>setCap(int n)</code></td>
+<td>缓存上限（0 = 不限制）</td>
+</tr>
+<tr>
+<td><code>count</code></td>
+<td><code>count(): int</code></td>
+<td>当前缓存条数（自测/诊断用）</td>
+</tr>
+<tr>
+<td><code>refOf</code></td>
+<td><code>refOf(Ptr[u8] t): int</code></td>
+<td>某张纹理当前的引用计数（自测用；-1 = 不在缓存里）</td>
+</tr>
+<tr>
+<td><code>acquire</code></td>
+<td><code>acquire(Ptr[u8] r, string p): Ptr[u8]</code></td>
+<td>借一张纹理：命中就 ref+1 直接给；没命中就解码后放进缓存（ref=1）✓ 返回 null = 路径空 / 解码失败（调用方按"没图"处理，不要当异常 ✓）</td>
+</tr>
+<tr>
+<td><code>release</code></td>
+<td><code>release(Ptr[u8] t)</code></td>
+<td>还一张纹理（控件销毁 / 换图时调）：只减引用，<strong>不销毁</strong> ⇒ 下次还能立刻复用 ✓</td>
+</tr>
+<tr>
+<td><code>invalidateRenderer</code></td>
+<td><code>invalidateRenderer(Ptr[u8] r)</code></td>
+<td>渲染器销毁<strong>之前</strong>调用：把这个渲染器名下的纹理全部真销毁并清出缓存 ✓</td>
+</tr>
+<tr>
+<td><code>mixbg</code></td>
+<td><code>mixbg(Color c, Color bg, int ratio): Color</code></td>
+<td><strong>实心深块</strong>，一眼看去像"已勾选"（2026-10-07 实测：音源行的禁用复选框 比勾中的还抢眼 ✗）。向背景混合在明暗两种主题下都是"往后退"的正确语义 ✓</td>
+</tr>
+<tr>
+<td><code>registerTimer</code></td>
+<td><code>registerTimer(Timer t)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>unregisterTimer</code></td>
+<td><code>unregisterTimer(Timer t)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>unregisterByWindow</code></td>
+<td><code>unregisterByWindow(int wid): int</code></td>
+<td>空闲 CPU 从 3% 涨到 10%（用户反馈）。 现在 Timer 记 ownerWid，窗口销毁时调这里一次清干净 ✓</td>
+</tr>
+<tr>
+<td><code>timerCount</code></td>
+<td><code>timerCount(): int</code></td>
+<td>用来回答「空闲 CPU 是被定时器驱动的重绘吃掉的，还是别的原因」—— 'debugDump()' 会把每个定时器的间隔、是否运行、归属窗口列出来。</td>
+</tr>
+<tr>
+<td><code>debugDump</code></td>
+<td><code>debugDump(): string</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>tickAllTimers</code></td>
+<td><code>tickAllTimers()</code></td>
+<td>刚开始 len=3、中途变成 2，走到 i=2 就<strong>越界崩掉</strong> ✗ 正解：先<strong>拷贝一份快照</strong>再遍历；每项 tick 前确认它还在注册表里（快照里的已被移除就跳过）</td>
+</tr>
+<tr>
+<td><code>nextTimerMs</code></td>
+<td><code>nextTimerMs(): int</code></td>
+<td>返回所有运行中定时器的最近触发时刻（getTicks 毫秒），用于主循环动态计算 waitTimeout； 无运行定时器时返回 -1</td>
+</tr>
+<tr>
+<td><code>appTitleIcon</code></td>
+<td><code>appTitleIcon(): string</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>disposeToast</code></td>
+<td><code>disposeToast()</code></td>
+<td>模块卸载/进程收尾：归还字体（可选；不发也能被 ttfQuit 兜住）</td>
+</tr>
+<tr>
+<td><code>toastTick</code></td>
+<td><code>toastTick(int wid)</code></td>
+<td>每帧由 Window 在<strong>首个窗口</strong>上调用一次（与 tipTick 同位置）： ① 记录默认归属窗口  ② 到期清文本</td>
+</tr>
+<tr>
+<td><code>toastNextEventMs</code></td>
+<td><code>toastNextEventMs(): int</code></td>
+<td>返回 16：正在淡入/淡出，按 ~60fps 推进 ✓ 返回 &gt;16：停留期，一觉睡到淡出开始那一刻再醒（省 CPU，同 tooltip 的做法 ✓）</td>
+</tr>
+<tr>
+<td><code>toastAnimating</code></td>
+<td><code>toastAnimating(): bool</code></td>
+<td>是否处于淡入/淡出动画中（Window 用它请求连续重绘）</td>
+</tr>
+<tr>
+<td><code>toastRender</code></td>
+<td><code>toastRender(Renderer r, float vw, float vh, int wid)</code></td>
+<td>每帧由 Window 在 Tooltip 之前调用（所有控件与弹层之后 ⇒ 盖在它们上面）</td>
+</tr>
+<tr>
+<td><code>tipBeginMotion</code></td>
+<td><code>tipBeginMotion()</code></td>
+<td>改为：控件只上报（tipReport），不再自行 tipClear； 全部控件处理完后由 tipEndMotion 统一决定是否清除。</td>
+</tr>
+<tr>
+<td><code>tipReported</code></td>
+<td><code>tipReported(): bool</code></td>
+<td>背景控件收不到"指针已离开"，它们用 'tipReportEx(owner,…)' 弹出的气泡没人清。 Window 在那里用这个查询补一次仲裁：模态自己没上报 ⇒ 清掉残留气泡 ✓</td>
+</tr>
+<tr>
+<td><code>tipEndMotion</code></td>
+<td><code>tipEndMotion()</code></td>
+<td>每次鼠标运动事件处理后由 Window 调用：若无任何控件上报 tip 则清除。 ⚠ <strong>有主的气泡不清</strong>（见 _tipOwner）：它只由主人 'tipClearEx()' 结束 ✓</td>
+</tr>
+<tr>
+<td><code>tipKeep</code></td>
+<td><code>tipKeep(float ax, float ay)</code></td>
+<td>而不会因鼠标在同一目标内微动而无限推迟，从而避免 tipWaiting() 持续为 true 导致窗口 60fps 空转重绘。</td>
+</tr>
+<tr>
+<td><code>tipTick</code></td>
+<td><code>tipTick()</code></td>
+<td>每帧由 Window 调用：根据悬停时长决定是否可见。</td>
+</tr>
+<tr>
+<td><code>tipWaiting</code></td>
+<td><code>tipWaiting(): bool</code></td>
+<td>tooltip 是否正在等待延迟显示（Window 用来判断是否需要持续重绘）</td>
+</tr>
+<tr>
+<td><code>tipCurrent</code></td>
+<td><code>tipCurrent(): string</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>tipRemainingMs</code></td>
+<td><code>tipRemainingMs(): int</code></td>
+<td>返回 -1：无等待中的 tooltip（无文本或已可见），无需额外重绘。 返回 &gt;0：仍在延迟等待中，Window 应将 poll 超时设为此值，到期后再唤醒渲染。</td>
+</tr>
+<tr>
+<td><code>tipRender</code></td>
+<td><code>tipRender(Renderer r, float vw, float vh, int wid)</code></td>
+<td>wid 为当前渲染的窗口 ID，仅当与 tip 上报的窗口一致时才绘制。 支持多行文本（以 n 分隔）。</td>
+</tr>
+<tr>
+<td><code>isEntryChecked</code></td>
+<td><code>isEntryChecked(Ptr[u8] entry): bool</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>isEntryEnabled</code></td>
+<td><code>isEntryEnabled(Ptr[u8] entry): bool</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>setEntryEnabled</code></td>
+<td><code>setEntryEnabled(Ptr[u8] entry, bool e)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>setEntryLabel</code></td>
+<td><code>setEntryLabel(Ptr[u8] entry, string l)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>setEntryChecked</code></td>
+<td><code>setEntryChecked(Ptr[u8] entry, bool c)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>clickEntry</code></td>
+<td><code>clickEntry(Ptr[u8] entry)</code></td>
+<td>⚠ 只是"回调被调了"的等价物，不经过真实的菜单/消息循环（勾选态等由 SDL 的 WM_COMMAND 分支切换，本函数不会替它切）⇒ 测试里请自行 setEntryChecked 保持状态一致 ✓</td>
+</tr>
+<tr>
+<td><code>opts_of</code></td>
+<td><code>opts_of(Dict d): Dict[string, any]</code></td>
+<td>对外：'.ui' 节点 dict → createXxx 的 opts（LenoIDE 设计器预览复用同一份键表 ⇒ 不再漂移）</td>
+</tr>
+<tr>
+<td><code>load_overlay</code></td>
+<td><code>load_overlay(Window host, string path): UiWindow</code></td>
+<td>ov.bind({...}) ov.show()</td>
+</tr>
+<tr>
+<td><code>load_dialog</code></td>
+<td><code>load_dialog(Window host, string path): UiWindow</code></td>
+<td>载入 .ui → 真对话框窗口（隐藏；show() 时才弹出）</td>
+</tr>
+<tr>
+<td><code>setLayoutCb</code></td>
+<td><code>setLayoutCb(int wid, LayoutCallback cb)</code></td>
+<td>· 回调里<strong>只置标记</strong>（如 'resizePending = true'），不要当场重建控件树 —— 本帧已经画完，当场改树要等下一帧才生效，还容易和本帧的绘制状态打架 ✗</td>
+</tr>
+<tr>
+<td><code>clearLayoutCb</code></td>
+<td><code>clearLayoutCb(int wid)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>modalParentHandle</code></td>
+<td><code>modalParentHandle(int wid): Ptr[u8]</code></td>
+<td>④ 第一个<strong>可见</strong>的非虚拟窗口（跳过 HIDDEN 的辅助窗：拥有者隐藏会把对话框一起藏掉 ✗） 返回 null = 没有合适的父窗口（主窗口还没注册 / 收进托盘了 / Android 虚拟子窗口 ✓）</td>
+</tr>
+<tr>
+<td><code>setModalPendingParent</code></td>
+<td><code>setModalPendingParent(int wid, Ptr[u8] ph)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>raiseWindow</code></td>
+<td><code>raiseWindow(int wid)</code></td>
+<td>按 wid 提升窗口到前台（SDL_RaiseWindow）</td>
+</tr>
+<tr>
+<td><code>registerRun</code></td>
+<td><code>registerRun(Ptr[u8] hdl, int wid, Renderer ren, EventHandler onEvent, RenderCallback onRender)</code></td>
+<td>'_runRends: Array[RenderCallback]' 冲突（v3.2.7 起"静态 any 不允许流进具体类型形参"）。 同文件的 'registerOnly(EventHandler, RenderCallback)' 本来就是<strong>正确写法</strong> ⇒ 对齐即可。</td>
+</tr>
+</tbody>
+</table>
 </main>
-  <aside class="side"><div class="catnav"><div class="side-title">按分类导航</div><div class="cn-list"><a href="index.html#docs">入门 · 先读这些<span>14</span></a><a href="index.html#docs">模块 API 参考<span>21</span></a><a href="index.html#docs">使用指南<span>11</span></a><a href="index.html#docs">语言设计与实现<span>12</span></a><a href="index.html#docs">GUI · 平台<span>15</span></a><a href="index.html#docs">案例 · 真实项目<span>9</span></a><a href="index.html#docs">开发台账<span>7</span></a><a href="index.html#docs">扩展模块（独立包）<span>29</span></a><a href="index.html#docs">性能 · 排查 · 历史<span>32</span></a></div></div><div class="side-title">本页目录</div><ul><li><a href="#库按平台分目录-2026-11-19-起">库按平台分目录（2026-11-19 起）</a></li><ul class="lv3"><li><a href="#路径算法只有一份">路径算法只有一份</a></li></ul><li><a href="#注意">注意</a></li></ul></aside>
+  <aside class="side"><div class="catnav"><div class="side-title">按分类导航</div><div class="cn-list"><a href="index.html#docs">入门 · 先读这些<span>14</span></a><a href="index.html#docs">模块 API 参考<span>21</span></a><a href="index.html#docs">使用指南<span>11</span></a><a href="index.html#docs">语言设计与实现<span>12</span></a><a href="index.html#docs">GUI · 平台<span>15</span></a><a href="index.html#docs">案例 · 真实项目<span>9</span></a><a href="index.html#docs">开发台账<span>7</span></a><a href="index.html#docs">扩展模块（独立包）<span>32</span></a><a href="index.html#docs">性能 · 排查 · 历史<span>32</span></a></div></div><div class="side-title">本页目录</div><ul><li><a href="#库按平台分目录-2026-11-19-起">库按平台分目录（2026-11-19 起）</a></li><ul class="lv3"><li><a href="#路径算法只有一份">路径算法只有一份</a></li></ul><li><a href="#注意">注意</a></li><li><a href="#api-总表-2026-12-13-由-tools-api_docs_gen-leno-从源码补记">API 总表（2026-12-13 由 tools/api_docs_gen.leno 从源码补记）</a></li></ul></aside>
 </div>
 <nav class="pager"><a href="../扩展模块/LenoResult.html">← 上一篇</a><a href="../扩展模块/LenoStats.html">下一篇 →</a></nav>
 <a class="totop" href="#top" title="返回顶部">↑</a>

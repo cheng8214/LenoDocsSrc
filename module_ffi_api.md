@@ -2150,3 +2150,14 @@ main() {
 - **v1.2** (2026-05-08): 添加字符串工具函数文档（`string_bytes`、`utf8_to_utf16`、`utf16_to_utf8`）
 
 - **v1.1** (2026-05-08): 添加数字类型处理说明，包括十六进制数解析规则和 BigInt 类型在 FFI 调用中的行为
+
+## API 补充（2026-12-13）
+
+| 函数 | 签名 | 说明 |
+|---|---|---|
+| `bind_size(ptr, n)` | `(Ptr, int) -> Ptr` | 给裸指针挂上已知元素数 ⇒ 之后下标/读写都查越界。C 侧返回的指针 `size == 0`，调用方知道大小时用它补上 |
+| `read_at(ptr, index)` | `(Ptr, int) -> any` | 按**元素下标**读（`Ptr[T]` 专用，受 `bind_size` 边界保护）；无类型 `Ptr` 会报错 |
+| `write_at(ptr, index, value)` | `(Ptr, int, any) -> null` | 按元素下标写；元素类型不支持或值类型不匹配抛错 |
+| `copy4(dst, dst_off, src, src_off)` | `(Ptr, int, Ptr, int) -> null` | 一次调用完成 `read_int` + `write_int`（4 字节），像素密集型场景省一半 module call |
+| `callbackCount()` | `() -> int` | 当前登记的回调数（排查泄漏用） |
+| `pump_callbacks()` | `() -> null` | 主动处理待执行的回调（不依赖事件循环时的兜底） |

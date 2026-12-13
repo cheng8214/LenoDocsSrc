@@ -1,0 +1,259 @@
+// api_docs_gen.leno —— 从模块源码生成「缺失 API」的 Markdown 表格片段。
+//
+// 用法：
+//   d:\CLeno\Leno\build\leno.exe tools\api_docs_gen.leno LenoFS           只看（dry-run）
+//   d:\CLeno\Leno\build\leno.exe tools\api_docs_gen.leno LenoFS -write    追加到 扩展模块/LenoFS.md
+//   d:\CLeno\Leno\build\leno.exe tools\api_docs_gen.leno all -write       所有有缺口的 Leno 模块
+//
+// 口径（重要）：
+//   · **签名一律取自源码**（`export func` 行，含默认值/可空/泛型），不手写、不猜；
+//   · 说明取函数上方紧邻的 `//` 注释块（多行合并成一句），没有注释就留空 —— 不编语义；
+//   · 已文档化的函数（标题或表格里出现过 `name(`）不重复生成；
+//   · 生成的段落标题带日期，重复运行只会追加**新增**的那些（幂等的前提：
+//     生成的表格本身会被 doc_names 认作已记录）。
+import dirs
+import files
+import strings
+
+const string LENO_ROOT = "D:/CLeno/Leno"
+const string DOCS_ROOT = "D:/CLeno/LenoDocsSrc"
+
+var g_write = false
+
+func read_text(string path): string {
+    try { return _str(files.read(path)) } catch e { return "" }
+}
+
+func add_name(Dict[string, bool] out, string raw) {
+    string seg = strings.trim(raw)
+    seg = strings.replace(seg, "`", "")
+    seg = strings.replace(seg, "**", "")
+    if seg == "" { return }
+    int p = strings.find(seg, "(")
+    if p >= 0 { seg = seg.slice(0, p - 1) }
+    int dot = 0
+    var i = 0
+    while i < seg.len() {
+        string c = seg.slice(i, i)
+        if c == "." { dot = i + 1 }
+        if c == " " { return }
+        i = i + 1
+    }
+    seg = strings.trim(seg.slice(dot, seg.len() - 1))
+    if seg != "" { out.set(seg, true) }
+}
+
+func doc_names(string text): Dict[string, bool] {
+    Dict[string, bool] out = {}
+    for strings.split(text, "\n") to raw {
+        string line = strings.trim(raw)
+        if strings.starts_with(line, "#") {
+            int tick = strings.find(line, "`")
+            if tick < 0 { continue }
+            string rest = strings.slice(line, tick + 1, line.len() - 1)
+            int close = strings.find(rest, "`")
+            if close >= 0 { rest = rest.slice(0, close - 1) }
+            add_name(out, rest)
+        } eif strings.starts_with(line, "|") {
+            Array[string] cells = strings.split(line, "|")
+            if cells.len() < 2 { continue }
+            for strings.split(cells[1], "/") to seg { add_name(out, seg) }
+        }
+    }
+    return out
+}
+
+// 把上一行注释块合并成一句（去掉 `//`，跳过空行分隔，最多 2 行）
+func comment_of(Array[string] lines, int idx): string {
+    Array[string] parts = []
+    var i = idx - 1
+    while i >= 0 and parts.len() < 2 {
+        string t = strings.trim(lines[i])
+        if t == "" { break }
+        if not strings.starts_with(t, "//") { break }
+        string body = strings.trim(strings.slice(t, 2, t.len() - 1))
+        if body != "" { parts.insert(0, body) }
+        i = i - 1
+    }
+    if parts.len() == 0 { return "" }
+    string s = strings.join(parts, " ")
+    s = strings.replace(s, "|", "\\|")
+    return s
+}
+
+// 从 `export func ` 起，把可能跨行的签名拼到括号闭合为止
+func signature_at(Array[string] lines, int idx): string {
+    int depth = 0
+    var started = false
+    string out = ""
+    var j = idx
+    while j < lines.len() {
+        string line = strings.trim(lines[j])
+        if j > idx { out = out + " " + line }
+        else { out = line }
+        var k = 0
+        while k < line.len() {
+            string c = line.slice(k, k)
+            if c == "(" { depth = depth + 1; started = true }
+            if c == ")" { depth = depth - 1 }
+            k = k + 1
+        }
+        if started and depth <= 0 { break }
+        j = j + 1
+        if j - idx > 6 { break }
+    }
+    // 去掉 `export func ` 前缀、` {` 之后的函数体、返回类型保留
+    string rest = out
+    if strings.starts_with(rest, "export func ") {
+        rest = strings.slice(rest, strings.len("export func "), rest.len() - 1)
+    }
+    int brace = strings.find(rest, " {")
+    if brace >= 0 { rest = rest.slice(0, brace - 1) }
+    // 只保留 `name(params)` 或 `name(params): ret`
+    int close = strings.find(rest, "):")
+    if close >= 0 {
+        int deep = 0
+        var p = 0
+        int last = -1
+        while p < rest.len() {
+            string c = rest.slice(p, p)
+            if c == "(" { deep = deep + 1 }
+            if c == ")" { deep = deep - 1; if deep == 0 { last = p } }
+            p = p + 1
+        }
+        if last >= 0 { rest = rest.slice(0, last) + strings.trim(strings.slice(rest, last + 1, rest.len() - 1)) }
+    } else {
+        int last = -1
+        int deep = 0
+        var p = 0
+        while p < rest.len() {
+            string c = rest.slice(p, p)
+            if c == "(" { deep = deep + 1 }
+            if c == ")" { deep = deep - 1; if deep == 0 { last = p } }
+            p = p + 1
+        }
+        if last >= 0 { rest = rest.slice(0, last) }
+    }
+    rest = strings.replace(rest, "|", "\\|")
+    return strings.trim(rest)
+}
+
+struct Row {
+    string sig = ""
+    string desc = ""
+}
+
+func module_rows(string mod): Array[Row] {
+    Array[Row] rows = []
+    string lib = dirs.join(LENO_ROOT, "build/leno_module/" + mod + "/lib")
+    var entries = dirs.listdir(lib)
+    if entries == null { return rows }
+    Dict[string, bool] seen = {}
+    for entries to e {
+        string fn = _str(e)
+        if not strings.ends_with(fn, ".leno") { continue }
+        string text = read_text(dirs.join(lib, fn))
+        Array[string] lines = strings.split(text, "\n")
+        var i = 0
+        while i < lines.len() {
+            string t = strings.trim(lines[i])
+            if strings.starts_with(t, "export func ") {
+                string sig = signature_at(lines, i)
+                string name = sig
+                int p = strings.find(name, "(")
+                if p > 0 { name = name.slice(0, p - 1) }
+                int br = strings.find(name, "[")
+                if br > 0 { name = name.slice(0, br - 1) }
+                name = strings.trim(name)
+                if name != "" and not seen.has(name) {
+                    seen.set(name, true)
+                    Row r = new Row()
+                    r.sig = sig
+                    r.desc = comment_of(lines, i).replace("`", "'")
+                    rows.add(r)
+                }
+            }
+            i = i + 1
+        }
+    }
+    return rows
+}
+
+func doc_path(string mod): string { return dirs.join(DOCS_ROOT, "扩展模块/" + mod + ".md") }
+
+func missing_rows(string mod): Array[Row] {
+    Array[Row] out = []
+    string path = doc_path(mod)
+    Dict[string, bool] have = {}
+    if files.exists(path) { have = doc_names(read_text(path)) }
+    for module_rows(mod) to r {
+        string name = r.sig
+        int p = strings.find(name, "(")
+        if p > 0 { name = name.slice(0, p - 1) }
+        int br = strings.find(name, "[")
+        if br > 0 { name = name.slice(0, br - 1) }
+        name = strings.trim(name)
+        if not have.has(name) { out.add(r) }
+    }
+    return out
+}
+
+func render(Array[Row] rows, string mod): string {
+    Array[string] out = []
+    out.add("\n## API 总表（" + "2026-12-13 由 tools/api_docs_gen.leno 从源码补记）\n")
+    out.add("> 签名直接取自 `" + mod + "/lib/*.leno` 的 `export func`（含默认值/可空/泛型），")
+    out.add("> 说明取函数上方注释；**没有注释的留空，未编造语义**。人工补细节时直接改本表。\n")
+    out.add("| 函数 | 签名 | 说明 |")
+    out.add("|---|---|---|")
+    for rows to r {
+        string name = r.sig
+        int p = strings.find(name, "(")
+        if p > 0 { name = name.slice(0, p - 1) }
+        out.add("| `" + name + "` | `" + r.sig + "` | " + r.desc + " |")
+    }
+    return strings.join(out, "\n")
+}
+
+main() {
+    var args = _args()
+    string target = "all"
+    for args to a {
+        string s = _str(a)
+        if s == "-write" { g_write = true } eif not strings.starts_with(s, "-") { target = s }
+    }
+    Array[string] mods = []
+    if target == "all" {
+        var all = dirs.listdir(dirs.join(LENO_ROOT, "build/leno_module"))
+        if all != null {
+            for all to m {
+                string mod = _str(m)
+                if mod != "README.md" and mod != "run_all_tests.leno" { mods.add(mod) }
+            }
+        }
+    } else {
+        mods.add(target)
+    }
+    var total = 0
+    for mods to mod {
+        Array[Row] rows = missing_rows(mod)
+        if rows.len() == 0 { continue }
+        total = total + rows.len()
+        print(mod + "：缺 " + _str(rows.len()) + " 条\n")
+        if g_write {
+            string path = doc_path(mod)
+            if not files.exists(path) {
+                print("  ! 没有文档文件：" + path + "（先建文件再加表）\n")
+                continue
+            }
+            string text = read_text(path)
+            string add = render(rows, mod)
+            try {
+                files.write(path, text + add)
+                print("  已追加 " + _str(rows.len()) + " 行 → " + path + "\n")
+            } catch e {
+                print("  ! 写入失败：" + _str(e) + "\n")
+            }
+        }
+    }
+    print("合计缺口 " + _str(total) + " 条" + (if g_write then "（已写入）" else "（dry-run，加 -write 才写）") + "\n")
+}
