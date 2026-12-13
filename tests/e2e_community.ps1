@@ -130,6 +130,7 @@ $r = Get-Page $g '/forum'
 Check 'guest list hides pending topic' (-not ($r.Content -match '端到端测试主题'))
 # 列表页底部「快速发帖」：游客只给登录提示，不渲染表单
 Check 'guest quick reply prompt' ($r.Content -match '快速发帖' -and $r.Content -match '您需要登录后才可以发帖')
+Check 'hot tags panel' ($r.Content -match '热门标签')
 $r = Get-Page $alice '/forum/t/1'
 Check 'author sees pending topic' ($r.Content -match '等待审核' -and $r.Content -match '&lt;img')
 

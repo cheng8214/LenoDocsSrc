@@ -149,10 +149,26 @@ func images_from_field(string raw): Array[string] {
     return out
 }
 
+// 等级名（对应积分，FlintHub 那种"骨干会员"徽章）；Lv.6 起用金色
+func level_name(int lv): string {
+    if lv <= 1 { return "新手上路" }
+    if lv == 2 { return "注册会员" }
+    if lv == 3 { return "中级会员" }
+    if lv == 4 { return "高级会员" }
+    if lv == 5 { return "资深会员" }
+    if lv == 6 { return "骨干会员" }
+    if lv == 7 { return "核心会员" }
+    if lv == 8 { return "论坛元老" }
+    if lv == 9 { return "传奇会员" }
+    return "至尊会员"
+}
+
 func level_badge(int level): string {
     int lv = level
     if lv < 1 { lv = 1 }
-    return "<span class=\"fh-lv\">Lv." + _str(lv) + "</span>"
+    string cls = "fh-lv"
+    if lv >= 6 { cls = "fh-lv gold" }
+    return "<span class=\"" + cls + "\" title=\"Lv." + _str(lv) + "\">" + level_name(lv) + "</span>"
 }
 
 // 头像：有 avatar 用图片，没有就用用户名首字方块（社区默认形态）
@@ -352,20 +368,23 @@ func topic_card_html(Database db, Dict t, bool show_cat): string {
             + thumbs + "</div>"
     }
 
-    string cat = ""
+    string cat_chip = ""
     if show_cat {
-        cat = "<a class=\"fh-cat\" href=\"/forum?c=" + http.urlEncode(store.str_field(t, "category_slug", ""), false)
-            + "\">" + http.esc(store.str_field(t, "category_name", "")) + "</a>"
+        cat_chip = "<a class=\"fh-cat fh-cat-chip\" href=\"/forum?c="
+            + http.urlEncode(store.str_field(t, "category_slug", ""), false) + "\">"
+            + http.esc(store.str_field(t, "category_name", "")) + "</a>"
     }
     int last_at = store.int_field(t, "last_reply_at", 0)
     string when = rel_time(store.int_field(t, "created_at", 0))
     if last_at > 0 { when = rel_time(last_at) }
 
     return "<article class=\"fh-row\">" + av_html
-        + "<div class=\"fh-row-main\"><div class=\"fh-row-title\">" + strings.join(flags, "")
-        + "<a href=\"/forum/t/" + _str(id) + "\">" + http.esc(store.str_field(t, "title", "")) + "</a></div>"
+        + "<div class=\"fh-row-main\"><div class=\"fh-row-title\">"
+        + "<span class=\"fh-title-text\">" + strings.join(flags, "")
+        + "<a href=\"/forum/t/" + _str(id) + "\">" + http.esc(store.str_field(t, "title", "")) + "</a></span>"
+        + cat_chip + "</div>"
         + excerpt_html
-        + "<div class=\"fh-row-meta\">" + cat
+        + "<div class=\"fh-row-meta\">"
         + "<a class=\"fh-author\" href=\"/forum?author=" + _str(store.int_field(t, "author_id", 0)) + "\">"
         + http.esc(author) + "</a>" + level_badge(store.int_field(t, "author_level", 1))
         + "<span>" + when + "</span>"
@@ -535,6 +554,41 @@ export func forum_index(Dict req, Database db, CurrentUser u, SiteConfig cfg): D
     }
     if active.len() == 0 { active.add("<li class=\"community-muted\">还没有活跃用户</li>") }
 
+    // 右栏「用户」卡：游客给登录/注册，登录用户给积分与快捷入口（参考图右上那块）
+    string userbox = ""
+    if u.id == 0 {
+        userbox = "<div class=\"fh-panel fh-userbox\"><h3>用户</h3>"
+            + "<p class=\"fh-user-hint\">登录后可以发帖、回复</p>"
+            + "<div class=\"fh-userbtns\"><a class=\"fh-btn primary\" href=\"/login\">登录</a>"
+            + "<a class=\"fh-btn\" href=\"/register\">注册</a></div></div>"
+    } else {
+        Dict me = store.one(db, "SELECT avatar,level,points FROM users WHERE id=?", [u.id])
+        userbox = "<div class=\"fh-panel fh-userbox\"><h3>用户</h3><div class=\"fh-user-row\">"
+            + avatar_html(store.str_field(me, "avatar", ""), u.username)
+            + "<div class=\"fh-user-info\"><div class=\"fh-post-author\">" + http.esc(u.username) + "</div>"
+            + level_badge(store.int_field(me, "level", 1))
+            + "<div class=\"fh-user-points\">积分 " + _str(store.int_field(me, "points", 0)) + "</div></div></div>"
+            + "<div class=\"fh-userbtns\"><a class=\"fh-btn\" href=\"/forum/new\">发帖</a>"
+            + "<a class=\"fh-btn\" href=\"/me\">个人中心</a></div></div>"
+    }
+
+    // 右栏「热门标签」：按已发布主题数排（没有标签就不显示这块）
+    Array[string] hot = []
+    for store.query(db, "SELECT g.name AS name,COUNT(*) AS n FROM forum_topic_tags tt"
+                     + " JOIN tags g ON g.id=tt.tag_id JOIN forum_topics t ON t.id=tt.topic_id"
+                     + " WHERE t.status='published' GROUP BY g.id ORDER BY n DESC,g.name ASC LIMIT 12", []) to r {
+        string nm = store.str_field(r, "name", "")
+        hot.add("<a class=\"fh-tagchip\" href=\"/forum?tag=" + http.urlEncode(nm, false) + "\">"
+            + http.esc(nm) + "<span>" + _str(store.int_field(r, "n", 0)) + "</span></a>")
+    }
+    string hottags = "<div class=\"fh-panel\"><h3>热门标签</h3>"
+    if hot.len() > 0 {
+        hottags += "<div class=\"fh-tagcloud\">" + strings.join(hot, "") + "</div>"
+    } else {
+        hottags += "<p class=\"fh-tagempty\">还没有标签。发帖时填「标签」就会出现在这里。</p>"
+    }
+    hottags += "</div>"
+
     // ---------- 工具条：筛选 + 发帖 + 分页 ----------
     string qbase = "/forum?"
     if slug != "" { qbase += "c=" + http.urlEncode(slug, false) + "&amp;" }
@@ -577,14 +631,15 @@ export func forum_index(Dict req, Database db, CurrentUser u, SiteConfig cfg): D
 
     string body = crumb
         + "<div class=\"fh-layout\"><aside class=\"fh-col-left\"><div class=\"fh-panel\">"
-        + "<h3>板块</h3><ul class=\"fh-catlist\">" + strings.join(cat_items, "") + "</ul></div></aside>"
+        + "<h3>全部版块</h3><ul class=\"fh-catlist\">" + strings.join(cat_items, "") + "</ul></div></aside>"
         + "<main class=\"fh-col-main\">" + strings.join(main_col, "") + "</main>"
-        + "<aside class=\"fh-col-right\">"
+        + "<aside class=\"fh-col-right\">" + userbox
         + "<div class=\"fh-panel\"><h3>站点统计</h3><ul class=\"fh-stats\">"
         + "<li><b>" + _str(stat_topics) + "</b><span>主题</span></li>"
         + "<li><b>" + _str(stat_replies) + "</b><span>回复</span></li>"
         + "<li><b>" + _str(stat_users) + "</b><span>成员</span></li></ul></div>"
         + "<div class=\"fh-panel\"><h3>活跃用户</h3><ul class=\"fh-active\">" + strings.join(active, "") + "</ul></div>"
+        + hottags
         + "</aside></div>"
     return http.html(ui.page("论坛", body, u, "forum"))
 }
