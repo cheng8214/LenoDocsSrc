@@ -1054,7 +1054,7 @@ func new_topic_response(CurrentUser u, Array[Dict] cats, string title, string bo
     <div class=""composer-tip""><h3>{icon_tag} 标签怎么用</h3>
       <p>用模块名 + 主题，比如 <code>LenoSDL3, 布局</code>。标签最多 5 个，逗号分隔。</p></div>
     <div class=""composer-tip""><h3>{icon_eye} 发布前看一眼</h3>
-      <p>右侧实时预览就是别人看到的样子。发布后正文仍可编辑，带外链的新内容会重新送审。</p></div>
+      <p>点工具栏的眼睛图标可展开实时预览，看别人看到的样子。发布后正文仍可编辑，带外链的新内容会重新送审。</p></div>
   </aside>
 </div>
 </form></section>"

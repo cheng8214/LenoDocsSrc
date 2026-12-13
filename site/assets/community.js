@@ -312,9 +312,16 @@
     var csrfInput = form.querySelector('input[name="_csrf"]');
     var counter = toolbar.querySelector('.md-count');
     var previewBox = form.querySelector('.editor-preview');
+    var editorBody = form.querySelector('.editor-body');
     var mediaBox = form.querySelector('.media-input');
     var panel = toolbar.querySelector('.md-emoji-panel');
     var timer = 0;
+
+    // 预览默认收起：编辑区独占整行才是所见即所得；点"预览"才切成左右两栏。
+    function setPreview(open) {
+      if (previewBox) previewBox.hidden = !open;
+      if (editorBody) editorBody.classList.toggle('show-preview', !!open);
+    }
 
     function refreshPreview() {
       if (!previewBox || !csrfInput) return;
@@ -367,8 +374,9 @@
       for (var i = 0; i < btns.length; i++) {
         btns[i].classList.toggle('active', btns[i].getAttribute('data-mode') === mode);
       }
-      if (mode === 'rich') { form._refreshRich(); if (previewBox) previewBox.hidden = false; }
-      else { syncToTextarea(); if (previewBox) previewBox.hidden = true; }
+      if (mode === 'rich') { form._refreshRich(); }
+      else { syncToTextarea(); }
+      setPreview(false);
     }
 
     var modes = shell.querySelectorAll('[data-mode]');
@@ -443,7 +451,7 @@
         if (panel) panel.hidden = !panel.hidden;
         return;
       } else if (action === 'preview') {
-        if (previewBox) previewBox.hidden = !previewBox.hidden;
+        setPreview(previewBox ? previewBox.hidden : false);
         return;
       }
       if (panel) panel.hidden = true;
@@ -451,7 +459,7 @@
     }, true);
 
     form._refreshRich();
-    if (previewBox) previewBox.hidden = false;
+    setPreview(false);
     refreshPreview();
   }
 
