@@ -24,6 +24,8 @@ export struct CurrentUser {
     int session_id = 0
     string csrf = ""
     string token = ""
+    // 未读通知数：顶栏铃铛与通知中心共用（session_user 每次请求算一次，走 user_id,read_at 索引）
+    int unread = 0
 }
 
 func hash_token(string token): string { return crypto.sha256(token) }
@@ -124,6 +126,8 @@ export func session_user(Database db, Dict req): CurrentUser {
     u.session_id = store.int_field(r, "sid", 0)
     u.csrf = store.str_field(r, "csrf_secret", "")
     u.token = token
+    u.unread = store.scalar(db,
+        "SELECT COUNT(*) AS n FROM notifications WHERE user_id=? AND read_at=0", [u.id])
     // 每 10 分钟更新一次活跃时间，避免每个请求都写 sessions。
     int last = store.int_field(r, "last_seen_at", 0)
     if now - last > 600 {

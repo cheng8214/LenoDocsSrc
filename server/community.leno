@@ -45,6 +45,7 @@ export func handles(string path): bool {
         or path == "/checkin"
         or strings.starts_with(path, "/u/")
         or path == "/messages" or strings.starts_with(path, "/messages/")
+        or path == "/notifications" or strings.starts_with(path, "/notifications/")
         or path == "/media/upload" or strings.starts_with(path, "/media/")
         or path == "/resources" or strings.starts_with(path, "/resources/")
 }
@@ -108,6 +109,15 @@ export func dispatch(Dict req, Database db, CurrentUser u, SiteConfig cfg, strin
     if path == "/me/invite" {
         if m == "GET" { return accounts.invite_page(req, db, u, cfg) }
         if m == "POST" { return accounts.invite_create(req, db, u, cfg) }
+    }
+
+    // 通知中心：列表 / 全部已读 / 点开某条（标记已读并跳转）
+    if path == "/notifications" and m == "GET" { return accounts.notices_page(req, db, u, cfg) }
+    if path == "/notifications/read" and m == "POST" { return accounts.notices_read(req, db, u, cfg) }
+    if strings.starts_with(path, "/notifications/go/") and m == "GET" {
+        Array[string] ps = strings.split(path, "/")
+        req.set("params", param_map("id", seg(ps, 3)))
+        return accounts.notice_go(req, db, u, cfg)
     }
 
     // 图片：上传（登录+CSRF+限流）与读取（只认生成的文件名形状）

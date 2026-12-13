@@ -465,6 +465,55 @@ Check 'unknown profile shows not found' ($r.Content -match '未找到')
 $r = Get-Page $g '/messages'
 Check 'guest messages -> login' ($r.StatusCode -eq 200 -and $r.Content -match '登录')
 
+# ==================== 8.5 P5：全站搜索 / 通知中心 ====================
+$eq = [uri]::EscapeDataString('端到端')
+$r = Get-Page $g ('/forum?q=' + $eq)
+Check 'forum search finds topic' ($r.Content -match '端到端测试主题（已编辑）')
+Check 'forum search header' ($r.Content -match '搜索「')
+$r = Get-Page $g ('/forum?q=' + [uri]::EscapeDataString('绝对不存在关键词xyz'))
+Check 'forum search empty state' (-not ($r.Content -match '端到端测试主题（已编辑）'))
+
+$r = Get-Page $g ('/search?q=' + $eq)
+Check 'global search 200' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode)
+Check 'global search forum section' ($r.Content -match '论坛主题' -and $r.Content -match '端到端测试主题（已编辑）')
+$r = Get-Page $g '/search?q=strings'
+Check 'global search docs section' ($r.Content -match 'sr-list' -and $r.Content -match '>文档<')
+Check 'global search doc links' ($r.Content -match 'href="/[a-z_]+\.html')
+$r = Get-Page $g '/search'
+Check 'search empty prompt' ($r.StatusCode -eq 200 -and $r.Content -match 'sr-hint')
+$r = Get-Page $g ('/search?q=' + $eq + '&type=docs')
+Check 'search docs tab hides forum' (-not ($r.Content -match '端到端测试主题（已编辑）'))
+$r = Get-Page $g '/search?q=alice'
+Check 'global search users section' ($r.Content -match '>用户<' -and $r.Content -match '/u/')
+
+$r = Get-Page $g '/notifications'
+Check 'guest notifications -> login' ($r.StatusCode -eq 200 -and $r.Content -match '登录')
+$r = Get-Page $alice '/notifications'
+Check 'notifications page 200' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode)
+Check 'notifications has message' ($r.Content -match '你收到一条新私信')
+Check 'notification tabs present' ($r.Content -match '通知中心' -and $r.Content -match '\?type=reply')
+$r = Get-Page $alice '/notifications?type=message'
+Check 'notification message filter' ($r.Content -match '你收到一条新私信' -and -not ($r.Content -match '有人回复了你'))
+$r = Get-Page $alice '/notifications?type=reply'
+Check 'notification reply filter' ($r.Content -match '有人回复了你' -and -not ($r.Content -match '你收到一条新私信'))
+
+$r = Get-Page $alice '/forum'
+Check 'bell shows unread' ($r.Content -match 'class="notice-bell"' -and $r.Content -match '通知<span class="n">')
+$r = Get-Page $alice '/notifications'
+Check 'mark-all form present' ($r.Content -match 'action="/notifications/read"')
+$r = Post-Form $alice '/notifications/read' @{ _csrf = $csrfA; back = 'notifications' }
+Check 'mark all notifications read' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode)
+$r = Get-Page $alice '/notifications'
+Check 'no unread notifications' (-not ($r.Content -match 'notice-item unread'))
+
+$r = Get-Page $alice '/notifications?type=message'
+$nid = [regex]::Match($r.Content, '/notifications/go/(\d+)').Groups[1].Value
+Check 'notification id parsed' ($nid -ne '') ("id=" + $nid)
+$r = Get-Page $alice ('/notifications/go/' + $nid)
+Check 'notification go opens thread' ($r.Content -match 'bob 的回复消息')
+$r = Get-Page $bob ('/notifications/go/' + $nid)
+Check 'notification go denied for other user' ($r.Content -match '未找到')
+
 # ==================== 9. 退出登录 ====================
 $r = Post-Form $alice '/logout' @{ _csrf = $csrfA }
 Check 'logout ok' ($r.StatusCode -eq 200)

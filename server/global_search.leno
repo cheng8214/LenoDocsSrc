@@ -1,0 +1,228 @@
+// global_search.leno —— 全站搜索页（/search）：文档 + 论坛主题 + 资源 + 用户。
+//
+// 为什么不在社区 dispatch 里：文档索引在 docs.db（只读、可重建），社区库在 community.db，
+//   两个连接由 lenodocs.leno 打开后一起传进来；本模块只负责查询与渲染。
+// 文档检索复用 api_pages 同一套 search()（FTS5 trigram，短词回落 LIKE），口径与 /api/search 一致。
+import strings
+import "HTTP" as http
+import "docs_search.leno" as dsearch
+import "db.leno" as store
+import "auth.leno" as auth
+import "views.leno" as ui
+import "site_config.leno" as cfgmod
+use store.Database
+use auth.CurrentUser
+use cfgmod.SiteConfig
+
+const int PER_GROUP = 8
+
+func like_escape(string s): string {
+    var t = strings.replace(s, "!", "!!")
+    t = strings.replace(t, "%", "!%")
+    t = strings.replace(t, "_", "!_")
+    return t
+}
+
+func snippet(string s): string {
+    var t = strings.replace(s, "\r", " ")
+    t = strings.replace(t, "\n", " ")
+    t = strings.trim(t)
+    if t.len() > 160 { t = t.slice(0, 159) + "…" }
+    return t
+}
+
+func doc_kind_label(string kind): string {
+    if kind == "api" { return "API" }
+    if kind == "section" { return "章节" }
+    return "文档"
+}
+
+// 文档 url 是相对站点根的（module_strings.html#xxx）；统一补一个前导 /
+func doc_href(string url): string {
+    if url == "" { return "/docs.html" }
+    if strings.starts_with(url, "/") { return url }
+    return "/" + url
+}
+
+func section(string title, int total, Array[string] items): string {
+    if items.len() == 0 { return "" }
+    return "<div class=\"fh-section-title\">" + http.esc(title)
+        + "<span>共 " + _str(total) + " 条</span></div>"
+        + "<ul class=\"sr-list\">" + strings.join(items, "") + "</ul>"
+}
+
+func item(string href, string kind, string title, string text, string meta): string {
+    return "<li><a class=\"sr-title\" href=\"" + http.esc(href) + "\">"
+        + "<span class=\"sr-kind\">" + http.esc(kind) + "</span>" + http.esc(title) + "</a>"
+        + (if text != "" then "<p class=\"sr-snippet\">" + http.esc(text) + "</p>" else "")
+        + (if meta != "" then "<span class=\"sr-meta\">" + http.esc(meta) + "</span>" else "")
+        + "</li>"
+}
+
+export func page(Dict req, Database db, CurrentUser u, SiteConfig cfg,
+                 Database docs_db, bool docs_ok): Dict {
+    string q = strings.trim(http.query(req, "q", ""))
+    if q.len() > 60 { q = q.slice(0, 59) }
+    string type = strings.trim(http.query(req, "type", ""))
+    if type != "docs" and type != "forum" and type != "resources" and type != "users" { type = "" }
+
+    // ---------------- 文档（docs.db；索引不可用或没装时整块跳过） ----------------
+    int docs_total = 0
+    Array[string] docs_items = []
+    if q != "" and docs_ok {
+        try {
+            Dict res = dsearch.search(docs_db, q, "", "", PER_GROUP, 0)
+            docs_total = _int(_str(res.get("total", "0")))
+            if type == "" or type == "docs" {
+                Array[Dict] items = res.get("items", []) as Array[Dict]
+                for items to it {
+                    string kind = _str(it.get("kind", "document"))
+                    string meta = _str(it.get("module", ""))
+                    string sig = _str(it.get("signature", ""))
+                    if sig != "" {
+                        if meta != "" { meta += " · " }
+                        meta += sig
+                    }
+                    docs_items.add(item(doc_href(_str(it.get("url", ""))), doc_kind_label(kind),
+                        _str(it.get("title", "")), snippet(_str(it.get("body", ""))), meta))
+                }
+            }
+        } catch e {
+            print("[search] 文档检索失败：" + _str(e) + "\n")
+        }
+    }
+
+    // ---------------- 论坛主题 ----------------
+    int forum_total = 0
+    Array[string] forum_items = []
+    if q != "" {
+        string pat = "%" + like_escape(q) + "%"
+        string cond = " WHERE t.status='published'"
+            + " AND (t.title LIKE ? ESCAPE '!' OR t.body LIKE ? ESCAPE '!')"
+        Array[any] params = []
+        params.add(pat)
+        params.add(pat)
+        forum_total = store.scalar(db, "SELECT COUNT(*) AS n FROM forum_topics t" + cond, params)
+        if (type == "" or type == "forum") and forum_total > 0 {
+            Array[any] lim = []
+            for params to p { lim.add(p) }
+            lim.add(PER_GROUP)
+            for store.query(db, "SELECT t.id AS id,t.title AS title,t.reply_count AS reply_count,"
+                             + "t.created_at AS created_at,c.name AS category_name"
+                             + " FROM forum_topics t JOIN forum_categories c ON c.id=t.category_id"
+                             + cond + " ORDER BY t.id DESC LIMIT ?", lim) to r {
+                forum_items.add(item("/forum/t/" + _str(store.int_field(r, "id", 0)), "主题",
+                    store.str_field(r, "title", ""), "",
+                    http.esc(store.str_field(r, "category_name", ""))
+                    + " · 回复 " + _str(store.int_field(r, "reply_count", 0))
+                    + " · " + ui.fmt_time(store.int_field(r, "created_at", 0))))
+            }
+        }
+    }
+
+    // ---------------- 资源 ----------------
+    int res_total = 0
+    Array[string] res_items = []
+    if q != "" {
+        string pat = "%" + like_escape(q) + "%"
+        string cond = " WHERE status='published'"
+            + " AND (name LIKE ? ESCAPE '!' OR description LIKE ? ESCAPE '!')"
+        Array[any] params = []
+        params.add(pat)
+        params.add(pat)
+        res_total = store.scalar(db, "SELECT COUNT(*) AS n FROM resources" + cond, params)
+        if (type == "" or type == "resources") and res_total > 0 {
+            Array[any] lim = []
+            for params to p { lim.add(p) }
+            lim.add(PER_GROUP)
+            for store.query(db, "SELECT id,name,version,platform,description FROM resources"
+                             + cond + " ORDER BY id DESC LIMIT ?", lim) to r {
+                string meta = store.str_field(r, "version", "")
+                string plat = store.str_field(r, "platform", "")
+                if plat != "" {
+                    if meta != "" { meta += " · " }
+                    meta += plat
+                }
+                res_items.add(item("/resources/" + _str(store.int_field(r, "id", 0)), "资源",
+                    store.str_field(r, "name", ""), snippet(store.str_field(r, "description", "")), meta))
+            }
+        }
+    }
+
+    // ---------------- 用户 ----------------
+    int user_total = 0
+    Array[string] user_items = []
+    if q != "" {
+        string pat = "%" + like_escape(q) + "%"
+        string cond = " WHERE status='active' AND username LIKE ? ESCAPE '!'"
+        Array[any] params = []
+        params.add(pat)
+        user_total = store.scalar(db, "SELECT COUNT(*) AS n FROM users" + cond, params)
+        if (type == "" or type == "users") and user_total > 0 {
+            Array[any] lim = []
+            for params to p { lim.add(p) }
+            lim.add(PER_GROUP)
+            for store.query(db, "SELECT id,username,level,points FROM users" + cond
+                             + " ORDER BY id ASC LIMIT ?", lim) to r {
+                user_items.add(item("/u/" + _str(store.int_field(r, "id", 0)), "用户",
+                    store.str_field(r, "username", ""), "",
+                    "积分 " + _str(store.int_field(r, "points", 0))))
+            }
+        }
+    }
+
+    int all_total = docs_total + forum_total + res_total + user_total
+    string qenc = http.urlEncode(q, false)
+
+    // ---------------- 页面骨架 ----------------
+    string form_html = "<form class=\"fh-search sr-form\" action=\"/search\" method=\"get\" role=\"search\">"
+        + "<input type=\"search\" name=\"q\" value=\"" + http.esc(q)
+        + "\" placeholder=\"搜索文档、主题、资源、用户…\" maxlength=\"60\">"
+        + "<button class=\"bbs-post-btn\" type=\"submit\">搜索</button></form>"
+
+    string tabs = ""
+    if q != "" {
+        string t0 = "<a class=\"" + (if type == "" then "on" else "") + "\" href=\"/search?q=" + qenc
+            + "\">全部 " + _str(all_total) + "</a>"
+        string t1 = "<a class=\"" + (if type == "docs" then "on" else "") + "\" href=\"/search?q=" + qenc
+            + "&amp;type=docs\">文档 " + _str(docs_total) + "</a>"
+        string t2 = "<a class=\"" + (if type == "forum" then "on" else "") + "\" href=\"/search?q=" + qenc
+            + "&amp;type=forum\">主题 " + _str(forum_total) + "</a>"
+        string t3 = "<a class=\"" + (if type == "resources" then "on" else "") + "\" href=\"/search?q=" + qenc
+            + "&amp;type=resources\">资源 " + _str(res_total) + "</a>"
+        string t4 = "<a class=\"" + (if type == "users" then "on" else "") + "\" href=\"/search?q=" + qenc
+            + "&amp;type=users\">用户 " + _str(user_total) + "</a>"
+        tabs = "<nav class=\"fh-tabs sr-tabs\">" + t0 + t1 + t2 + t3 + t4 + "</nav>"
+    }
+
+    string content = ""
+    if q == "" {
+        content = "<section class=\"community-card sr-hint\"><p>输入关键词，一次搜完：</p>"
+            + "<ul><li>文档与 API 签名（全文检索）</li><li>论坛主题标题与正文</li>"
+            + "<li>资源中心的模块、工具与示例</li><li>用户主页</li></ul>"
+            + "<p class=\"community-muted\">论坛内只看主题可以到 <a href=\"/forum\">论坛</a> 顶部搜索。</p></section>"
+    } eif all_total == 0 {
+        content = "<section class=\"community-card sr-hint\"><p>没有找到与「"
+            + http.esc(q) + "」相关的内容。</p>"
+            + "<p class=\"community-muted\">试试更短的关键词，或去 <a href=\"/forum\">论坛</a>、"
+            + "<a href=\"/docs.html\">文档</a> 里手动查找。</p></section>"
+    } else {
+        content = section("文档", docs_total, docs_items)
+            + section("论坛主题", forum_total, forum_items)
+            + section("资源", res_total, res_items)
+            + section("用户", user_total, user_items)
+        if docs_total > 0 and type == "" and docs_items.len() >= PER_GROUP {
+            content += "<p class=\"community-muted sr-more\"><a href=\"/api/reference?q=" + qenc
+                + "\">在 API 检索里查看全部文档结果 →</a></p>"
+        }
+        if forum_total > 0 and type == "" and forum_items.len() >= PER_GROUP {
+            content += "<p class=\"community-muted sr-more\"><a href=\"/forum?q=" + qenc
+                + "\">在论坛里查看全部主题结果 →</a></p>"
+        }
+    }
+
+    string body = "<div class=\"page-head\"><h1>搜索</h1>"
+        + "<p>全站搜文档、论坛主题、资源与用户。</p></div>"
+        + form_html + tabs + content
+    return http.html(ui.page("搜索" + (if q != "" then "：" + q else ""), body, u, ""))
+}

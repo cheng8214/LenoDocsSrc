@@ -53,6 +53,9 @@ export func page(string title, string body, CurrentUser u, string active): strin
         account = "<a href=\"/login\">登录</a><a class=\"community-btn small\" href=\"/register\">注册</a>"
     } else {
         account = "<a href=\"/me\" class=\"community-user\">" + http.esc(u.username) + "</a>"
+        // 通知铃铛：未读数来自 CurrentUser.unread（session_user 里一次 COUNT，走 user_id,read_at 索引）
+        account += "<a href=\"/notifications\" class=\"notice-bell\" title=\"通知\">通知"
+            + (if u.unread > 0 then "<span class=\"n\">" + _str(u.unread) + "</span>" else "") + "</a>"
         if auth.can_moderate(u) { account += "<a href=\"/admin/review\">审核</a>" }
         account += "<form method=\"post\" action=\"/logout\" class=\"inline-form\">"
             + csrf_field(u) + "<button class=\"link-btn\" type=\"submit\">退出</button></form>"

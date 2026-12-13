@@ -491,6 +491,14 @@ func author_aside(string name, string role): string {
         + "</div>"
 }
 
+// LIKE 转义（配合 ESCAPE '!'）：用户搜 "50%" 时不能把 % 当通配符
+func like_escape(string s): string {
+    var t = strings.replace(s, "!", "!!")
+    t = strings.replace(t, "%", "!%")
+    t = strings.replace(t, "_", "!_")
+    return t
+}
+
 export func forum_index(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
     Array[Dict] cats = store.query(db,
         "SELECT id,name,slug,description,sort_order,locked FROM forum_categories"
@@ -499,6 +507,8 @@ export func forum_index(Dict req, Database db, CurrentUser u, SiteConfig cfg): D
     string tag = strings.trim(http.query(req, "tag", ""))
     string sort = strings.trim(http.query(req, "sort", "reply"))
     string type = strings.trim(http.query(req, "type", ""))
+    string q = strings.trim(http.query(req, "q", ""))
+    if q.len() > 60 { q = q.slice(0, 59) }
     int author_filter = http.queryInt(req, "author", 0)
     int page = http.queryInt(req, "page", 1)
     if page < 1 { page = 1 }
@@ -532,6 +542,13 @@ export func forum_index(Dict req, Database db, CurrentUser u, SiteConfig cfg): D
         params.add(author_filter)
     }
     if type == "highlighted" { cond += " AND t.is_highlighted=1" }
+    // 论坛内搜索：标题或正文包含关键词（LIKE 转义 ! % _，避免用户输入变成通配）
+    if q != "" {
+        string pat = "%" + like_escape(q) + "%"
+        cond += " AND (t.title LIKE ? ESCAPE '!' OR t.body LIKE ? ESCAPE '!')"
+        params.add(pat)
+        params.add(pat)
+    }
 
     string order_sql = " ORDER BY "
     if sort == "post" {
@@ -560,6 +577,10 @@ export func forum_index(Dict req, Database db, CurrentUser u, SiteConfig cfg): D
         list_desc = store.str_field(selected, "description", "")
     }
     if tag != "" { list_title = "#" + tag }
+    if q != "" {
+        list_title = "搜索「" + q + "」"
+        list_desc = "共 " + _str(total) + " 个匹配主题"
+    }
     if author_filter > 0 {
         Dict au = store.one(db, "SELECT username FROM users WHERE id=?", [author_filter])
         if au.len() > 0 { list_title = store.str_field(au, "username", "") + " 的主题" }
@@ -638,6 +659,7 @@ export func forum_index(Dict req, Database db, CurrentUser u, SiteConfig cfg): D
 
     // ---------- 工具条：筛选 + 发帖 + 分页 ----------
     string qbase = "/forum?"
+    if q != "" { qbase += "q=" + http.urlEncode(q, false) + "&amp;" }
     if slug != "" { qbase += "c=" + http.urlEncode(slug, false) + "&amp;" }
     if tag != "" { qbase += "tag=" + http.urlEncode(tag, false) + "&amp;" }
     if author_filter > 0 { qbase += "author=" + _str(author_filter) + "&amp;" }
@@ -663,6 +685,11 @@ export func forum_index(Dict req, Database db, CurrentUser u, SiteConfig cfg): D
     string announce = store.str_field(store.one(db, "SELECT value FROM settings WHERE key='announcement'", []),
         "value", "")
     Array[string] main_col = []
+    // 全站搜索入口（文档 + 主题 + 资源 + 用户）；论坛内过滤走 /forum?q=
+    main_col.add("<form class=\"fh-search\" action=\"/search\" method=\"get\" role=\"search\">"
+        + "<input type=\"search\" name=\"q\" value=\"" + http.esc(q)
+        + "\" placeholder=\"搜索文档、主题、资源、用户…\" maxlength=\"60\">"
+        + "<button class=\"bbs-post-btn\" type=\"submit\">搜索</button></form>")
     if announce != "" {
         main_col.add("<div class=\"fh-announce\">" + http.esc(announce) + "</div>")
     }

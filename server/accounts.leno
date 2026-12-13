@@ -205,10 +205,10 @@ export func me_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict 
     int unread = store.scalar(db, "SELECT count(*) AS n FROM notifications WHERE user_id=? AND read_at=0", [u.id])
     string notices_head = "<h2>通知"
         + (if unread > 0 then " <span class=\"status-badge\">" + _str(unread) + " 条未读</span>" else "")
-        + "</h2>"
+        + "</h2><p class=\"community-muted\"><a href=\"/notifications\">查看全部通知 →</a></p>"
     if unread > 0 {
         notices_head += "<form method=\"post\" action=\"/account/notifications/read\" class=\"inline-form\">"
-            + ui.csrf_field(u)
+            + ui.csrf_field(u) + "<input type=\"hidden\" name=\"back\" value=\"me\">"
             + "<button class=\"community-btn small\" type=\"submit\">全部标记已读</button></form>"
     }
     string welcome = ""
@@ -267,5 +267,134 @@ export func notices_read(Dict req, Database db, CurrentUser u, SiteConfig cfg): 
         return http.status(400, "CSRF/来源校验失败")
     }
     store.exec(db, "UPDATE notifications SET read_at=? WHERE user_id=? AND read_at=0", [store.now(), u.id])
-    return ui.redirect_see_other("/me")
+    // 从个人中心还是通知中心点进来的，就回哪边
+    string back = strings.trim(form_value(req, "back"))
+    if back == "me" { return ui.redirect_see_other("/me") }
+    return ui.redirect_see_other("/notifications")
+}
+
+// ---------------------------------------------------------------- 通知中心
+
+func notice_kind_label(string t): string {
+    if t == "message" { return "私信" }
+    if t == "reply" or t == "comment_reply" { return "回复" }
+    if t == "topic_review" or t == "reply_review" or t == "comment_review"
+        or t == "resource_review" or t == "topic_moderation" { return "审核" }
+    return "系统"
+}
+
+func notice_kind_class(string t): string {
+    if t == "message" { return "k-message" }
+    if t == "reply" or t == "comment_reply" { return "k-reply" }
+    if t == "topic_review" or t == "reply_review" or t == "comment_review"
+        or t == "resource_review" or t == "topic_moderation" { return "k-review" }
+    return "k-system"
+}
+
+// 分组条件直接写字面量类型（不拼用户输入），四组互斥且覆盖全部现有 type
+func notice_group_cond(string g): string {
+    if g == "reply" { return " AND type IN ('reply','comment_reply')" }
+    if g == "message" { return " AND type='message'" }
+    if g == "review" {
+        return " AND type IN ('topic_review','reply_review','comment_review','resource_review','topic_moderation')"
+    }
+    if g == "system" {
+        return " AND type NOT IN ('reply','comment_reply','message','topic_review',"
+            + "'reply_review','comment_review','resource_review','topic_moderation')"
+    }
+    return ""
+}
+
+func notice_count(Database db, int uid, string group): int {
+    return store.scalar(db, "SELECT COUNT(*) AS n FROM notifications WHERE user_id=?"
+        + notice_group_cond(group), [uid])
+}
+
+export func notices_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    if u.id == 0 { return ui.redirect_see_other("/login") }
+    string group = strings.trim(http.query(req, "type", ""))
+    if group != "reply" and group != "message" and group != "review" and group != "system" { group = "" }
+    int page = http.queryInt(req, "page", 1)
+    if page < 1 { page = 1 }
+    int page_size = 20
+    int total = notice_count(db, u.id, group)
+    int pages = (total + page_size - 1) / page_size
+    if pages < 1 { pages = 1 }
+    if page > pages { page = pages }
+
+    Array[string] rows_html = []
+    for store.query(db, "SELECT id,type,title,body,link,read_at,created_at FROM notifications"
+                     + " WHERE user_id=?" + notice_group_cond(group)
+                     + " ORDER BY id DESC LIMIT ? OFFSET ?",
+                     [u.id, page_size, (page - 1) * page_size]) to n {
+        int nid = store.int_field(n, "id", 0)
+        string kind = store.str_field(n, "type", "")
+        bool unread = store.int_field(n, "read_at", 0) == 0
+        string kind_cls = notice_kind_class(kind)
+        rows_html.add("<li class=\"notice-item" + (if unread then " unread" else "") + "\">"
+            + "<a class=\"notice-link\" href=\"/notifications/go/" + _str(nid) + "\">"
+            + "<span class=\"notice-kind " + kind_cls + "\">" + notice_kind_label(kind) + "</span>"
+            + "<span class=\"notice-title\">" + http.esc(store.str_field(n, "title", "")) + "</span>"
+            + "<span class=\"notice-body\">" + http.esc(store.str_field(n, "body", "")) + "</span>"
+            + "<time>" + ui.fmt_time(store.int_field(n, "created_at", 0)) + "</time></a></li>")
+    }
+    string list = "<p class=\"community-muted\">没有通知。</p>"
+    if rows_html.len() > 0 { list = "<ul class=\"notice-list\">" + strings.join(rows_html, "") + "</ul>" }
+
+    string t0 = "<a class=\"" + (if group == "" then "on" else "") + "\" href=\"/notifications\">全部 "
+        + _str(notice_count(db, u.id, "")) + "</a>"
+    string t1 = "<a class=\"" + (if group == "reply" then "on" else "") + "\" href=\"/notifications?type=reply\">回复 "
+        + _str(notice_count(db, u.id, "reply")) + "</a>"
+    string t2 = "<a class=\"" + (if group == "message" then "on" else "") + "\" href=\"/notifications?type=message\">私信 "
+        + _str(notice_count(db, u.id, "message")) + "</a>"
+    string t3 = "<a class=\"" + (if group == "review" then "on" else "") + "\" href=\"/notifications?type=review\">审核 "
+        + _str(notice_count(db, u.id, "review")) + "</a>"
+    string t4 = "<a class=\"" + (if group == "system" then "on" else "") + "\" href=\"/notifications?type=system\">系统 "
+        + _str(notice_count(db, u.id, "system")) + "</a>"
+
+    string pager = ""
+    if pages > 1 {
+        string prefix = "/notifications?"
+        if group != "" { prefix += "type=" + http.urlEncode(group, false) + "&amp;" }
+        if page > 1 {
+            pager += "<a class=\"community-btn small\" href=\"" + prefix + "page=" + _str(page - 1) + "\">上一页</a>"
+        }
+        pager += "<span class=\"community-muted\">第 " + _str(page) + " / " + _str(pages) + " 页</span>"
+        if page < pages {
+            pager += "<a class=\"community-btn small\" href=\"" + prefix + "page=" + _str(page + 1) + "\">下一页</a>"
+        }
+        pager = "<div class=\"notice-pager\">" + pager + "</div>"
+    }
+
+    int unread = store.scalar(db, "SELECT COUNT(*) AS n FROM notifications"
+        + " WHERE user_id=? AND read_at=0", [u.id])
+    string mark = ""
+    if unread > 0 {
+        mark = "<form method=\"post\" action=\"/notifications/read\" class=\"inline-form\">"
+            + ui.csrf_field(u) + "<input type=\"hidden\" name=\"back\" value=\"notifications\">"
+            + "<button class=\"community-btn small\" type=\"submit\">全部标记已读</button></form>"
+    }
+    string body = "<div class=\"page-head\"><h1>通知中心</h1><p>按类型筛选；点开一条即标记已读并跳到对应内容。</p>"
+        + mark + "</div>"
+        + "<nav class=\"fh-tabs notice-tabs\">" + t0 + t1 + t2 + t3 + t4 + "</nav>"
+        + "<section class=\"community-card\">" + list + pager + "</section>"
+    return http.html(ui.page("通知中心", body, u, ""))
+}
+
+// 点开通知：校验归属 → 标记已读 → 跳到关联页面（只允许站内绝对路径，挡开放重定向）
+export func notice_go(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    if u.id == 0 { return ui.redirect_see_other("/login") }
+    int id = http.intParam(req, "id", 0)
+    Dict n = store.one(db, "SELECT id,user_id,link,read_at FROM notifications WHERE id=?", [id])
+    if n.len() == 0 or store.int_field(n, "user_id", 0) != u.id {
+        return ui.not_found(u, "通知")
+    }
+    if store.int_field(n, "read_at", 0) == 0 {
+        store.exec(db, "UPDATE notifications SET read_at=? WHERE id=?", [store.now(), id])
+    }
+    string link = strings.trim(store.str_field(n, "link", ""))
+    if link == "" or not strings.starts_with(link, "/") or strings.starts_with(link, "//") {
+        link = "/notifications"
+    }
+    return ui.redirect_see_other(link)
 }

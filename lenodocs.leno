@@ -30,6 +30,7 @@ import "server/site_config.leno" as cfgmod
 import "server/db.leno" as communitydb
 import "server/auth.leno" as communityauth
 import "server/community.leno" as community
+import "server/global_search.leno" as globalsearch
 import "server/maintenance.leno" as maintenance
 import "server/official.leno" as official
 use docsearch.Database
@@ -110,6 +111,28 @@ func h_api_reference(Dict req): Dict {
         return apipages.reference_page(req, db)
     } finally {
         db.close()
+    }
+}
+
+// 全站搜索：社区库负责主题/资源/用户与会话，文档库可能没建索引（docs_ok=false 时只搜社区）。
+//   两个连接都在本函数内开/关，不跨请求保存。
+func h_search(Dict req): Dict {
+    var cdb = communitydb.open_db(g_cfg.community_db, true)
+    if not cdb.isOk() { return http.status(503, "社区数据库不可用：" + cdb.errmsg()) }
+    try {
+        CurrentUser u = communityauth.session_user(cdb, req)
+        var ddb = open_docs_db()
+        bool docs_ok = ddb.isOk()
+        try {
+            return globalsearch.page(req, cdb, u, g_cfg, ddb, docs_ok)
+        } finally {
+            if docs_ok { ddb.close() }
+        }
+    } catch e {
+        print("[search] 异常：" + _str(e) + "\n")
+        return http.status(500, "搜索失败：" + _str(e))
+    } finally {
+        cdb.close()
     }
 }
 
@@ -292,7 +315,10 @@ func add_headers(Dict req, Dict[string, any] res): Dict[string, any] {
     //   只处理浏览器页面请求（.html / ""），/dlc/ 与 /api/ 的 404 保持 API 语义。
     int st = _int(res.get("status", 200))
     string path = _str(req.get("path", "/"))
-    if st == 404 and not community.handles(path)
+    // /search 由本文件的 h_search 渲染（不在社区 dispatch 里），但同样是动态页：
+    //   no-store + CSP + 不走静态 404 模板。
+    bool dynamic = community.handles(path) or path == "/search"
+    if st == 404 and not dynamic
         and (strings.ends_with(path, ".html") or path == "/" or not strings.has(path, ".")) {
         string page404 = dirs.join(g_root, "404.html")
         if files.exists(page404) {
@@ -307,7 +333,7 @@ func add_headers(Dict req, Dict[string, any] res): Dict[string, any] {
     if hv is Dict => old { h = old }
     h.set("X-Content-Type-Options", "nosniff")
     h.set("Referrer-Policy", "strict-origin-when-cross-origin")
-    if community.handles(path) {
+    if dynamic {
         // 动态页含登录态/个人内容：禁止共享缓存和被嵌入第三方页面。
         h.set("Cache-Control", "no-store")
         h.set("X-Frame-Options", "DENY")
@@ -328,7 +354,7 @@ func add_headers(Dict req, Dict[string, any] res): Dict[string, any] {
         or strings.ends_with(path, ".zip") or strings.ends_with(path, ".7z")
         or strings.ends_with(path, ".tar") or strings.ends_with(path, ".gz")
     string cc = if is_bin then "public, max-age=86400" else "no-cache"
-    if not community.handles(path) { h.set("Cache-Control", cc) }
+    if not dynamic { h.set("Cache-Control", cc) }
     res.set("headers", h)
     return res
 }
@@ -353,6 +379,8 @@ func buildApp(): Dict {
     http.get(app, "/api/reference", h_api_reference)
     http.get(app, "/api/search", h_api_search)
     http.get(app, "/api/docs/:id", h_api_doc)
+    // 全站搜索页（社区库 + 文档库；必须注册在静态 "/" 之前）
+    http.get(app, "/search", h_search)
     // ⚠ `/dl` 必须注册在 `/` **之前**：静态表按顺序前缀匹配、命中即返回，
     //   "/" 先注册会把 /dl/... 也吃掉（然后在 site/ 里找不到 ⇒ 404）✗
     if g_dl != "" { http.static(app, "/dl", g_dl) }
