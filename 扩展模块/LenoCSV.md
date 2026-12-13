@@ -104,5 +104,5 @@ python build\leno_module\LenoCSV\test\dev_crosscheck_python.py
 | `parse_table` | `parse_table(string text, string delim, bool hasHeader): CsvTable` | 文本 → 表；hasHeader=false 时 header 为空、rows 是全部行 |
 | `to_dicts` | `to_dicts(Array[string] header, Array[Array[string]] rows): Array[Dict]` | 表头 + 行 → Array[Dict]（每行一个记录；缺的列补空串，多的列忽略） |
 | `headers_of` | `headers_of(Array[any] recs, Array[string]? keys = null): Array[string]` | · 字段名写错 ⇒ 'reflect.get' 抛错并列出可用字段。**不静默给空串** —— 那会变成"这一列全是空"，比直接报错难查得多。 |
-| `rows_of` | `rows_of(Array[any] recs, Array[string]? keys = null): Array[Array[string]]` |  |
+| `rows_of` | `rows_of(Array[any] recs, Array[string]? keys = null): Array[Array[string]]` | 从记录数组提取二维行数据（列顺序同 headers_of；keys 指定要取的字段，默认按第一条记录的字段） |
 | `delim_byte` | `delim_byte(string delim): int` | 单字节分隔符（"," / ";" / "\t" / "\|" …）。传多字节时只取首字节。 |

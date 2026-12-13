@@ -55,6 +55,8 @@ win.requestClose()      // 投递一条 WINDOW_CLOSE_REQUESTED ⇒ 和用户点 
 
 ### 「关闭到托盘」：`win.cancelClose()` ✓（实测）
 
+拦下本次关闭请求：先 `win.hide()` 收进托盘，再调用它取消窗口销毁，主循环不会退出。只对这一次请求有效，标记每次进事件处理器前清零；没有托盘入口时不要拦，否则窗口收起后无法恢复。
+
 ```leno
 win.run(func(Event ev): bool {
     if ev.isWindowClose() {                 // 关闭按钮（或 requestClose ✓）
@@ -2079,11 +2081,11 @@ SDL3 3.4.20。以下每条都是**跑出来的**，不是推断。
 
 ### G1 屏幕密度：两个"看起来对"的 API 都是假的
 
-| API | 桌面 | Android（实测） |
-|---|---|---|
-| `SDL_GetWindowDisplayScale(win)` | 真值（1.0 / 1.5） | **恒 1.0**（后端未实现）✗ |
-| `SDL_DisplayMode.pixel_density` | 真值 | **恒 1.0**（Android 不赋值）✗ |
-| Java `getDisplayMetrics().density` | — | **2.625** ✓ |
+| API | 返回 | 桌面 | Android（实测） |
+|---|---|---|---|
+| `SDL_GetWindowDisplayScale(win)` | float（缩放值；源码 `getWindowDisplayScale(...): float`） | 真值（1.0 / 1.5） | **恒 1.0**（后端未实现）✗ |
+| `SDL_DisplayMode.pixel_density` | float | 真值 | **恒 1.0**（Android 不赋值）✗ |
+| Java `getDisplayMetrics().density` | float | — | **2.625** ✓ |
 
 而同一时刻 `SDL_GetWindowSize` 报的是 **720×1217**（物理像素，已扣 24dp 状态栏）——
 所以"尺寸是物理的、密度却报 1.0"，只按 SDL 算就等于什么都没适配：

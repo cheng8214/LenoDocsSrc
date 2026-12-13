@@ -464,9 +464,9 @@ ffi.free(libc)
 
 #### `call(lib, name, ...)`  ⚠️ 已弃用
 
-> **已弃用**：`ffi.call` 与 `ffi.call_int` 完全等价（都返回 `int`），建议使用 `ffi.call_int` 等明确返回类型的函数。使用时会在 `stderr` 输出 deprecation 警告。
-
 调用 C 函数，返回 `any` 类型。
+
+> **已弃用**：`ffi.call` 与 `ffi.call_int` 完全等价（都返回 `int`），建议使用 `ffi.call_int` 等明确返回类型的函数。使用时会在 `stderr` 输出 deprecation 警告。
 
 **参数**:
 - `lib`: FFI 库对象
@@ -1333,10 +1333,10 @@ ffi.free(buf)
 
 ### 指针与字符串写入
 
-| 函数 | 值类型 | C 类型 |
-|------|--------|--------|
-| `write_ptr(ptr, off, val)` | FFI 指针 | `void*` |
-| `write_string(ptr, off, str)` | `string` | `const char*` |
+| 函数 | 值类型 | C 类型 | 说明 |
+|------|--------|--------|------|
+| `write_ptr(ptr, off, val)` | FFI 指针 | `void*` | 把指针值写到指定偏移（8 字节） |
+| `write_string(ptr, off, str)` | `string` | `const char*` | 写 null 结尾字符串 |
 
 ```leno
 var buf = ffi.malloc(32)
@@ -1958,41 +1958,41 @@ main() {
 
 ### 内存读取
 
-| 函数 | 参数 | 返回 | 大小 |
-|------|------|------|------|
-| `read_byte(ptr, off)` | ptr, int | int | 1 |
-| `read_int8(ptr, off)` | ptr, int | int | 1 |
-| `read_int16(ptr, off)` | ptr, int | int | 2 |
-| `read_uint16(ptr, off)` | ptr, int | int | 2 |
-| `read_int(ptr, off)` | ptr, int | int | 4 |
-| `read_uint(ptr, off)` | ptr, int | int/BigInt | 4 |
-| `read_int64(ptr, off)` | ptr, int | int | 8 |
-| `read_uint64(ptr, off)` | ptr, int | int/BigInt | 8 |
-| `read_float(ptr, off)` | ptr, int | float | 4 |
-| `read_double(ptr, off)` | ptr, int | float | 8 |
-| `read_ptr(ptr, off)` | ptr, int | ptr | 8 |
-| `read_bool(ptr, off)` | ptr, int | bool | 4 |
-| `read_string(ptr, off)` | ptr, int | string | - |
-| `read_string_n(ptr, off, len)` | ptr, int, int | string | - |
+| 函数 | 参数 | 返回 | 大小 | 说明 |
+|------|------|------|------|------|
+| `read_byte(ptr, off)` | ptr, int | int | 1 | 读 1 字节无符号整数 |
+| `read_int8(ptr, off)` | ptr, int | int | 1 | 读 1 字节有符号整数 |
+| `read_int16(ptr, off)` | ptr, int | int | 2 | 读 2 字节有符号整数 |
+| `read_uint16(ptr, off)` | ptr, int | int | 2 | 读 2 字节无符号整数 |
+| `read_int(ptr, off)` | ptr, int | int | 4 | 读 4 字节有符号整数 |
+| `read_uint(ptr, off)` | ptr, int | int/BigInt | 4 | 读 4 字节无符号整数（大值返回 BigInt） |
+| `read_int64(ptr, off)` | ptr, int | int | 8 | 读 8 字节有符号整数 |
+| `read_uint64(ptr, off)` | ptr, int | int/BigInt | 8 | 读 8 字节无符号整数（大值返回 BigInt） |
+| `read_float(ptr, off)` | ptr, int | float | 4 | 读 4 字节浮点数 |
+| `read_double(ptr, off)` | ptr, int | float | 8 | 读 8 字节双精度浮点数 |
+| `read_ptr(ptr, off)` | ptr, int | ptr | 8 | 读 8 字节指针（x64） |
+| `read_bool(ptr, off)` | ptr, int | bool | 4 | 读 4 字节布尔值 |
+| `read_string(ptr, off)` | ptr, int | string | 变长 | 读 null 结尾字符串（owned 指针不越界，普通指针最多 4096 字节） |
+| `read_string_n(ptr, off, len)` | ptr, int, int | string | len | 读指定 len 字节的字符串 |
 
 ### 内存写入
 
-| 函数 | 参数 | 返回 | 大小 |
-|------|------|------|------|
-| `write_bool(ptr, off, val)` | ptr, int, bool/int | null | 1 |
-| `write_byte(ptr, off, val)` | ptr, int, int | null | 1 |
-| `write_int8(ptr, off, val)` | ptr, int, int | null | 1 |
-| `write_int16(ptr, off, val)` | ptr, int, int | null | 2 |
-| `write_uint16(ptr, off, val)` | ptr, int, int | null | 2 |
-| `write_int(ptr, off, val)` | ptr, int, int | null | 4 |
-| `write_uint(ptr, off, val)` | ptr, int, int/BigInt | null | 4 |
-| `write_int64(ptr, off, val)` | ptr, int, int | null | 8 |
-| `write_uint64(ptr, off, val)` | ptr, int, int/BigInt | null | 8 |
-| `write_float(ptr, off, val)` | ptr, int, float | null | 4 |
-| `write_double(ptr, off, val)` | ptr, int, float | null | 8 |
-| `write_ptr(ptr, off, val)` | ptr, int, ptr | null | 8 |
-| `write_string(ptr, off, str)` | ptr, int, string | null | - |
-| `write_bytes(ptr, off, str)` | ptr, int, string | null | len 字节 |
+| 函数 | 参数 | 返回 | 大小 | 说明 |
+|------|------|------|------|------|
+| `write_bool(ptr, off, val)` | ptr, int, bool/int | null | 1 | 写 1 字节布尔值（非零视为 true） |
+| `write_byte(ptr, off, val)` | ptr, int, int | null | 1 | 写 1 字节无符号整数 |
+| `write_int8(ptr, off, val)` | ptr, int, int | null | 1 | 写 1 字节有符号整数 |
+| `write_int16(ptr, off, val)` | ptr, int, int | null | 2 | 写 2 字节有符号整数 |
+| `write_uint16(ptr, off, val)` | ptr, int, int | null | 2 | 写 2 字节无符号整数 |
+| `write_int(ptr, off, val)` | ptr, int, int | null | 4 | 写 4 字节有符号整数 |
+| `write_uint(ptr, off, val)` | ptr, int, int/BigInt | null | 4 | 写 4 字节无符号整数（支持 BigInt） |
+| `write_int64(ptr, off, val)` | ptr, int, int | null | 8 | 写 8 字节有符号整数 |
+| `write_uint64(ptr, off, val)` | ptr, int, int/BigInt | null | 8 | 写 8 字节无符号整数（支持 BigInt） |
+| `write_float(ptr, off, val)` | ptr, int, float | null | 4 | 写 4 字节浮点数 |
+| `write_double(ptr, off, val)` | ptr, int, float | null | 8 | 写 8 字节双精度浮点数 |
+| `write_ptr(ptr, off, val)` | ptr, int, ptr | null | 8 | 写 8 字节指针 |
+| `write_string(ptr, off, str)` | ptr, int, string | null | 变长 | 写 null 结尾字符串 |
+| `write_bytes(ptr, off, str)` | ptr, int, string | null | len | 写 len 字节原始字符串（不写 `\0`） |
 
 ### 批量读写
 

@@ -460,30 +460,30 @@ Python 压测（Windows x64，同一台机器）：
 
 ## API 总表（2026-12-13 由 tools/api_docs_gen.leno 从源码补记）
 
-> 签名直接取自 `LenoHTTP/lib/*.leno` 的 `export func`（含默认值/可空/泛型），
-> 说明取函数上方注释；**没有注释的留空，未编造语义**。人工补细节时直接改本表。
+> 签名直接取自 `LenoHTTP/lib/*.leno` 的 `export func`（含默认值/可空/泛型）；
+> 说明按源码实际语义补齐（含返回、默认值与失败语义）。要改细节直接改本表。
 
 | 函数 | 签名 | 说明 |
 |---|---|---|
-| `mount` | `mount(Dict app, Array[Route] routes): int` | }), ]) |
-| `mountOne` | `mountOne(Dict app, Route rt): bool` |  |
+| `mount` | `mount(Dict app, Array[Route] routes): int` | 把 typed 路由表批量挂到 app，返回成功注册条数；path 为空或 handler 为 null 的条目跳过，`auth:true` 等同老写法的鉴权元数据，可与老 route 混用 |
+| `mountOne` | `mountOne(Dict app, Route rt): bool` | 注册单条 typed 路由；path 为空或 handler 为 null 返回 false，否则 true |
 | `reqFromDict` | `reqFromDict(Dict d): Req` | 边界转换（也供自测直接调用：不启服务器就能验 Req/Res 的映射） |
-| `resToDict` | `resToDict(Res r): Dict` |  |
+| `resToDict` | `resToDict(Res r): Dict` | Res → Dict（server 侧每响应一次），输出 {status, body, contentType, headers}；reqFromDict/resToDict 与它一起构成 typed 与老 Dict 协议的边界 |
 | `resText` | `resText(string s): Res` | 响应助手（内容类型沿用 http.text/html/json 的那套定义，不重复维护） |
-| `resHtml` | `resHtml(string s): Res` |  |
-| `resJson` | `resJson(any v): Res` |  |
-| `resStatus` | `resStatus(int code, string s): Res` |  |
-| `resJsonStatus` | `resJsonStatus(int code, any v): Res` |  |
-| `resEmpty` | `resEmpty(int code): Res` |  |
-| `resRedirect` | `resRedirect(string url): Res` |  |
+| `resHtml` | `resHtml(string s): Res` | 构造 text/html 响应（状态码默认 200），内容类型沿用 http_app 那套定义 |
+| `resJson` | `resJson(any v): Res` | 把任意值序列化为 JSON 响应（状态码默认 200，application/json） |
+| `resStatus` | `resStatus(int code, string s): Res` | 指定状态码 + 纯文本响应，错误响应（400/401/500）最常用 |
+| `resJsonStatus` | `resJsonStatus(int code, any v): Res` | 指定状态码 + JSON 体响应，如 401/400 带错误对象 |
+| `resEmpty` | `resEmpty(int code): Res` | 只有状态码、无 body 的空响应（204/304 这类） |
+| `resRedirect` | `resRedirect(string url): Res` | 302 跳转响应：status=302、Location 头指向 url、body 为空 |
 | `urlEncode` | `urlEncode(string s, bool plusAsSpace = false): string` | RFC 3986 percent-encoding；文件名 filename*=、查询参数和跳转地址都可复用。 |
 | `setCookieOpts` | `setCookieOpts(Dict res, string name, string value, string path = "/", int maxAge = 0, bool secure = true, bool httpOnly = true, string sameSite = "Lax"): Dict` | 新代码尤其 HTTPS 会话 cookie 用这个：默认 Secure + HttpOnly + SameSite=Lax。 旧 setCookie 的输出保持不变（不自动加 Secure），避免破坏既有 HTTP 本地部署。 |
-| `new_app` | `new_app(): Dict` | ==================== 应用 ==================== |
+| `new_app` | `new_app(): Dict` | 创建一个空应用对象：{routes:[], statics:[], running:false, middlewares:[], authFn:null}，后续 get/post/mount/serve 都以它为第一个参数 |
 | `json_status` | `json_status(int code, any obj): Dict` | 带状态码的 JSON 响应（http.json 固定 200，401/400 要自己搓） |
-| `not_found` | `not_found(): Dict` |  |
-| `form` | `form(Dict req, string name, string def): string` |  |
-| `int_param` | `int_param(Dict req, string name, int def): int` |  |
-| `query_int` | `query_int(Dict req, string name, int def): int` |  |
+| `not_found` | `not_found(): Dict` | 404 响应（body 为 "404 Not Found"），路由未命中时的默认返回 |
+| `form` | `form(Dict req, string name, string def): string` | 从表单体取字符串字段：字段不存在或值为空串都返回 def（multipart 文本字段也并进 form） |
+| `int_param` | `int_param(Dict req, string name, int def): int` | 从路径参数取整数：缺失或非数字一律返回 def，绝不抛异常（避免 _int("abc") 炸成 500） |
+| `query_int` | `query_int(Dict req, string name, int def): int` | 从查询串取整数：口径同 int_param，缺失或非数字返回 def，不抛错 |
 | `set_cookie` | `set_cookie(Dict res, string name, string value, string path, int maxAge): Dict` | maxAge = 0 ⇒ 会话 cookie（关浏览器就失效）；> 0 ⇒ Max-Age 秒 ⚠ 多枚 cookie：headers["Set-Cookie"] 存成 Array[string]，由 _write_response 逐行写出 ✓ |
 | `set_cookie_opts` | `set_cookie_opts(Dict res, string name, string value, string path, int maxAge, bool secure, bool httpOnly, string sameSite): Dict` | maxAge=0 与旧接口一致：不输出 Max-Age（会话 cookie）；>0 输出 Max-Age 秒。 ⚠ 参数顺序固定，httpOnly 没有默认值上的“跳过前参”魔法；门面提供相同默认值。 |
 | `clear_cookie` | `clear_cookie(Dict res, string name): Dict` | 删除 cookie（Max-Age=0 + 空值） |
@@ -492,8 +492,8 @@ Python 压测（Windows x64，同一台机器）：
 | `stamp` | `stamp(int epoch): string` | ⚠ 函数名别叫 'format' / 'parse'：那是内置名，模块成员用同名字符串调用时会被解析成 内置函数对象（运行时表现为"函数未定义"） |
 | `epoch_of` | `epoch_of(string s): int` | 'Fri, 06 Nov 2026 00:42:44 GMT' → epoch 秒；解析不了 ⇒ -1 |
 | `trim` | `trim(string s): string` | 去掉首尾空格 / 制表符 |
-| `find` | `find(string hay, string needle, int from): int` |  |
-| `split` | `split(string s, string sep): Array[string]` |  |
+| `find` | `find(string hay, string needle, int from): int` | 从 from 位置起在 hay 中查找 needle，返回首次出现的下标；找不到返回 -1（HTTP 解析内部工具，模板扫描也复用它） |
+| `split` | `split(string s, string sep): Array[string]` | 按分隔符 sep 把字符串切成数组（http_parse 的字节口径工具，供头部/请求行解析复用） |
 | `url_decode` | `url_decode(string s, bool plusAsSpace): string` | %XX 解码；plusAsSpace=true 时 '+' 也当空格（查询串/表单；路径里 '+' 是字面量） |
 | `url_encode` | `url_encode(string s, bool plusAsSpace = false): string` | 通用 percent-encoding（RFC 3986）：默认保留 unreserved 字符，其余按 UTF-8 字节编码。 plusAsSpace=false 时空格为 %20（URL 路径 / filename* 用）；true 时空格为 +（表单查询用）。 |
 | `parse_kv` | `parse_kv(string s): Dict` | "a=1&b=2" → {a:"1", b:"2"}（同键后者覆盖前者；空值保留为 ""） |

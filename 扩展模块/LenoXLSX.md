@@ -103,18 +103,18 @@ python build\leno_module\LenoXLSX\test\dev_crosscheck_python.py
 
 ## API 总表（2026-12-13 由 tools/api_docs_gen.leno 从源码补记）
 
-> 签名直接取自 `LenoXLSX/lib/*.leno` 的 `export func`（含默认值/可空/泛型），
-> 说明取函数上方注释；**没有注释的留空，未编造语义**。人工补细节时直接改本表。
+> 签名直接取自 `LenoXLSX/lib/*.leno` 的 `export func`（含默认值/可空/泛型）；
+> 说明按源码实际语义补齐（含返回与失败语义）。要改细节直接改本表。
 
 | 函数 | 签名 | 说明 |
 |---|---|---|
 | `readXls` | `readXls(string path): Dict` | 强制按 .xls（BIFF8）读；想知道"为什么不是 xls"时用它，错误信息更具体 |
-| `decode` | `decode(string raw): Dict` |  |
-| `load` | `load(string path): Dict` |  |
+| `decode` | `decode(string raw): Dict` | 从原始 XML/表格字节串解析出工作簿数据（返回 Dict，含 sheet/单元格） |
+| `load` | `load(string path): Dict` | 从文件路径读取并解析工作簿（自动识别 .xlsx/.xls），返回 Dict |
 | `escape` | `escape(string s): string` | ==================== 转义 / 反转义 ==================== |
 | `unescape` | `unescape(string s): string` | 解命名实体 + 数字实体；不认识的实体原样保留（不吞数据） |
 | `colName` | `colName(int idx): string` | ==================== 单元格引用 ==================== 0 → A，25 → Z，26 → AA（Excel 列名是"26 进制但无 0"） |
-| `cellRef` | `cellRef(int row0, int col0): string` |  |
+| `cellRef` | `cellRef(int row0, int col0): string` | 0 基行列号 → Excel 单元格引用（如 row0=0,col0=0 → "A1"） |
 | `colOfRef` | `colOfRef(string ref): int` | "AA12" → 列下标 26（返回 -1 表示不合法） |
 | `rowOfRef` | `rowOfRef(string ref): int` | "AA12" → 行下标 11（返回 -1 表示没有数字部分） |
 | `blocks` | `blocks(string xml, string tag): Array[string]` | 返回所有 '<tag ...>…</tag>' 的**整段**（自闭合只返回标签本身） |

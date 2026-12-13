@@ -76,6 +76,293 @@ var g_sections = 0
 var g_entries = 0
 Dict[string, bool] g_api_keys = {}
 
+// ---------------------------------------------------------------------------
+// 返回说明的源码兜底（2026-12-13）
+//   文档里大量签名没写返回类型（表格是手写的、或源码本身是 void），
+//   此前 returns 一律留空。这里直接读 Leno 仓源码：
+//     · build/leno_module/<模块>/lib/*.leno 的 `export func ...: T`
+//     · src/module/**/*.c 的 native_register_module_method / *_register_method
+//   拿到的都是代码里的声明，不是推测。冲突的名字只保留模块限定键。
+const string LENO_SRC_ROOT = "D:/CLeno/Leno"
+Dict[string, string] g_src_returns = {}
+
+func vague_return(string typ): bool {
+    return typ == "无返回值" or typ == "void" or typ == "any" or typ == "Array"
+        or typ == "Dict" or typ == "Ptr" or typ == "struct" or typ == "enum" or typ == "func"
+        or typ == "随实参类型" or strings.starts_with(typ, "Array（元素随实参")
+}
+
+// export func 是对外入口（优先级 2），结构体方法与 C 注册是 1；
+// 同名时以对外入口为准，避免 `Database.open` 被内部的 `bool open` 覆盖。
+Dict[string, int] g_src_ret_prio = {}
+
+func note_source_return_p(string key, string typ, int prio): void {
+    if key == "" or typ == "" { return }
+    if typ == "void" { typ = "无返回值" }
+    int oldp = 0
+    if g_src_ret_prio.has(key) { oldp = g_src_ret_prio.get(key) }
+    if prio > oldp {
+        g_src_returns.set(key, typ)
+        g_src_ret_prio.set(key, prio)
+        return
+    }
+    if prio < oldp { return }
+    if g_src_returns.has(key) {
+        string old = g_src_returns.get(key)
+        if old == typ { return }
+        if old == "" or (vague_return(old) and not vague_return(typ)) {
+            g_src_returns.set(key, typ)
+            return
+        }
+        if vague_return(old) and vague_return(typ) { return }
+        if not vague_return(old) and vague_return(typ) { return }
+        g_src_returns.set(key, "")
+        return
+    }
+    g_src_returns.set(key, typ)
+    g_src_ret_prio.set(key, prio)
+}
+
+func note_source_return(string key, string typ): void {
+    note_source_return_p(key, typ, 1)
+}
+
+func note_source_returns_p(string mod, string name, string typ, int prio): void {
+    note_source_return_p(name, typ, prio)
+    if mod != "" {
+        note_source_return_p(mod + "." + name, typ, prio)
+        note_source_return_p(strings.to_lower(mod) + "." + name, typ, prio)
+        if strings.starts_with(mod, "Leno") {
+            string bare = strings.slice(mod, 4, mod.len() - 1)
+            note_source_return_p(bare + "." + name, typ, prio)
+            note_source_return_p(strings.to_lower(bare) + "." + name, typ, prio)
+        }
+    }
+}
+
+func note_source_returns(string mod, string name, string typ): void {
+    note_source_returns_p(mod, name, typ, 1)
+}
+
+func native_ret_type(string tok): string {
+    if tok == "INT" { return "int" }
+    if tok == "FLOAT" { return "float" }
+    if tok == "STRING" { return "string" }
+    if tok == "BOOL" { return "bool" }
+    if tok == "NULL" { return "null" }
+    if tok == "ANY" { return "any" }
+    if tok == "PTR" { return "FFI 指针" }
+    if tok == "ARR_INT" { return "Array[int]" }
+    if tok == "ARR_STRING" { return "Array[string]" }
+    if tok == "ARR_ANY" { return "Array[any]" }
+    if tok == "DICT" { return "Dict" }
+    if tok == "SOCKET" { return "Socket" }
+    if tok == "FUTURE" { return "Future" }
+    if tok == "FILE" { return "File" }
+    if tok == "CHANNEL" { return "Channel" }
+    if tok == "ATOMIC" { return "Atomic" }
+    if tok == "ARG0_ELEM" or tok == "ARG0_KEY" or tok == "ARG0_VALUE"
+       or tok == "ARG0_" or tok == "ARG_REDUCE12" { return "随实参类型" }
+    if strings.starts_with(tok, "ARR_") { return "Array（元素随实参类型）" }
+    if strings.starts_with(tok, "THREAD_CB") { return "回调返回值类型" }
+    return ""
+}
+
+func c_ret_type(string tok): string {
+    if tok == "INT" or tok == "I" or tok == "UINT" or tok == "U" { return "int" }
+    if tok == "FLOAT" or tok == "F" or tok == "DOUBLE" or tok == "D" { return "float" }
+    if tok == "STRING" or tok == "STR" { return "string" }
+    if tok == "BOOL" { return "bool" }
+    if tok == "ARRAY" { return "Array" }
+    if tok == "DICT" { return "Dict" }
+    if tok == "ANY" or tok == "GENERIC_PARAM" or tok == "INFER" { return "any" }
+    if tok == "BIGINT" { return "BigInt" }
+    if tok == "PTR" or tok == "POINTER" or tok == "PTR_GENERIC" { return "Ptr" }
+    if tok == "NULL" { return "null" }
+    if tok == "SOCKET" or tok == "TCP" { return "Socket" }
+    if tok == "FUTURE" { return "Future" }
+    if tok == "FUNCTION" { return "func" }
+    if tok == "STRUCT" or tok == "CSTRUCT" { return "struct" }
+    if tok == "ENUM" { return "enum" }
+    return ""
+}
+
+func read_source_lines(string path): Array[string] {
+    string text = _str(files.read(path))
+    return strings.split(text, "\n")
+}
+
+func scan_leno_source(string path, string mod): void {
+    Array[string] lines = read_source_lines(path)
+    var i = 0
+    while i < lines.len() {
+        string t = strings.trim(lines[i])
+        bool exported = strings.starts_with(t, "export func ")
+        bool member = strings.starts_with(t, "func ") or strings.starts_with(t, "mut func ")
+            or strings.starts_with(t, "pri func ") or strings.starts_with(t, "pub func ")
+        if exported or member {
+            string sig = t
+            var j = i
+            while not strings.has(sig, "{") and j + 1 < lines.len() and j - i < 6 {
+                j += 1
+                sig = sig + " " + strings.trim(lines[j])
+            }
+            int brace = strings.find(sig, " {")
+            if brace >= 0 { sig = strings.slice(sig, 0, brace - 1) }
+            int plen = strings.len("export func ")
+            if member {
+                plen = strings.len("func ")
+                if strings.starts_with(sig, "mut func ") { plen = strings.len("mut func ") }
+                if strings.starts_with(sig, "pri func ") { plen = strings.len("pri func ") }
+                if strings.starts_with(sig, "pub func ") { plen = strings.len("pub func ") }
+            }
+            string after = strings.slice(sig, plen, sig.len() - 1)
+            int lp = strings.find(after, "(")
+            if lp >= 0 {
+                string name = strings.trim(after.slice(0, lp - 1))
+                int deep = 0
+                int last = -1
+                var p = 0
+                while p < after.len() {
+                    string ch = after.slice(p, p)
+                    if ch == "(" { deep += 1 }
+                    if ch == ")" { deep -= 1; if deep == 0 { last = p } }
+                    p += 1
+                }
+                string typ = "无返回值"
+                if last >= 0 and last + 1 < after.len() {
+                    string rest = strings.trim(after.slice(last + 1, after.len() - 1))
+                    if strings.starts_with(rest, ":") {
+                        typ = strings.trim(rest.slice(1, rest.len() - 1))
+                    }
+                }
+                if member {
+                    note_source_returns_p(mod, name, typ, 1)
+                } else {
+                    note_source_returns_p(mod, name, typ, 2)
+                }
+            }
+            i = j
+        }
+        i += 1
+    }
+}
+
+func scan_c_source(string path, string mod): void {
+    Array[string] lines = read_source_lines(path)
+    var i = 0
+    while i < lines.len() {
+        string t = strings.trim(lines[i])
+        bool module_method = strings.has(t, "native_register_module_method(\"")
+        bool global_native = strings.has(t, "vm_register_native(\"")
+        bool type_method = strings.has(t, "_register_method(\"") and strings.has(t, "make_native(")
+        if not module_method and not type_method and not global_native {
+            i += 1
+            continue
+        }
+        // 注册语句经常换行写，返回类型在下一行；拼到出现类型标记或 `);` 为止。
+        var j = i
+        while not strings.has(t, "NATIVE_T_") and not strings.has(t, "TYPE_")
+              and not strings.has(t, ");") and j + 1 < lines.len() and j - i < 4 {
+            j += 1
+            t = t + " " + strings.trim(lines[j])
+        }
+        Array[string] q = strings.split(t, "\"")
+        if q.len() >= 2 {
+            string name = ""
+            string owner = mod
+            if module_method {
+                if q.len() >= 4 {
+                    name = strings.trim(q[3])
+                    owner = strings.trim(q[1])
+                }
+            } else {
+                name = strings.trim(q[1])
+                if global_native { owner = "" }
+            }
+            if name != "" {
+                string tok = ""
+                if module_method {
+                    int p = strings.find(t, "&NATIVE_T_")
+                    if p >= 0 {
+                        string tail = t.slice(p, t.len() - 1)
+                        int comma = strings.find(tail, ",")
+                        if comma >= 0 { tail = tail.slice(0, comma - 1) }
+                        tok = strings.replace(tail, "&NATIVE_T_", "")
+                        note_source_returns(owner, name, native_ret_type(tok))
+                    }
+                } else {
+                    int p = strings.find(t, "TYPE_")
+                    if p >= 0 {
+                        string tail = t.slice(p, t.len() - 1)
+                        int comma = strings.find(tail, ",")
+                        if comma >= 0 { tail = tail.slice(0, comma - 1) }
+                        tok = strings.replace(tail, "TYPE_", "")
+                        note_source_returns(owner, name, c_ret_type(tok))
+                    }
+                }
+            }
+        }
+        i = j + 1
+    }
+}
+
+func load_source_returns(): void {
+    string mods_dir = dirs.join(LENO_SRC_ROOT, "build/leno_module")
+    var mods = dirs.listdir(mods_dir)
+    if mods != null {
+        for mods to m {
+            string mod = _str(m)
+            string lib = dirs.join(dirs.join(mods_dir, mod), "lib")
+            var fs = dirs.listdir(lib)
+            if fs == null { continue }
+            for fs to f {
+                string fn = _str(f)
+                if strings.ends_with(fn, ".leno") { scan_leno_source(dirs.join(lib, fn), mod) }
+            }
+        }
+    }
+    string cdir = dirs.join(LENO_SRC_ROOT, "src/module")
+    var cmods = dirs.listdir(cdir)
+    if cmods == null { return }
+    for cmods to m {
+        string sub = dirs.join(cdir, _str(m))
+        var fs = dirs.listdir(sub)
+        if fs == null { continue }
+        for fs to f {
+            string fn = _str(f)
+            if strings.ends_with(fn, ".c") { scan_c_source(dirs.join(sub, fn), _str(m)) }
+        }
+    }
+}
+
+func source_return_of(string module, string full_name): string {
+    int lp = strings.find(full_name, "(")
+    if lp < 0 { return "" }
+    string name = full_name.slice(0, lp - 1)
+    int dot = 0
+    var i = 0
+    while i < name.len() {
+        if name.slice(i, i) == "." { dot = i + 1 }
+        i += 1
+    }
+    name = name.slice(dot, name.len() - 1)
+    Array[string] keys = [module + "." + name, name]
+    // 优化清单里写的是旧私有名 `_get_tex()` / `_compute_sb()`，源码已去掉下划线。
+    if strings.starts_with(name, "_") {
+        string alt = name.slice(1, name.len() - 1)
+        keys.add(module + "." + alt)
+        keys.add(alt)
+    }
+    for keys to k {
+        if g_src_returns.has(k) {
+            string v = g_src_returns.get(k)
+            if v != "" { return v }
+        }
+    }
+    return ""
+}
+
 func warn(string rel, string msg) {
     g_warnings += 1
     if g_warnings <= 300 {
@@ -310,6 +597,9 @@ func add_param(ApiItem it, ApiParam p) {
 }
 
 func parse_param_bullet(string ln, ApiItem it) {
+    // 缩进的 `- \`true\`` / `- \`false\`` 是取值的逐项解释，不是参数本身。
+    // 2026-12-13：此前 _gc/_console 把它们当参数，参数表凭空多出 true/false 两条空描述项。
+    if ln != strings.trim(ln) { return }
     string s = strings.trim(ln)
     if not strings.starts_with(s, "- ") { return }
     s = strings.trim(s.slice(2, s.len() - 1))
@@ -348,9 +638,11 @@ func split_table_row(string ln): Array[string] {
     string s = strings.trim(ln)
     if strings.starts_with(s, "|") { s = s.slice(1, s.len() - 1) }
     if strings.ends_with(s, "|") { s = s.slice(0, s.len() - 2) }
-    // 文档参数表里的竖线通常会转义；先按普通竖线拆分，转义竖线在还原时保留。
+    // 转义的 `\|` 是单元格里的“或”，不是列分隔符：必须先占位再拆。
+    // 旧版先拆后还原，`lib\|null` 会断成两列，返回说明只剩 `lib\`（2026-12-13）。
+    s = strings.replace(s, "\\|", "__LENO_PIPE__")
     for strings.split(s, "|") to c {
-        cells.add(strings.trim(strings.replace(c, "\\|", "|")))
+        cells.add(strings.trim(strings.replace(c, "__LENO_PIPE__", "|")))
     }
     return cells
 }
@@ -376,15 +668,21 @@ func parse_param_tables(Array[string] lines, int from, int stop, ApiItem it) {
             int name_col = -1
             int type_col = -1
             int desc_col = -1
+            bool api_list = false
             var h = 0
             while h < head.len() {
-                string cell = strings.to_lower(head[h])
-                if name_col < 0 and (strings.has(cell, "参数") or strings.has(cell, "名称") or strings.has(cell, "name") or strings.has(cell, "字段")) { name_col = h }
+                string cell = strings.trim(strings.to_lower(head[h]))
+                // `函数 | 参数 | 返回 | 说明` 是 API 速查表，不是某个 API 的参数表（2026-12-13）
+                if cell == "函数" or cell == "方法" or cell == "api" { api_list = true }
+                // 只认确切的参数列名。旧版用“包含 参数/字段”匹配，把「字段类型」
+                // （jsons.fill）、「整数参数寄存器」（ffi 调用约定）等整列当参数，
+                // 产出一批没有描述的假参数。返回结构体的「字段」表同理不属于参数。
+                if name_col < 0 and (cell == "参数" or cell == "参数名" or cell == "名称" or cell == "name") { name_col = h }
                 if type_col < 0 and (strings.has(cell, "类型") or cell == "type") { type_col = h }
                 if desc_col < 0 and (strings.has(cell, "说明") or strings.has(cell, "描述") or strings.has(cell, "desc")) { desc_col = h }
                 h += 1
             }
-            if name_col >= 0 and i + 1 < stop and is_table_sep(lines[i + 1]) {
+            if not api_list and name_col >= 0 and i + 1 < stop and is_table_sep(lines[i + 1]) {
                 i += 2
                 while i < stop and strings.has(lines[i], "|") {
                     if not is_table_sep(lines[i]) {
@@ -405,6 +703,30 @@ func parse_param_tables(Array[string] lines, int from, int stop, ApiItem it) {
         }
         i += 1
     }
+}
+
+// 兜底取源码签名里声明的返回类型。`api_docs_gen.leno` 生成 API 总表时，签名是
+// 从 `export func ...: T` 原样抄来的，`: T` 就是代码里的真实声明，不是猜的。
+// 取最后一个 `):`；若后面跟着 `{`（回调类型写在参数里）则不是外层返回类型。
+func return_type_of(string sig): string {
+    var i = 0
+    int deep = 0
+    int close = -1
+    while i < sig.len() {
+        string ch = sig.slice(i, i)
+        if ch == "(" { deep += 1 }
+        if ch == ")" {
+            deep -= 1
+            if deep == 0 { close = i }
+        }
+        i += 1
+    }
+    // 只看最外层参数表的 `)`；`func():void cb` 里的 `):` 是回调参数，不是返回类型。
+    if close < 0 or close + 1 >= sig.len() { return "" }
+    if sig.slice(close + 1, close + 1) != ":" { return "" }
+    string t = strings.trim(sig.slice(close + 2, sig.len() - 1))
+    if t == "" or strings.has(t, "{") { return "" }
+    return t
 }
 
 func parse_returns(Array[string] lines, int from, int stop, ApiItem it) {
@@ -432,6 +754,7 @@ func parse_returns(Array[string] lines, int from, int stop, ApiItem it) {
         i += 1
     }
     it.returns = plain_inline(strings.join(out, " "))
+    if it.returns == "" { it.returns = return_type_of(it.signature) }
     if it.returns.len() > 4000 { it.returns = it.returns.slice(0, 3999) }
 }
 
@@ -618,6 +941,7 @@ func insert_document(Database db, DocScan doc): int {
 }
 
 func insert_api(Database db, ApiItem it, int doc_id, string body) {
+    if it.returns == "" { it.returns = source_return_of(it.module, it.signature) }
     string dedupe = it.source_doc + "\n" + it.anchor + "\n" + it.full_name
     if g_api_keys.has(dedupe) { return }
     g_api_keys.set(dedupe, true)
@@ -667,12 +991,23 @@ func process_api_tables(Database db, Array[string] lines, Array[HeadingAt] hs, i
             Array[string] head = split_table_row(lines[i])
             int sig_col = -1
             int desc_col = -1
+            int ret_col = -1
+            // 表头不是"说明/描述"时（如 maths 的「函数|公式|场景」、ffi 的「函数|返回类型|C类型|大小」），
+            //   把其余信息列也收集起来 —— 没有正经说明列时，用它们拼一句说明，避免 API 检索页空着。
+            //   纯结构列（参数/名称/类型/签名/默认/必填/返回）不收集：那是签名的一部分，不是说明。
+            Array[int] info_cols = []
             var h = 0
             while h < head.len() {
                 string cell = strings.to_lower(head[h])
                 if sig_col < 0 and (strings.has(cell, "方法") or strings.has(cell, "函数")
                     or strings.has(cell, "成员") or strings.has(cell, "api")) { sig_col = h }
                 if desc_col < 0 and (strings.has(cell, "说明") or strings.has(cell, "描述")) { desc_col = h }
+                if ret_col < 0 and (strings.has(cell, "返回") or cell == "return") { ret_col = h }
+                bool structural = strings.has(cell, "参数") or strings.has(cell, "名称")
+                    or strings.has(cell, "类型") or strings.has(cell, "签名") or strings.has(cell, "返回")
+                    or strings.has(cell, "默认") or strings.has(cell, "必填") or strings.has(cell, "name")
+                    or strings.has(cell, "type") or strings.has(cell, "required")
+                if not structural and cell != "" { info_cols.add(h) }
                 h += 1
             }
             if sig_col >= 0 {
@@ -683,6 +1018,19 @@ func process_api_tables(Database db, Array[string] lines, Array[HeadingAt] hs, i
                         string signatures = cells[sig_col]
                         string desc = ""
                         if desc_col >= 0 and desc_col < cells.len() { desc = plain_inline(cells[desc_col]) }
+                        if desc == "" and info_cols.len() > 0 {
+                            // 没有"说明"列 ⇒ 把信息列按「表头: 值」拼起来当说明。
+                            Array[string] bits = []
+                            for info_cols to ic {
+                                if ic >= cells.len() or ic == sig_col { continue }
+                                string cv = plain_inline(cells[ic])
+                                if cv == "" or cv == "-" { continue }
+                                string label = plain_inline(head[ic])
+                                if label == "" { bits.add(cv) }
+                                else { bits.add(label + "：" + cv) }
+                            }
+                            desc = strings.join(bits, "；")
+                        }
                         // 抽出所有带括号的反引号片段；普通文字/字段不会被当成函数。
                         var pos = 0
                         while pos < signatures.len() {
@@ -726,6 +1074,9 @@ func process_api_tables(Database db, Array[string] lines, Array[HeadingAt] hs, i
                                     it.kind = "function"
                                 }
                                 it.summary = desc
+                                // 表格的「返回」列此前被当成结构列跳过了，信息白丢（2026-12-13）。
+                                if ret_col >= 0 and ret_col < cells.len() { it.returns = plain_inline(cells[ret_col]) }
+                                if it.returns == "" { it.returns = return_type_of(sig) }
                                 it.source_doc = doc.rel
                                 it.anchor = owner.id
                                 it.confidence = "partial"
@@ -854,6 +1205,7 @@ main() {
         _exit(2)
     }
     dirs.mkdir_p(dirs.dirname(out))
+    load_source_returns()
     string tmp = out + ".tmp"
     string old = out + ".old"
     for [tmp, old] to p {

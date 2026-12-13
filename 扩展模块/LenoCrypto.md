@@ -242,88 +242,88 @@ build\leno.exe leno_module\LenoCrypto\test\test_crypto_vectors.leno
 
 ## API 总表（2026-12-13 由 tools/api_docs_gen.leno 从源码补记）
 
-> 签名直接取自 `LenoCrypto/lib/*.leno` 的 `export func`（含默认值/可空/泛型），
-> 说明取函数上方注释；**没有注释的留空，未编造语义**。人工补细节时直接改本表。
+> 签名直接取自 `LenoCrypto/lib/*.leno` 的 `export func`（含默认值/可空/泛型）；
+> 说明按源码实际语义补齐（含返回类型、失败语义、关键约束）。要改细节直接改本表。
 
 | 函数 | 签名 | 说明 |
 |---|---|---|
-| `sha256_bytes` | `sha256_bytes(Array[int] msg):Array[int]` |  |
-| `sha512_bytes` | `sha512_bytes(Array[int] msg):Array[int]` |  |
-| `sha1_bytes` | `sha1_bytes(Array[int] msg):Array[int]` |  |
-| `md5_bytes` | `md5_bytes(Array[int] msg):Array[int]` |  |
-| `hmac_sha256_bytes` | `hmac_sha256_bytes(Array[int] key_bytes, string message):string` |  |
-| `hmac_sha1_bytes` | `hmac_sha1_bytes(Array[int] key, Array[int] msg):Array[int]` |  |
-| `hmac_sha512_bytes` | `hmac_sha512_bytes(Array[int] key, Array[int] msg):Array[int]` |  |
-| `pbkdf2_sha256_bytes` | `pbkdf2_sha256_bytes(Array[int] password, Array[int] salt, int iterations, int dk_len):Array[int]` |  |
-| `pbkdf2_sha1_bytes` | `pbkdf2_sha1_bytes(Array[int] password, Array[int] salt, int iterations, int dk_len):Array[int]` |  |
+| `sha256_bytes` | `sha256_bytes(Array[int] msg):Array[int]` | 计算 SHA-256 摘要，返回 32 字节；依赖原生库 crypto_native，未加载则抛错（`sha256` 是它的 hex 字符串版） |
+| `sha512_bytes` | `sha512_bytes(Array[int] msg):Array[int]` | 计算 SHA-512 摘要，返回 64 字节；未加载原生库则抛错（`sha512` 是 hex 字符串版） |
+| `sha1_bytes` | `sha1_bytes(Array[int] msg):Array[int]` | 计算 SHA-1 摘要，返回 20 字节；仅用于兼容旧协议，新代码优先 SHA-256 |
+| `md5_bytes` | `md5_bytes(Array[int] msg):Array[int]` | 计算 MD5 摘要，返回 16 字节；仅用于兼容旧协议，不用于安全用途 |
+| `hmac_sha256_bytes` | `hmac_sha256_bytes(Array[int] key_bytes, string message):string` | HMAC-SHA256：key 为字节数组、message 为字符串，返回 32 字节摘要的 hex 字符串（注意返回类型是 string，不是字节数组） |
+| `hmac_sha1_bytes` | `hmac_sha1_bytes(Array[int] key, Array[int] msg):Array[int]` | HMAC-SHA1：key 与 msg 都是字节数组，返回 20 字节摘要 |
+| `hmac_sha512_bytes` | `hmac_sha512_bytes(Array[int] key, Array[int] msg):Array[int]` | HMAC-SHA512：key 与 msg 都是字节数组，返回 64 字节摘要 |
+| `pbkdf2_sha256_bytes` | `pbkdf2_sha256_bytes(Array[int] password, Array[int] salt, int iterations, int dk_len):Array[int]` | PBKDF2-HMAC-SHA256 派生 dk_len 字节密钥；口令与盐都是字节数组，iterations 必须 > 0 |
+| `pbkdf2_sha1_bytes` | `pbkdf2_sha1_bytes(Array[int] password, Array[int] salt, int iterations, int dk_len):Array[int]` | PBKDF2-HMAC-SHA1 派生 dk_len 字节密钥；接口同 pbkdf2_sha256_bytes，仅伪随机函数换成 SHA1 |
 | `constant_time_equal` | `constant_time_equal(any a, any b): bool` | 常量时间比较：等长时逐字节累计所有差异；长度不同立即返回（长度本身不是秘密）。 接受 string（按原始字节）或 Array[int]，便于比较 hex 文本或解码后的摘要。 |
-| `hash_password` | `hash_password(string password, int iterations = 600000): string` |  |
-| `verify_password` | `verify_password(string password, string encoded): bool` |  |
-| `password_needs_rehash` | `password_needs_rehash(string encoded, int iterations = 600000): bool` |  |
+| `hash_password` | `hash_password(string password, int iterations = 600000): string` | 生成口令哈希串 `pbkdf2-sha256$迭代次数$16字节盐hex$32字节摘要hex`；每次随机生成新盐，iterations 默认 60 万且必须在 1..2147483647 |
+| `verify_password` | `verify_password(string password, string encoded): bool` | 校验口令是否匹配哈希串；先校验编码格式（畸形/不支持算法明确抛错，不伪装成"密码错误"），再常量时间比较摘要，匹配返回 true |
+| `password_needs_rehash` | `password_needs_rehash(string encoded, int iterations = 600000): bool` | 判断已存哈希的迭代次数是否低于目标值、需要重新 hash；只解析编码不碰原生库，格式非法抛错 |
 | `hkdf_sha256_extract` | `hkdf_sha256_extract(Array[int] salt, Array[int] ikm):Array[int]` | HKDF-SHA256：extract = HMAC(salt, ikm)；expand 按 RFC 5869 在门面组合（不是新算法） |
-| `hkdf_sha256_expand` | `hkdf_sha256_expand(Array[int] prk, Array[int] info, int length):Array[int]` |  |
-| `hkdf_sha256` | `hkdf_sha256(Array[int] salt, Array[int] ikm, Array[int] info, int length):Array[int]` |  |
-| `poly1305` | `poly1305(Array[int] key, Array[int] msg):Array[int]` |  |
-| `poly1305_verify` | `poly1305_verify(Array[int] tag1, Array[int] tag2):bool` |  |
-| `chacha20_poly1305_seal` | `chacha20_poly1305_seal(Array[int] key, Array[int] nonce, Array[int] aad, Array[int] pt):Array[int]` |  |
-| `chacha20_poly1305_open` | `chacha20_poly1305_open(Array[int] key, Array[int] nonce, Array[int] aad, Array[int] sealed):Array[int]` |  |
-| `tea_encrypt_block` | `tea_encrypt_block(int v0, int v1, int k0, int k1, int k2, int k3):Array[int]` | ==================== TEA / XTEA / XXTEA ==================== |
-| `tea_decrypt_block` | `tea_decrypt_block(int v0, int v1, int k0, int k1, int k2, int k3):Array[int]` |  |
-| `tea_ecb_encrypt` | `tea_ecb_encrypt(Array[int] key, Array[int] data):Array[int]` |  |
-| `tea_ecb_decrypt` | `tea_ecb_decrypt(Array[int] key, Array[int] ct):Array[int]` |  |
-| `xtea_encrypt_block` | `xtea_encrypt_block(int v0, int v1, int k0, int k1, int k2, int k3):Array[int]` |  |
-| `xtea_decrypt_block` | `xtea_decrypt_block(int v0, int v1, int k0, int k1, int k2, int k3):Array[int]` |  |
-| `xtea_ecb_encrypt` | `xtea_ecb_encrypt(Array[int] key, Array[int] data):Array[int]` |  |
-| `xtea_ecb_decrypt` | `xtea_ecb_decrypt(Array[int] key, Array[int] ct):Array[int]` |  |
-| `xxtea_encrypt_words` | `xxtea_encrypt_words(Array[int] v, Array[int] key):Array[int]` |  |
-| `xxtea_decrypt_words` | `xxtea_decrypt_words(Array[int] v, Array[int] key):Array[int]` |  |
-| `xxtea_encrypt` | `xxtea_encrypt(Array[int] key, Array[int] data):Array[int]` |  |
-| `xxtea_decrypt` | `xxtea_decrypt(Array[int] key, Array[int] data):Array[int]` |  |
-| `rc4` | `rc4(Array[int] key, Array[int] data):Array[int]` | ==================== RC4 / RC5 / Speck / Vigenère ==================== |
-| `rc5_key_schedule` | `rc5_key_schedule(int k0, int k1, int k2, int k3):Array[int]` |  |
-| `rc5_encrypt_block` | `rc5_encrypt_block(int a, int b, int k0, int k1, int k2, int k3):Array[int]` |  |
-| `rc5_decrypt_block` | `rc5_decrypt_block(int a, int b, int k0, int k1, int k2, int k3):Array[int]` |  |
-| `rc5_ecb_encrypt` | `rc5_ecb_encrypt(Array[int] key, Array[int] data):Array[int]` |  |
-| `rc5_ecb_decrypt` | `rc5_ecb_decrypt(Array[int] key, Array[int] ct):Array[int]` |  |
-| `speck_key_schedule` | `speck_key_schedule(Array[int] key):Array[int]` |  |
-| `speck_encrypt_block` | `speck_encrypt_block(int x, int y, Array[int] rk):Array[int]` |  |
-| `speck_decrypt_block` | `speck_decrypt_block(int x, int y, Array[int] rk):Array[int]` |  |
-| `speck_encrypt` | `speck_encrypt(Array[int] key, Array[int] data):Array[int]` |  |
-| `speck_decrypt` | `speck_decrypt(Array[int] key, Array[int] data):Array[int]` |  |
-| `vigenere_encrypt` | `vigenere_encrypt(string key, string text):string` |  |
-| `vigenere_decrypt` | `vigenere_decrypt(string key, string ciphertext):string` |  |
-| `hex_to_bytes` | `hex_to_bytes(string hex):Array[int]` | ==================== AES / CBC / GCM ==================== |
-| `bytes_to_hex` | `bytes_to_hex(Array[int] data):string` |  |
-| `pkcs7_pad_bytes` | `pkcs7_pad_bytes(Array[int] data, int block):Array[int]` |  |
-| `pkcs7_unpad_bytes` | `pkcs7_unpad_bytes(Array[int] data, int block):Array[int]` |  |
-| `aes_encrypt_block` | `aes_encrypt_block(Array[int] plaintext, Array[int] key):Array[int]` |  |
-| `aes_decrypt_block` | `aes_decrypt_block(Array[int] ciphertext, Array[int] key):Array[int]` |  |
-| `aes128_cbc_encrypt_bytes` | `aes128_cbc_encrypt_bytes(Array[int] key16, Array[int] iv16, Array[int] pt):Array[int]` |  |
-| `aes128_cbc_decrypt_bytes` | `aes128_cbc_decrypt_bytes(Array[int] key16, Array[int] iv16, Array[int] ct):Array[int]` |  |
-| `aes128_cbc_encrypt_str` | `aes128_cbc_encrypt_str(Array[int] key16, Array[int] iv16, string plaintext):Array[int]` |  |
-| `aes128_cbc_decrypt_str` | `aes128_cbc_decrypt_str(Array[int] key16, Array[int] iv16, Array[int] ct):string` |  |
-| `aes256_encrypt_block` | `aes256_encrypt_block(Array[int] plaintext, Array[int] key32):Array[int]` |  |
-| `aes256_decrypt_block` | `aes256_decrypt_block(Array[int] ciphertext, Array[int] key32):Array[int]` |  |
-| `aes_gcm_seal` | `aes_gcm_seal(Array[int] key, Array[int] nonce, Array[int] aad, Array[int] pt):Array[int]` |  |
-| `aes_gcm_open` | `aes_gcm_open(Array[int] key, Array[int] nonce, Array[int] aad, Array[int] sealed):Array[int]` |  |
-| `gcm_tag_bytes` | `gcm_tag_bytes(Array[int] key, Array[int] nonce, Array[int] aad, Array[int] ct):Array[int]` |  |
-| `gcm_open_parts` | `gcm_open_parts(Array[int] key, Array[int] nonce, Array[int] aad, Array[int] ct, Array[int] tag):Array[int]` |  |
-| `random_hex` | `random_hex(int n):string` |  |
-| `isFastAvailable` | `isFastAvailable():bool` |  |
-| `fastLoadError` | `fastLoadError():string` |  |
+| `hkdf_sha256_expand` | `hkdf_sha256_expand(Array[int] prk, Array[int] info, int length):Array[int]` | HKDF 的 expand 步：从伪随机密钥 prk + 上下文 info 派生 length 字节（RFC 5869）；length 必须 > 0，超过 255 块抛错 |
+| `hkdf_sha256` | `hkdf_sha256(Array[int] salt, Array[int] ikm, Array[int] info, int length):Array[int]` | HKDF-SHA256 一步到位：extract（salt+ikm）再 expand（info）派生 length 字节密钥 |
+| `poly1305` | `poly1305(Array[int] key, Array[int] msg):Array[int]` | 计算 Poly1305 消息认证标签，返回 16 字节；需配合一次性密钥使用 |
+| `poly1305_verify` | `poly1305_verify(Array[int] tag1, Array[int] tag2):bool` | 常量时间比较两个 Poly1305 标签（等长且逐字节相同才 true），长度不同直接 false |
+| `chacha20_poly1305_seal` | `chacha20_poly1305_seal(Array[int] key, Array[int] nonce, Array[int] aad, Array[int] pt):Array[int]` | ChaCha20-Poly1305 AEAD 加密：输入密钥/nonce/附加认证数据 aad/明文，返回密文+16字节认证标签 |
+| `chacha20_poly1305_open` | `chacha20_poly1305_open(Array[int] key, Array[int] nonce, Array[int] aad, Array[int] sealed):Array[int]` | ChaCha20-Poly1305 AEAD 解密：校验 aad 与标签，密文被改或密钥/nonce 不对则抛错，成功返回明文 |
+| `tea_encrypt_block` | `tea_encrypt_block(int v0, int v1, int k0, int k1, int k2, int k3):Array[int]` | TEA 加密单个 64 位块（v0/v1 两个半块 + 4 个 32 位密钥字），返回 2 个 32 位字；块级原语，整段数据用 tea_ecb_encrypt |
+| `tea_decrypt_block` | `tea_decrypt_block(int v0, int v1, int k0, int k1, int k2, int k3):Array[int]` | TEA 解密单个 64 位块，参数同 tea_encrypt_block |
+| `tea_ecb_encrypt` | `tea_ecb_encrypt(Array[int] key, Array[int] data):Array[int]` | TEA 以 ECB 模式加密整段字节数据（key 为字节数组），失败（参数/填充非法）抛错 |
+| `tea_ecb_decrypt` | `tea_ecb_decrypt(Array[int] key, Array[int] ct):Array[int]` | TEA ECB 解密，参数与失败语义同 tea_ecb_encrypt |
+| `xtea_encrypt_block` | `xtea_encrypt_block(int v0, int v1, int k0, int k1, int k2, int k3):Array[int]` | XTEA 加密单个 64 位块（TEA 的改进版），参数与返回同 tea_encrypt_block |
+| `xtea_decrypt_block` | `xtea_decrypt_block(int v0, int v1, int k0, int k1, int k2, int k3):Array[int]` | XTEA 解密单个 64 位块，参数同 xtea_encrypt_block |
+| `xtea_ecb_encrypt` | `xtea_ecb_encrypt(Array[int] key, Array[int] data):Array[int]` | XTEA 以 ECB 模式加密整段字节数据 |
+| `xtea_ecb_decrypt` | `xtea_ecb_decrypt(Array[int] key, Array[int] ct):Array[int]` | XTEA ECB 解密，参数与失败语义同 xtea_ecb_encrypt |
+| `xxtea_encrypt_words` | `xxtea_encrypt_words(Array[int] v, Array[int] key):Array[int]` | XXTEA 加密字数组（v 是按大端打包的 32 位字），返回解密后可还原的字数组 |
+| `xxtea_decrypt_words` | `xxtea_decrypt_words(Array[int] v, Array[int] key):Array[int]` | XXTEA 解密字数组，参数同 xxtea_encrypt_words |
+| `xxtea_encrypt` | `xxtea_encrypt(Array[int] key, Array[int] data):Array[int]` | XXTEA 加密字节数据；C 版要求长度为 4 的倍数且 ≥ 8，门面会自动补 0 对齐后再调用 |
+| `xxtea_decrypt` | `xxtea_decrypt(Array[int] key, Array[int] data):Array[int]` | XXTEA 解密字节数据；输入须为 xxtea_encrypt 的输出（含补 0），失败抛错 |
+| `rc4` | `rc4(Array[int] key, Array[int] data):Array[int]` | RC4 流加密（加解密同一函数，再调一次即还原）；密钥不能为空，否则抛错 |
+| `rc5_key_schedule` | `rc5_key_schedule(int k0, int k1, int k2, int k3):Array[int]` | RC5 密钥扩展：4 个 32 位密钥字 → 26 个轮字，供 rc5_encrypt_block/decrypt_block 的 rk 参数使用 |
+| `rc5_encrypt_block` | `rc5_encrypt_block(int a, int b, int k0, int k1, int k2, int k3):Array[int]` | RC5 加密单个 64 位块（a/b 两半 + 4 个密钥字），返回 2 个 32 位字 |
+| `rc5_decrypt_block` | `rc5_decrypt_block(int a, int b, int k0, int k1, int k2, int k3):Array[int]` | RC5 解密单个 64 位块，参数同 rc5_encrypt_block |
+| `rc5_ecb_encrypt` | `rc5_ecb_encrypt(Array[int] key, Array[int] data):Array[int]` | RC5 以 ECB 模式加密整段字节数据 |
+| `rc5_ecb_decrypt` | `rc5_ecb_decrypt(Array[int] key, Array[int] ct):Array[int]` | RC5 ECB 解密，参数与失败语义同 rc5_ecb_encrypt |
+| `speck_key_schedule` | `speck_key_schedule(Array[int] key):Array[int]` | Speck 密钥扩展：字节数组密钥 → 27 个 32 位轮字（按小端打包），供 speck_encrypt_block/decrypt_block 使用 |
+| `speck_encrypt_block` | `speck_encrypt_block(int x, int y, Array[int] rk):Array[int]` | Speck 加密单个 64 位块（x/y 两半 + 轮字数组 rk），返回 2 个 32 位字 |
+| `speck_decrypt_block` | `speck_decrypt_block(int x, int y, Array[int] rk):Array[int]` | Speck 解密单个 64 位块，参数同 speck_encrypt_block |
+| `speck_encrypt` | `speck_encrypt(Array[int] key, Array[int] data):Array[int]` | Speck 加密整段字节数据（内部做密钥扩展 + ECB 模式） |
+| `speck_decrypt` | `speck_decrypt(Array[int] key, Array[int] data):Array[int]` | Speck 解密整段字节数据，参数与失败语义同 speck_encrypt |
+| `vigenere_encrypt` | `vigenere_encrypt(string key, string text):string` | Vigenère 维吉尼亚古典密码加密：按字母表位移，密钥不含字母时抛错；只对字母做变换 |
+| `vigenere_decrypt` | `vigenere_decrypt(string key, string ciphertext):string` | Vigenère 解密（反向位移），参数与失败语义同 vigenere_encrypt |
+| `hex_to_bytes` | `hex_to_bytes(string hex):Array[int]` | 十六进制字符串 → 字节数组（如 "0a1b" → [10,27]）；不依赖原生库 |
+| `bytes_to_hex` | `bytes_to_hex(Array[int] data):string` | 字节数组 → 小写十六进制字符串（hex_to_bytes 的逆操作） |
+| `pkcs7_pad_bytes` | `pkcs7_pad_bytes(Array[int] data, int block):Array[int]` | PKCS#7 填充：把数据补到 block 的整数倍长度，每字节填充值等于填充长度 |
+| `pkcs7_unpad_bytes` | `pkcs7_unpad_bytes(Array[int] data, int block):Array[int]` | 去除 PKCS#7 填充；长度非块整数倍或填充值非法时抛错 |
+| `aes_encrypt_block` | `aes_encrypt_block(Array[int] plaintext, Array[int] key):Array[int]` | AES 加密单个 16 字节块；key 长度须 16/32 字节，否则抛错（即 AES-128/AES-256 块原语） |
+| `aes_decrypt_block` | `aes_decrypt_block(Array[int] ciphertext, Array[int] key):Array[int]` | AES 解密单个 16 字节块，密钥约束与失败语义同 aes_encrypt_block |
+| `aes128_cbc_encrypt_bytes` | `aes128_cbc_encrypt_bytes(Array[int] key16, Array[int] iv16, Array[int] pt):Array[int]` | AES-128-CBC 加密：16 字节密钥 + 16 字节 IV，内部做 PKCS7 填充，返回密文字节 |
+| `aes128_cbc_decrypt_bytes` | `aes128_cbc_decrypt_bytes(Array[int] key16, Array[int] iv16, Array[int] ct):Array[int]` | AES-128-CBC 解密并去填充；长度或 PKCS7 填充非法时抛错 |
+| `aes128_cbc_encrypt_str` | `aes128_cbc_encrypt_str(Array[int] key16, Array[int] iv16, string plaintext):Array[int]` | aes128_cbc_encrypt_bytes 的字符串入口：明文按字节串加密，返回密文字节数组 |
+| `aes128_cbc_decrypt_str` | `aes128_cbc_decrypt_str(Array[int] key16, Array[int] iv16, Array[int] ct):string` | aes128_cbc_decrypt_bytes 的字符串出口：解密后按字节串还原为 string |
+| `aes256_encrypt_block` | `aes256_encrypt_block(Array[int] plaintext, Array[int] key32):Array[int]` | AES-256 加密单个 16 字节块（key32 必须是 32 字节）；与 aes_encrypt_block 共用原生实现 |
+| `aes256_decrypt_block` | `aes256_decrypt_block(Array[int] ciphertext, Array[int] key32):Array[int]` | AES-256 解密单个 16 字节块，密钥约束与失败语义同 aes256_encrypt_block |
+| `aes_gcm_seal` | `aes_gcm_seal(Array[int] key, Array[int] nonce, Array[int] aad, Array[int] pt):Array[int]` | AES-GCM 认证加密：返回密文+16字节标签；nonce 每次必须唯一，重复会破坏安全性 |
+| `aes_gcm_open` | `aes_gcm_open(Array[int] key, Array[int] nonce, Array[int] aad, Array[int] sealed):Array[int]` | AES-GCM 解密并校验标签：密文太短或标签校验失败抛错，成功返回明文 |
+| `gcm_tag_bytes` | `gcm_tag_bytes(Array[int] key, Array[int] nonce, Array[int] aad, Array[int] ct):Array[int]` | 单独计算 AES-GCM 的 16 字节认证标签（用于"密文与标签分开存储"的场景） |
+| `gcm_open_parts` | `gcm_open_parts(Array[int] key, Array[int] nonce, Array[int] aad, Array[int] ct, Array[int] tag):Array[int]` | 标签与密文分开给时的 AES-GCM 解密：内部把 ct+tag 拼接后交给 aes_gcm_open |
+| `random_hex` | `random_hex(int n):string` | 生成 n 个系统随机字节并返回其 hex 字符串（长度 2n）；n≤0 时返回空串 |
+| `isFastAvailable` | `isFastAvailable():bool` | 原生库 crypto_native 是否成功加载且版本可用（不抛错，只返回状态） |
+| `fastLoadError` | `fastLoadError():string` | 原生库加载失败的原因串；可用时为空串 |
 | `load_error` | `load_error(): string` | 诊断用：为什么没加载上（可用时为空串） |
-| `available` | `available(): bool` |  |
-| `aead_seal` | `aead_seal(Array[int] key, Array[int] nonce, Array[int] aad, Array[int] pt): Array[int]` |  |
-| `aead_open` | `aead_open(Array[int] key, Array[int] nonce, Array[int] aad, Array[int] sealed): Array[int]` |  |
-| `aes_cbc_encrypt` | `aes_cbc_encrypt(Array[int] key, Array[int] iv, Array[int] pt): Array[int]` |  |
-| `aes_cbc_decrypt` | `aes_cbc_decrypt(Array[int] key, Array[int] iv, Array[int] ct): Array[int]` |  |
-| `vigenere` | `vigenere(string key, string text, int dir): string` |  |
-| `pbkdf2` | `pbkdf2(int alg, Array[int] pw, Array[int] salt, int iters, int dklen): Array[int]` |  |
-| `hkdf` | `hkdf(Array[int] salt, Array[int] ikm, Array[int] info, int outlen): Array[int]` |  |
-| `gcm_tag` | `gcm_tag(Array[int] key, Array[int] nonce, Array[int] aad, Array[int] ct): Array[int]` |  |
-| `tea_block` | `tea_block(int enc, string key16, string in8): Array[int]` |  |
-| `xtea_block` | `xtea_block(int enc, string key16, string in8): Array[int]` |  |
-| `rc5_block` | `rc5_block(int enc, string key16, string in8): Array[int]` |  |
-| `speck_block` | `speck_block(int enc, string rk108, string in8): Array[int]` |  |
-| `rc5_schedule` | `rc5_schedule(string key16): Array[int]` |  |
-| `speck_schedule` | `speck_schedule(string key16): Array[int]` |  |
+| `available` | `available(): bool` | 同 isFastAvailable：crypto_fast 判定原生库是否加载成功且版本可用 |
+| `aead_seal` | `aead_seal(Array[int] key, Array[int] nonce, Array[int] aad, Array[int] pt): Array[int]` | ChaCha20-Poly1305 底层加密（crypto_fast 直出）：返回密文+16字节标签，失败抛错 |
+| `aead_open` | `aead_open(Array[int] key, Array[int] nonce, Array[int] aad, Array[int] sealed): Array[int]` | ChaCha20-Poly1305 底层解密（crypto_fast 直出）：密文太短或标签校验失败抛错，成功返回明文 |
+| `aes_cbc_encrypt` | `aes_cbc_encrypt(Array[int] key, Array[int] iv, Array[int] pt): Array[int]` | AES-CBC 底层加密（crypto_fast 直出）：key 长度 16/32 字节由调用方保证，内部含填充 |
+| `aes_cbc_decrypt` | `aes_cbc_decrypt(Array[int] key, Array[int] iv, Array[int] ct): Array[int]` | AES-CBC 底层解密（crypto_fast 直出）：密文为空或填充非法抛错 |
+| `vigenere` | `vigenere(string key, string text, int dir): string` | Vigenère 底层实现（crypto_fast 直出）：dir=1 加密、-1 解密；密钥为空或不含字母时抛错 |
+| `pbkdf2` | `pbkdf2(int alg, Array[int] pw, Array[int] salt, int iters, int dklen): Array[int]` | PBKDF2 底层实现（crypto_fast 直出）：alg=1 SHA1 / 2 SHA256，派生 dklen 字节 |
+| `hkdf` | `hkdf(Array[int] salt, Array[int] ikm, Array[int] info, int outlen): Array[int]` | HKDF 底层实现（crypto_fast 直出）：extract+expand 一步派生 outlen 字节 |
+| `gcm_tag` | `gcm_tag(Array[int] key, Array[int] nonce, Array[int] aad, Array[int] ct): Array[int]` | AES-GCM 标签底层计算（crypto_fast 直出）：返回 16 字节标签 |
+| `tea_block` | `tea_block(int enc, string key16, string in8): Array[int]` | TEA 底层块原语（crypto_fast 直出）：enc=1 加密/0 解密，key16 为 16 字节密钥串、in8 为 8 字节输入，返回 8 字节 |
+| `xtea_block` | `xtea_block(int enc, string key16, string in8): Array[int]` | XTEA 底层块原语（crypto_fast 直出），参数与返回同 tea_block |
+| `rc5_block` | `rc5_block(int enc, string key16, string in8): Array[int]` | RC5 底层块原语（crypto_fast 直出），参数与返回同 tea_block |
+| `speck_block` | `speck_block(int enc, string rk108, string in8): Array[int]` | Speck 底层块原语（crypto_fast 直出）：rk108 为 108 字节轮字串（由 speck_schedule 产出），enc=1/0 |
+| `rc5_schedule` | `rc5_schedule(string key16): Array[int]` | RC5 底层密钥扩展（crypto_fast 直出）：16 字节密钥 → 26 个 32 位轮字 |
+| `speck_schedule` | `speck_schedule(string key16): Array[int]` | Speck 底层密钥扩展（crypto_fast 直出）：16 字节密钥 → 27 个 32 位轮字（108 字节） |

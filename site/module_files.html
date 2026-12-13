@@ -401,10 +401,7 @@ f.close()
 <p>移动文件指针位置。</p>
 <p><strong>参数</strong>:
 - <code>pos</code> (int): 偏移量
-- <code>whence</code> (string, 可选): 起始位置
-- <code>"set"</code> - 从文件开头（默认）
-- <code>"cur"</code> - 从当前位置
-- <code>"end"</code> - 从文件末尾</p>
+- <code>whence</code> (string, 可选): 起始位置；<code>"set"</code> 从文件开头（默认）、<code>"cur"</code> 从当前位置、<code>"end"</code> 从文件末尾（严格校验，其它值抛错）</p>
 <p><strong>返回</strong>: <code>int</code> - 操作结果（0 表示成功）</p>
 <blockquote>
 <p>★ 2026-12-05：<code>whence</code> <strong>严格校验</strong> —— 只认小写 <code>"set"</code> / <code>"cur"</code> / <code>"end"</code>，

@@ -74,6 +74,7 @@ win.requestClose()      // 投递一条 WINDOW_CLOSE_REQUESTED ⇒ 和用户点 
 <li><code>requestClose()</code> 返回"投递是否成功" ✓；窗口关不关由 <code>onEvent</code> 决定（含下面的 <code>cancelClose</code> ✓）</li>
 </ul>
 <h3 id="关闭到托盘-win-cancelclose-实测">「关闭到托盘」：<code>win.cancelClose()</code> ✓（实测）</h3>
+<p>拦下本次关闭请求：先 <code>win.hide()</code> 收进托盘，再调用它取消窗口销毁，主循环不会退出。只对这一次请求有效，标记每次进事件处理器前清零；没有托盘入口时不要拦，否则窗口收起后无法恢复。</p>
 <pre><code class="language-leno">win.run(func(Event ev): bool {
     if ev.isWindowClose() {                 // 关闭按钮（或 requestClose ✓）
         win.hide()                          // 先收进托盘
@@ -2258,6 +2259,7 @@ SDL3 3.4.20。以下每条都是<strong>跑出来的</strong>，不是推断。<
 <thead>
 <tr>
 <th>API</th>
+<th>返回</th>
 <th>桌面</th>
 <th>Android（实测）</th>
 </tr>
@@ -2265,16 +2267,19 @@ SDL3 3.4.20。以下每条都是<strong>跑出来的</strong>，不是推断。<
 <tbody>
 <tr>
 <td><code>SDL_GetWindowDisplayScale(win)</code></td>
+<td>float（缩放值；源码 <code>getWindowDisplayScale(...): float</code>）</td>
 <td>真值（1.0 / 1.5）</td>
 <td><strong>恒 1.0</strong>（后端未实现）✗</td>
 </tr>
 <tr>
 <td><code>SDL_DisplayMode.pixel_density</code></td>
+<td>float</td>
 <td>真值</td>
 <td><strong>恒 1.0</strong>（Android 不赋值）✗</td>
 </tr>
 <tr>
 <td>Java <code>getDisplayMetrics().density</code></td>
+<td>float</td>
 <td>—</td>
 <td><strong>2.625</strong> ✓</td>
 </tr>

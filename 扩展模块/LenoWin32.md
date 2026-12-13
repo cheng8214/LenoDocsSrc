@@ -11,8 +11,8 @@
 
 ## API 总表（2026-12-13 由 tools/api_docs_gen.leno 从源码补记）
 
-> 签名直接取自 `LenoWin32/lib/*.leno` 的 `export func`（含默认值/可空/泛型），
-> 说明取函数上方注释；**没有注释的留空，未编造语义**。人工补细节时直接改本表。
+> 签名直接取自 `LenoWin32/lib/*.leno` 的 `export func`（含默认值/可空/泛型）；
+> 说明按源码实际语义补齐（含返回与失败语义）。要改细节直接改本表。
 
 | 函数 | 签名 | 说明 |
 |---|---|---|
@@ -21,15 +21,15 @@
 | `register` | `register(Ptr[u8] hwnd, int id, int mod, int vk): bool` | 注册全局热键（返回是否成功） hwnd: SDL 窗口句柄，id: 自定义热键 ID，mod: 修饰键组合，vk: 虚拟键码 |
 | `unregister` | `unregister(Ptr[u8] hwnd, int id): bool` | 注销全局热键 |
 | `isKeyDown` | `isKeyDown(int vk): bool` | ── GetAsyncKeyState（轮询热键，不受 SDL 消息泵干扰）── 返回值: 最高位 = 键当前按下; 最低位 = 上次调用后按过 |
-| `allocMsg` | `allocMsg(): Ptr[u8]` |  |
-| `freeMsg` | `freeMsg(Ptr[u8] msg)` |  |
+| `allocMsg` | `allocMsg(): Ptr[u8]` | 分配一块 MSG 结构内存（供 getMessage/peekMessage 写入），用后须 freeMsg |
+| `freeMsg` | `freeMsg(Ptr[u8] msg)` | 释放 allocMsg 分配的 MSG 结构内存 |
 | `msgMessage` | `msgMessage(Ptr[u8] msg): int` | 读取 message 字段（offset 8, 4 字节 UINT） |
 | `msgWParam` | `msgWParam(Ptr[u8] msg): int` | 读取 wParam 字段（offset 16, 低位 4 字节放热键 ID） |
 | `getMessage` | `getMessage(Ptr[u8] msg): int` | ── 消息泵 ── 阻塞等待消息到达 |
 | `peekMessage` | `peekMessage(Ptr[u8] msg, bool remove): int` | 非阻塞尝试取消息（remove=true: 取出; false: 只看不取） |
 | `waitHotkey` | `waitHotkey(Ptr[u8] msg): int` | 仅等待 WM_HOTKEY（阻塞，其他消息照常分发） |
 | `translateMsg` | `translateMsg(Ptr[u8] msg): bool` | 派发消息（非 WM_HOTKEY 消息需 Translate + Dispatch） |
-| `dispatchMsg` | `dispatchMsg(Ptr[u8] msg): Ptr[u8]` |  |
+| `dispatchMsg` | `dispatchMsg(Ptr[u8] msg): Ptr[u8]` | 派发 MSG 给窗口过程（DispatchMessage），返回其返回值 |
 | `exePath` | `exePath(): string` | 注意：用 W 版 + ffi.utf16_to_utf8 —— …FileNameA 给的是系统 ANSI（GBK） ⇒ 按 UTF-8 读会乱码（路径里有中文时 ✗） |
 | `getProcessMemory` | `getProcessMemory(int pid):Dict` | 获取进程内存信息（KB 单位） |
 | `getCurrentPid` | `getCurrentPid():int` | 获取当前进程 PID |
@@ -77,7 +77,7 @@
 | `notify` | `notify(string title, string body): bool` | ⚠ 托盘图标会留到**本进程退出**（Windows 之后会在鼠标划过时清掉死图标）。 长驻应用别指望它消失：那属于"应用自己的托盘图标"该管的事（如 LenoSDL3 的 Tray ✓） |
 | `_is_supported` | `_is_supported(): bool` | ── OS 守卫 ── |
 | `registerHotKey` | `registerHotKey(int id, int mod, int vk): bool` | 注册全局热键（hwnd=null 时为线程级热键） |
-| `unregisterHotKey` | `unregisterHotKey(int id): bool` |  |
+| `unregisterHotKey` | `unregisterHotKey(int id): bool` | 注销全局热键 id（register 时给的自定义 ID），成功返回 true |
 | `waitHotKey` | `waitHotKey(): int` | 等待热键（阻塞） |
 | `copyToClipboard` | `copyToClipboard(Ptr[u8] pixels, int w, int h): bool` | 将 BGRA 像素数据以 DIB 格式写入剪贴板（可直接粘贴到微信/QQ/PS） |
 | `listProcesses` | `listProcesses(): Dict` | 获取进程列表 |

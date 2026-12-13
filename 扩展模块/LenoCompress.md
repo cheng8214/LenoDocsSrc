@@ -103,16 +103,16 @@ python build\leno_module\LenoCompress\test\dev_crosscheck_python.py
 
 ## API 总表（2026-12-13 由 tools/api_docs_gen.leno 从源码补记）
 
-> 签名直接取自 `LenoCompress/lib/*.leno` 的 `export func`（含默认值/可空/泛型），
-> 说明取函数上方注释；**没有注释的留空，未编造语义**。人工补细节时直接改本表。
+> 签名直接取自 `LenoCompress/lib/*.leno` 的 `export func`（含默认值/可空/泛型）；
+> 说明按源码实际语义补齐（含返回与失败语义）。要改细节直接改本表。
 
 | 函数 | 签名 | 说明 |
 |---|---|---|
-| `crcTableEntry` | `crcTableEntry(int i): int` |  |
+| `crcTableEntry` | `crcTableEntry(int i): int` | 返回 CRC32 查找表第 i 项（table[1] 应为 0x77073096，自检用） |
 | `crc32_bytes` | `crc32_bytes(Array[int] bs): int` | 字节数组 → CRC32（内部用；避免同一份数据先转字符串再转回来） |
 | `adler32_bytes` | `adler32_bytes(Array[int] bs): int` | 字节数组 → Adler-32（内部用；避免同一份数据先转字符串再转回来） |
 | `table_entry` | `table_entry(int i): int` | CRC 表本身（自检用：table[1] 必须是 0x77073096） |
 | `deflate_level` | `deflate_level(string data, int level): string` | data → 裸 DEFLATE 流（无头无尾，zip 条目里存的就是它） level: 1 = 单候选（快），2 = 链式最多 32 个候选（压得更小） |
-| `deflate_raw` | `deflate_raw(string data): string` |  |
+| `deflate_raw` | `deflate_raw(string data): string` | 把 data 压缩为裸 DEFLATE 流（无头无尾，deflate_level 默认档的别名） |
 | `okInflated` | `okInflated(string data, int inB, int outB): Result[Inflated]` | 门面切到原生库时也要构造同样的 Result（保持 API 不变） |
-| `errInflated` | `errInflated(string msg): Result[Inflated]` |  |
+| `errInflated` | `errInflated(string msg): Result[Inflated]` | 构造一个失败的 Result[Inflated]（带错误说明 msg） |

@@ -341,10 +341,7 @@
 <h3 id="_gc-enabled"><code>_gc(enabled)</code></h3>
 <p>控制垃圾回收器（GC）的开关状态。</p>
 <p><strong>参数</strong>:
-- <code>enabled</code> (bool/int, 可选):
-- <code>true</code> 或 <code>1</code> - 启用 GC
-- <code>false</code> 或 <code>0</code> - 禁用 GC
-- 不传参数则只查询状态</p>
+- <code>enabled</code> (bool/int, 可选): <code>true</code> 或 <code>1</code> 启用 GC；<code>false</code> 或 <code>0</code> 禁用 GC；不传参数则只查询状态</p>
 <p><strong>返回</strong>: <code>bool</code> - 当前 GC 状态</p>
 <pre><code class="language-leno">// 查询 GC 状态
 var gc_enabled = _gc()
@@ -470,10 +467,7 @@ for 0 : 100 to i {
 <h3 id="_console-show"><code>_console(show)</code></h3>
 <p>显示/隐藏控制台窗口（仅 Windows 有效）。</p>
 <p><strong>参数</strong>:
-- <code>show</code> (bool/int, 可选):
-- <code>true</code> 或 <code>1</code> - 显示控制台
-- <code>false</code> 或 <code>0</code> - 隐藏控制台
-- 不传参数则只查询状态</p>
+- <code>show</code> (bool/int, 可选): <code>true</code> 或 <code>1</code> 显示控制台；<code>false</code> 或 <code>0</code> 隐藏控制台；不传参数则只查询状态</p>
 <p><strong>返回</strong>: <code>bool</code> - 当前控制台窗口是否可见</p>
 <pre><code class="language-leno">// 隐藏控制台窗口（GUI 程序）
 _console(false)
@@ -723,6 +717,7 @@ if h &gt; 0 {
 <th>函数</th>
 <th>参数</th>
 <th>返回</th>
+<th>说明</th>
 </tr>
 </thead>
 <tbody>
@@ -730,11 +725,13 @@ if h &gt; 0 {
 <td><code>_spawn(exe, args)</code></td>
 <td><code>exe</code> = 可执行文件；<code>args</code> = 参数串（原样拼在其后）</td>
 <td><code>Int</code> 句柄（<strong>&gt; 0</strong>；失败 <strong>-1</strong>）</td>
+<td>异步拉起长驻进程并保留句柄，不等待其退出；父进程退出时会连带收掉子进程</td>
 </tr>
 <tr>
 <td><code>_kill(handle)</code></td>
 <td><code>_spawn</code> 返回的句柄</td>
 <td><code>Bool</code>（true = 确实收了一个有效句柄）</td>
+<td>收掉句柄对应的整棵进程树；重复调用返回 false（幂等）</td>
 </tr>
 </tbody>
 </table>
