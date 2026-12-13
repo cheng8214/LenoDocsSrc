@@ -130,9 +130,24 @@ foreach ($p in @('/blog', '/blog/rss.xml', '/blog/任意旧文章', '/me/posts')
 }
 
 # ==================== 1. 注册 / 会话 / CSRF ====================
+# 注册页是左右分栏：左品牌说明 + 右表单（用户名/邮箱/密码/确认密码/邀请码）
+$r = Get-Page (NewSess) '/register'
+Check 'register page 200' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode)
+Check 'register split layout' ($r.Content -match 'class="auth-split"' -and $r.Content -match 'class="auth-brand"')
+Check 'register has email field' ($r.Content -match 'name="email"' -and $r.Content -match 'type="email"')
+Check 'register no bg image' (-not ($r.Content -match 'auth-brand[^>]*style="[^"]*background-image'))
+
 $alice = NewSess
-$r = Post-Form $alice '/register' @{ username = 'alice'; password = $PW; password2 = $PW }
+# 邮箱格式不合法：400，且已填的值要回填
+$r = Post-Form $alice '/register' @{ username = 'alice'; email = 'not-an-email'; password = $PW; password2 = $PW }
+Check 'register bad email rejected' ($r.StatusCode -eq 400 -and $r.Content -match '邮箱格式不正确') ("status=" + $r.StatusCode)
+Check 'register keeps input' ($r.Content -match 'value="alice"' -and $r.Content -match 'value="not-an-email"')
+
+$r = Post-Form $alice '/register' @{ username = 'alice'; email = 'Alice@E2E.test'; password = $PW; password2 = $PW }
 Check 'register alice' ($r.StatusCode -eq 200 -and $r.Content -match 'alice') ("status=" + $r.StatusCode)
+# 同一邮箱换大小写也算重复（统一小写入库）
+$r = Post-Form (NewSess) '/register' @{ username = 'alice2'; email = 'alice@e2e.test'; password = $PW; password2 = $PW }
+Check 'register duplicate email rejected' ($r.StatusCode -eq 400 -and $r.Content -match '该邮箱已被注册') ("status=" + $r.StatusCode)
 $csrfA = Csrf $alice
 Check 'csrf token present' ($csrfA.Length -eq 48) ("len=" + $csrfA.Length)
 $r = Get-Page $alice '/forum'
@@ -174,7 +189,7 @@ Check 'topic javascript link stripped' (-not ($r.Content -match 'href="javascrip
 
 # ==================== 5. 回复计数 / 审核 ====================
 $bob = NewSess
-$r = Post-Form $bob '/register' @{ username = 'bob'; password = $PW; password2 = $PW }
+$r = Post-Form $bob '/register' @{ username = 'bob'; email = 'bob@e2e.test'; password = $PW; password2 = $PW }
 Check 'register bob' ($r.StatusCode -eq 200)
 $csrfB = Csrf $bob
 $r = Post-Form $bob ('/forum/t/' + $tid + '/reply') @{ _csrf = $csrfB; body = '这是一条测试回复' }
@@ -383,7 +398,7 @@ $r = Get-Page $alice '/me/invite'
 $icode = [regex]::Match($r.Content, '<code>([0-9a-f]+)</code>').Groups[1].Value
 Check 'invite code parsed' ($icode -ne '') ("code=" + $icode)
 $charlie = NewSess
-$r = Post-Form $charlie '/register' @{ username = 'charlie'; password = $PW; password2 = $PW; invite = $icode }
+$r = Post-Form $charlie '/register' @{ username = 'charlie'; email = 'charlie@e2e.test'; password = $PW; password2 = $PW; invite = $icode }
 Check 'invite register ok' ($r.StatusCode -eq 200 -and $r.Content -match 'charlie') ("status=" + $r.StatusCode)
 $r = Get-Page $alice '/me/invite'
 Check 'invite marked used' ($r.Content -match '已使用')

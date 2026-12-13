@@ -554,3 +554,30 @@
   .fh-search input[type="search"] { flex: 1 1 100%; }
   .fh-report-form { width: 100%; }
 }
+
+/* 注册页：左「品牌说明」/ 右「表单」两栏（2026-12-13）。
+   只用站点自己的 CSS 变量 ⇒ 亮暗主题自动跟随；不放背景图、大色块和渐变。 */
+.auth-split { display: grid; grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr); max-width: 940px; margin: 32px auto 10px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--panel); }
+.auth-brand { padding: 30px 28px; border-right: 1px solid var(--line); background: color-mix(in srgb, var(--accent) 5%, var(--panel)); display: flex; flex-direction: column; justify-content: center; }
+.auth-logo-row { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
+.auth-logo { width: 34px; height: 34px; border-radius: 9px; display: block; }
+.auth-wordmark { font-weight: 800; font-size: 17px; letter-spacing: -.01em; color: var(--ink); }
+.auth-brand h2 { margin: 0 0 10px; font-size: 19px; letter-spacing: -.01em; color: var(--ink); }
+.auth-brand p { margin: 0 0 18px; color: var(--muted); font-size: 13px; line-height: 1.75; }
+.auth-facts { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 7px 14px; font-size: 12.5px; }
+.auth-facts dt { color: var(--muted); }
+.auth-facts dd { margin: 0; color: var(--ink); }
+.auth-body { padding: 30px 34px 26px; }
+.auth-body h1 { margin: 0 0 6px; font-size: 21px; text-align: center; color: var(--ink); }
+.auth-lead { margin: 0 0 14px; color: var(--muted); font-size: 12.5px; line-height: 1.7; text-align: center; }
+.auth-body .community-form { margin: 14px 0 4px; }
+.auth-body .community-form button { width: 100%; padding: 11px 16px; }
+.auth-hint { color: var(--muted); font-size: 11.5px; }
+.auth-alt { margin: 14px 0 0; text-align: center; color: var(--muted); font-size: 13px; }
+@media (max-width: 760px) {
+  .auth-split { grid-template-columns: 1fr; margin: 18px auto 8px; }
+  .auth-brand { border-right: 0; border-bottom: 1px solid var(--line); padding: 22px 20px; }
+  .auth-brand p { margin-bottom: 0; }
+  .auth-facts { display: none; }
+  .auth-body { padding: 22px 20px; }
+}

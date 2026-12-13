@@ -83,7 +83,7 @@ $null = Post-Form $admin '/login' @{ username = 'root'; password = 'AdminPass123
 $csrfAd = Csrf $admin
 
 $alice = NewSess
-$null = Post-Form $alice '/register' @{ username = 'alice'; password = $PW; password2 = $PW }
+$null = Post-Form $alice '/register' @{ username = 'alice'; email = 'alice@ops.test'; password = $PW; password2 = $PW }
 $csrfA = Csrf $alice
 $null = Post-Form $alice '/forum/new' @{ _csrf = $csrfA; category_id = '1'; title = '演练主题'; body = '恢复演练用正文' }
 $tid = [regex]::Match((Get-Page $admin '/admin/review?kind=topic').Content, '/admin/review/topic/(\d+)').Groups[1].Value
@@ -97,7 +97,7 @@ $oid = [regex]::Match((Get-Page $guest '/resources').Content, '/resources/(\d+)"
 Check '准备：官方资源存在' ($oid -ne '') ("id=" + $oid)
 
 $bob = NewSess
-$null = Post-Form $bob '/register' @{ username = 'bob'; password = $PW; password2 = $PW }
+$null = Post-Form $bob '/register' @{ username = 'bob'; email = 'bob@ops.test'; password = $PW; password2 = $PW }
 $csrfB = Csrf $bob
 $sidB = ($bob.Cookies.GetCookies($base) | Where-Object { $_.Name -eq 'leno_sid' }).Value
 

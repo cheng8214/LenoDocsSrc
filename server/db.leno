@@ -9,7 +9,7 @@ import times
 import "sqlite3" as sql
 use sql.(Database, Statement)
 
-export const int SCHEMA_VERSION = 6
+export const int SCHEMA_VERSION = 7
 
 export func open_db(string path, bool writable): Database {
     sql.initialize()
@@ -383,6 +383,15 @@ func migration_v6(Database db) {
     exec(db, "CREATE INDEX idx_topic_reads_topic ON forum_topic_reads(topic_id)", [])
 }
 
+// v7（2026-12-13）：注册页改成"左品牌 + 右表单"两栏式，表单里要填邮箱 ⇒ users 增 email。
+//   · 只做格式与唯一性校验，**不发验证邮件**（站点没有邮件服务，别假装有）；
+//     用途写清是"账号找回时的联系方式"，管理员在后台能看到。
+//   · 唯一性用部分索引：老用户 email 为空串，互不冲突，也不影响历史数据。
+func migration_v7(Database db) {
+    exec(db, "ALTER TABLE users ADD COLUMN email TEXT NOT NULL DEFAULT ''", [])
+    exec(db, "CREATE UNIQUE INDEX idx_users_email ON users(email) WHERE email <> ''", [])
+}
+
 export func migrate(Database db): int {
     exec(db, "CREATE TABLE IF NOT EXISTS schema_migrations ("
         + "version INTEGER PRIMARY KEY, applied_at INTEGER NOT NULL, checksum TEXT NOT NULL DEFAULT '')", [])
@@ -467,6 +476,19 @@ export func migrate(Database db): int {
             throw e
         }
         current = 6
+    }
+    if current < 7 {
+        exec(db, "BEGIN IMMEDIATE", [])
+        try {
+            migration_v7(db)
+            insert(db, "INSERT INTO schema_migrations(version,applied_at,checksum) VALUES (?,?,?)",
+                [7, now(), "v7"])
+            exec(db, "COMMIT", [])
+        } catch e {
+            try { exec(db, "ROLLBACK", []) } catch e2 { print("[db] 回滚失败：" + _str(e2) + "\n") }
+            throw e
+        }
+        current = 7
     }
     string check = _str(scalar_one_text(db, "PRAGMA integrity_check"))
     if check != "ok" { throw "community.db integrity_check=" + check }

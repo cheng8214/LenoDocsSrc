@@ -70,8 +70,24 @@ export func valid_password(string password): string {
     return ""
 }
 
-export func dummy_verify() {
-    // 账号不存在时也执行一次 PBKDF2，降低通过响应时间枚举账号的概率。
+// 邮箱只校验"形状"：有且仅有一个 @、两侧非空、域名带点、无空白字符。
+//   不做验证邮件（站点没有邮件服务）——它的用途是账号找回时管理员能联系到人。
+export func valid_email(string email): string {
+    string s = strings.trim(email)
+    if s == "" { return "请填写邮箱" }
+    if s.len() > 120 { return "邮箱不能超过 120 个字符" }
+    if strings.find(s, " ") >= 0 or strings.find(s, "\t") >= 0 { return "邮箱不能包含空格" }
+    int at = strings.find(s, "@")
+    if at <= 0 { return "邮箱格式不正确（缺少 @ 或 @ 前为空）" }
+    string domain = strings.slice(s, at + 1, s.len() - 1)
+    if domain == "" { return "邮箱格式不正确（缺少域名）" }
+    if strings.find(domain, "@") >= 0 { return "邮箱格式不正确（@ 太多）" }
+    int dot = strings.find(domain, ".")
+    if dot <= 0 or dot >= domain.len() - 1 { return "邮箱格式不正确（域名缺少 . 或后缀）" }
+    return ""
+}
+
+export func dummy_verify() {    // 账号不存在时也执行一次 PBKDF2，降低通过响应时间枚举账号的概率。
     try { crypto.verify_password("not-the-password", "pbkdf2-sha256$100000$00000000000000000000000000000000$0000000000000000000000000000000000000000000000000000000000000000") } catch e { print("[auth] dummy verify 失败：" + _str(e) + "\n") }
 }
 
@@ -249,26 +265,34 @@ export func login_user(Database db, string username, string password, string ip_
     return {ok: true, user_id: uid, must_change: store.int_field(u, "must_change_password", 0)}
 }
 
-export func register_user(Database db, string username, string password): Dict {
+export func register_user(Database db, string username, string password, string email = ""): Dict {
     string err = valid_username(username)
     if err != "" { return {ok: false, error: err} }
     err = valid_password(password)
     if err != "" { return {ok: false, error: err} }
+    err = valid_email(email)
+    if err != "" { return {ok: false, error: err} }
     string uname = strings.trim(username)
+    // 邮箱统一小写存：避免 Alice@x.com / alice@x.com 被当成两个账号。
+    string mail = strings.to_lower(strings.trim(email))
     Dict old = store.one(db, "SELECT id FROM users WHERE username_norm=?", [norm_name(uname)])
     if old.len() > 0 { return {ok: false, error: "用户名已被占用"} }
+    Dict dup = store.one(db, "SELECT id FROM users WHERE email=?", [mail])
+    if dup.len() > 0 { return {ok: false, error: "该邮箱已被注册"} }
     int now = store.now()
     try {
         string hash = crypto.hash_password(password)
         int uid = store.insert(db, "INSERT INTO users"
-            + "(username,username_norm,pass_hash,role,status,trust_level,created_at,updated_at,password_changed_at)"
-            + " VALUES (?,?,?,'user','active',0,?,?,?)",
-            [uname, norm_name(uname), hash, now, now, now])
+            + "(username,username_norm,email,pass_hash,role,status,trust_level,created_at,updated_at,password_changed_at)"
+            + " VALUES (?,?,?,?,'user','active',0,?,?,?)",
+            [uname, norm_name(uname), mail, hash, now, now, now])
         return {ok: true, user_id: uid}
     } catch e {
-        // 并发注册同一用户名时唯一索引兜底，不把 SQL 细节暴露给页面。
+        // 并发注册同一用户名/邮箱时唯一索引兜底，不把 SQL 细节暴露给页面。
         Dict again = store.one(db, "SELECT id FROM users WHERE username_norm=?", [norm_name(uname)])
         if again.len() > 0 { return {ok: false, error: "用户名已被占用"} }
+        Dict again2 = store.one(db, "SELECT id FROM users WHERE email=?", [mail])
+        if again2.len() > 0 { return {ok: false, error: "该邮箱已被注册"} }
         throw e
     }
 }

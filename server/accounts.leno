@@ -44,16 +44,42 @@ func login_form(Dict req, CurrentUser u, SiteConfig cfg, string msg, int status)
             contentType: "text/html; charset=utf-8", headers: {}}
 }
 
-func register_form(Dict req, CurrentUser u, SiteConfig cfg, string msg, int status): Dict {
-    string body = "<section class=\"community-card narrow\"><h1>注册</h1>" + ui.error_box(msg)
-        + "<p class=\"community-muted\">注册后可以发帖、评论和上传资源。新用户的首次内容需要审核。</p>"
+// 注册页：左"品牌 + 社区说明"，右表单（2026-12-13 改版，仿常见论坛的左右分栏）。
+//   配色只用站点自己的 CSS 变量（--accent/--line/--bg-soft/--muted）⇒ 亮暗主题都跟着走；
+//   不放任何背景图/大色块/渐变 —— 用户明确说过"别用和站点配色不搭的背景"。
+//   表单值原样回填：校验失败时不用重打一遍。
+func register_form(Dict req, CurrentUser u, SiteConfig cfg, string msg, int status,
+                   string name = "", string email = "", string invite = ""): Dict {
+    string body = "<section class=\"auth-split\">"
+        + "<aside class=\"auth-brand\">"
+        + "<div class=\"auth-logo-row\"><img class=\"auth-logo\" src=\"/favicon.png\" alt=\"\">"
+        + "<span class=\"auth-wordmark\">Leno 社区</span></div>"
+        + "<h2>欢迎来到 Leno 开发者社区</h2>"
+        + "<p>这里是中文 Leno 文档站自带的社区：可以提问、贴代码、分享模块和资源。"
+        + "发帖先审后发，所以请把话说完整、把代码贴全。</p>"
+        + "<dl class=\"auth-facts\">"
+        + "<dt>服务端</dt><dd>Leno + LenoHTTP</dd>"
+        + "<dt>数据库</dt><dd>SQLite（WAL）</dd>"
+        + "<dt>文档渲染</dt><dd>LenoMarkdown，用户内容全转义</dd>"
+        + "<dt>前端</dt><dd>原生 JS + CSS，无框架</dd>"
+        + "</dl></aside>"
+        + "<div class=\"auth-body\"><h1>注册</h1>"
+        + "<p class=\"auth-lead\">注册后可以发帖、评论和上传资源；新用户首次发布的内容需要审核。</p>"
+        + ui.error_box(msg)
         + "<form method=\"post\" action=\"/register\" class=\"community-form\">"
-        + "<label>用户名（3–20 位字母、数字、下划线）<input name=\"username\" autocomplete=\"username\" required minlength=\"3\" maxlength=\"20\"></label>"
-        + "<label>密码（至少 10 个字符）<input name=\"password\" type=\"password\" autocomplete=\"new-password\" required minlength=\"10\" maxlength=\"256\"></label>"
-        + "<label>确认密码<input name=\"password2\" type=\"password\" autocomplete=\"new-password\" required minlength=\"10\" maxlength=\"256\"></label>"
-        + "<label>邀请码（可选，有就填）<input name=\"invite\" maxlength=\"40\" autocomplete=\"off\"></label>"
+        + "<label>用户名（3–20 位字母、数字、下划线）<input name=\"username\" autocomplete=\"username\" "
+        + "required minlength=\"3\" maxlength=\"20\" value=\"" + http.esc(name) + "\"></label>"
+        + "<label>邮箱（仅用于账号找回，不发验证邮件）<input name=\"email\" type=\"email\" "
+        + "autocomplete=\"email\" required maxlength=\"120\" value=\"" + http.esc(email) + "\"></label>"
+        + "<label>密码（至少 10 个字符，建议字母+数字）<input name=\"password\" type=\"password\" "
+        + "autocomplete=\"new-password\" required minlength=\"10\" maxlength=\"256\">"
+        + "<span class=\"auth-hint\">密码区分大小写，不会被明文保存。</span></label>"
+        + "<label>确认密码<input name=\"password2\" type=\"password\" autocomplete=\"new-password\" "
+        + "required minlength=\"10\" maxlength=\"256\"></label>"
+        + "<label>邀请码（可选，有就填）<input name=\"invite\" maxlength=\"40\" autocomplete=\"off\" "
+        + "value=\"" + http.esc(invite) + "\"></label>"
         + "<button class=\"community-btn primary\" type=\"submit\">注册</button></form>"
-        + "<p class=\"community-muted\">已有账号？<a href=\"/login\">登录</a></p></section>"
+        + "<p class=\"auth-alt\">已有账号？<a href=\"/login\">登录</a></p></div></section>"
     return {status: status, body: ui.page("注册", body, u, ""),
             contentType: "text/html; charset=utf-8", headers: {}}
 }
@@ -101,16 +127,20 @@ export func register_post(Dict req, Database db, CurrentUser u, SiteConfig cfg, 
         return register_form(req, u, cfg, "注册尝试过多，请稍后再试", 429)
     }
     string username = strings.trim(form_value(req, "username"))
+    string email = strings.trim(form_value(req, "email"))
     string password = form_value(req, "password")
     string password2 = form_value(req, "password2")
-    if password != password2 { return register_form(req, u, cfg, "两次输入的密码不一致", 400) }
-    Dict r = auth.register_user(db, username, password)
+    string invite = strings.trim(form_value(req, "invite"))
+    if password != password2 {
+        return register_form(req, u, cfg, "两次输入的密码不一致", 400, username, email, invite)
+    }
+    Dict r = auth.register_user(db, username, password, email)
     if not store.int_field(r, "user_id", 0) {
-        return register_form(req, u, cfg, store.str_field(r, "error", "注册失败"), 400)
+        return register_form(req, u, cfg, store.str_field(r, "error", "注册失败"), 400,
+            username, email, invite)
     }
     int uid = store.int_field(r, "user_id", 0)
     // 邀请码：注册成功后消费，给邀请人 +10 积分（无效/已用则忽略，不影响注册结果）
-    string invite = strings.trim(form_value(req, "invite"))
     if invite != "" {
         Dict inv = store.one(db, "SELECT code,inviter_id,used_by FROM invitations WHERE code=?", [invite])
         if inv.len() > 0 and store.int_field(inv, "used_by", 0) == 0 {
