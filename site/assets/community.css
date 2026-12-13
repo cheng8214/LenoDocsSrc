@@ -162,7 +162,11 @@
 .composer-kicker { color: var(--accent, #2f6feb); font-size: 11px; font-weight: 800; letter-spacing: .12em; }
 .composer-head h1 { margin: 3px 0 5px; font-size: 28px; letter-spacing: -.02em; }
 .composer-head p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
-.composer-grid { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 18px; align-items: start; }
+/* 三栏对称：左论坛导航 / 中编辑区 / 右发帖提示，左右等宽让编辑区真正居中 */
+.composer-grid { display: grid; grid-template-columns: 250px minmax(0, 1fr) 250px; gap: 18px; align-items: start; }
+.composer-nav-col { position: sticky; top: 18px; }
+.composer-nav { border-radius: 14px; }
+.composer-nav .fh-catlist a { padding: 8px 10px; font-size: 13px; }
 .composer-panel { padding: 26px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); }
 .composer-field { display: flex; flex-direction: column; gap: 8px; margin-bottom: 18px; }
 .field-label { color: var(--text); font-size: 13px; font-weight: 650; }
@@ -176,10 +180,13 @@
 .editor-modes button { padding: 6px 14px; border: 0; border-radius: 7px; background: transparent; color: var(--muted); cursor: pointer; font: 600 12px/1.4 inherit; }
 .editor-modes button.active { background: var(--panel); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
 .editor-tip { color: var(--muted); font-size: 12px; }
-.composer-form .md-toolbar { min-height: 42px; gap: 3px; padding: 7px 10px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: var(--bg-soft); }
-.composer-form .md-toolbar button { min-width: 30px; height: 30px; padding: 0 8px; border-radius: 7px; }
+.composer-form .md-toolbar { min-height: 42px; gap: 1px; padding: 7px 8px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: var(--bg-soft); }
+.composer-form .md-toolbar button { min-width: 26px; height: 30px; padding: 0 5px; border-radius: 7px; }
 .composer-form .md-toolbar button:hover { border-color: transparent; background: var(--panel); color: var(--accent, #2f6feb); }
 .composer-form .md-toolbar .i { width: 16px; height: 16px; }
+.composer-form .md-toolbar .md-sep { margin: 0 2px; }
+.composer-form .md-toolbar .md-count { margin-left: 4px; padding: 0 4px; font-size: 11px; white-space: nowrap; }
+.composer-form .md-toolbar .md-advanced { padding: 0 2px; font-size: 11px; white-space: nowrap; }
 .editor-body { display: grid; grid-template-columns: minmax(0, 1fr); min-height: 360px; }
 .editor-body.show-preview { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .composer-form textarea[name="body"] { padding: 18px 20px; border: 0; border-radius: 0; background: var(--bg); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
@@ -202,9 +209,14 @@
 .composer-actions { display: flex; align-items: center; gap: 10px; padding-top: 16px; border-top: 1px solid var(--line); }
 .composer-actions .primary { padding: 11px 22px; }
 .composer-actions .link-btn { margin-left: auto; }
+@media (max-width: 1080px) {
+  .composer-grid { grid-template-columns: minmax(0, 1fr) 250px; }
+  .composer-nav-col { display: none; }
+}
 @media (max-width: 900px) {
   .composer-grid { grid-template-columns: 1fr; }
-  .composer-side { position: static; }
+  .composer-side, .composer-nav-col { position: static; }
+  .composer-nav-col { display: block; }
 }
 @media (max-width: 720px) {
   .composer-panel { padding: 18px; }

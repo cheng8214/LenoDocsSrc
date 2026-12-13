@@ -999,6 +999,26 @@ func new_topic_response(CurrentUser u, Array[Dict] cats, string title, string bo
     if topic_id > 0 { submit_label = "保存修改" }
     string cancel_href = "/forum"
     if topic_id > 0 { cancel_href = "/forum/t/" + _str(topic_id) }
+
+    // 三栏对称：左侧论坛导航（全站分类 + 我的主题），中间编辑区，右侧发帖提示。
+    // 分类链接沿用列表页的 /forum?c=<slug>，当前分类高亮，和主区"发布到"下拉保持一致。
+    string current_slug = ""
+    for cats to cc {
+        if store.int_field(cc, "id", 0) == category_id { current_slug = store.str_field(cc, "slug", "") }
+    }
+    Array[string] nav_items = []
+    nav_items.add("<li><a class=\"" + (if current_slug == "" then "on" else "")
+        + "\" href=\"/forum\">全部主题</a></li>")
+    for cats to c {
+        string cs = store.str_field(c, "slug", "")
+        string nm = store.str_field(c, "name", "")
+        nav_items.add("<li><a class=\"" + (if cs != "" and cs == current_slug then "on" else "")
+            + "\" href=\"/forum?c=" + http.urlEncode(cs, false) + "\">" + http.esc(nm) + "</a></li>")
+    }
+    nav_items.add("<li><a href=\"/me/topics\">我的主题</a></li>")
+    string forum_nav = "<div class=\"fh-panel composer-nav\"><h3>" + icons.icon("folder")
+        + "论坛导航</h3><ul class=\"fh-catlist\">" + strings.join(nav_items, "") + "</ul></div>"
+
     string autosave = ""
     string clear_html = ""
     if topic_id == 0 {
@@ -1017,6 +1037,7 @@ func new_topic_response(CurrentUser u, Array[Dict] cats, string title, string bo
 {err_html}{draft_html}
 <form method=""post"" action=""{http.esc(action_url)}"" class=""community-form composer-form"" data-editor-mode=""rich""{autosave}>{ui.csrf_field(u)}
 <div class=""composer-grid"">
+  <aside class=""composer-nav-col"">{forum_nav}</aside>
   <div class=""composer-main"">
     <section class=""composer-panel"">
       <div class=""composer-field""><span class=""field-label"">发布到</span>
