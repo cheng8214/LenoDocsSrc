@@ -9,7 +9,7 @@ import times
 import "sqlite3" as sql
 use sql.(Database, Statement)
 
-export const int SCHEMA_VERSION = 1
+export const int SCHEMA_VERSION = 2
 
 export func open_db(string path, bool writable): Database {
     sql.initialize()
@@ -265,6 +265,45 @@ func migration_v1(Database db) {
     }
 }
 
+// v2（2026-12-13）：按 FlintHub 的社区形态补"内容组织"和"互动"两类字段。
+//   · forum_topics：精华标记 + 列表用摘要/缩略图（写帖时生成，历史帖为空时渲染层现算）
+//   · users：头像 / 积分 / 等级 / 签名（等级由积分算，列存在只为排序与展示）
+//   · forum_favorites：收藏；forum_votes：点赞（target_type=topic|reply）
+//   · forum_topic_tags：主题标签（复用 v1 已有的 tags 表）
+func migration_v2(Database db) {
+    exec(db, "ALTER TABLE users ADD COLUMN avatar TEXT NOT NULL DEFAULT ''", [])
+    exec(db, "ALTER TABLE users ADD COLUMN points INTEGER NOT NULL DEFAULT 0", [])
+    exec(db, "ALTER TABLE users ADD COLUMN level INTEGER NOT NULL DEFAULT 1", [])
+    exec(db, "ALTER TABLE users ADD COLUMN signature TEXT NOT NULL DEFAULT ''", [])
+    exec(db, "ALTER TABLE forum_topics ADD COLUMN is_highlighted INTEGER NOT NULL DEFAULT 0", [])
+    exec(db, "ALTER TABLE forum_topics ADD COLUMN excerpt TEXT NOT NULL DEFAULT ''", [])
+    exec(db, "ALTER TABLE forum_topics ADD COLUMN excerpt_images TEXT NOT NULL DEFAULT ''", [])
+
+    exec(db, "CREATE TABLE forum_favorites ("
+        + "user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,"
+        + "topic_id INTEGER NOT NULL REFERENCES forum_topics(id) ON DELETE CASCADE,"
+        + "created_at INTEGER NOT NULL, PRIMARY KEY(user_id,topic_id))", [])
+    exec(db, "CREATE INDEX idx_favorites_topic ON forum_favorites(topic_id)", [])
+    exec(db, "CREATE TABLE forum_votes ("
+        + "user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,"
+        + "target_type TEXT NOT NULL, target_id INTEGER NOT NULL,"
+        + "value INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL,"
+        + "PRIMARY KEY(user_id,target_type,target_id))", [])
+    exec(db, "CREATE INDEX idx_votes_target ON forum_votes(target_type,target_id)", [])
+    exec(db, "CREATE TABLE forum_topic_tags ("
+        + "topic_id INTEGER NOT NULL REFERENCES forum_topics(id) ON DELETE CASCADE,"
+        + "tag_id INTEGER NOT NULL REFERENCES tags(id) ON DELETE CASCADE,"
+        + "PRIMARY KEY(topic_id,tag_id))", [])
+    exec(db, "CREATE INDEX idx_topic_tags_tag ON forum_topic_tags(tag_id)", [])
+
+    // 历史数据回填：积分按"已发布主题 ×5 + 已发布回复 ×2"，等级每 100 分一级（上限 10）。
+    exec(db, "UPDATE users SET points="
+        + "(SELECT COUNT(*)*5 FROM forum_topics t WHERE t.author_id=users.id AND t.status='published')"
+        + "+(SELECT COUNT(*)*2 FROM forum_replies r WHERE r.author_id=users.id AND r.status='published'"
+        + " AND r.deleted_at=0)", [])
+    exec(db, "UPDATE users SET level=1+MIN(9,points/100)", [])
+}
+
 export func migrate(Database db): int {
     exec(db, "CREATE TABLE IF NOT EXISTS schema_migrations ("
         + "version INTEGER PRIMARY KEY, applied_at INTEGER NOT NULL, checksum TEXT NOT NULL DEFAULT '')", [])
@@ -284,6 +323,19 @@ export func migrate(Database db): int {
             throw e
         }
         current = 1
+    }
+    if current < 2 {
+        exec(db, "BEGIN IMMEDIATE", [])
+        try {
+            migration_v2(db)
+            insert(db, "INSERT INTO schema_migrations(version,applied_at,checksum) VALUES (?,?,?)",
+                [2, now(), "v2"])
+            exec(db, "COMMIT", [])
+        } catch e {
+            try { exec(db, "ROLLBACK", []) } catch e2 { print("[db] 回滚失败：" + _str(e2) + "\n") }
+            throw e
+        }
+        current = 2
     }
     string check = _str(scalar_one_text(db, "PRAGMA integrity_check"))
     if check != "ok" { throw "community.db integrity_check=" + check }

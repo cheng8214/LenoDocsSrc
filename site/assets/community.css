@@ -151,6 +151,95 @@
 .md-emoji-panel button { min-width: 24px; padding: 2px; font-size: 15px; }
 .md-toolbar + textarea { border-radius: 0 0 3px 3px; }
 
+/* ==================== FlintHub 式论坛版式（2026-12-13） ====================
+   列表 = 左板块栏 + 中卡片流（工具条/置顶/摘要缩略图）+ 右统计与活跃用户；
+   帖子 = 主题头（统计+操作）+ 楼层（作者卡 + 正文 + 楼中楼缩进）。 */
+.fh-layout { display: grid; grid-template-columns: 200px minmax(0, 1fr) 240px; gap: 14px; align-items: start; }
+.fh-panel { border: 1px solid var(--line); border-radius: 6px; background: var(--panel); margin-bottom: 12px; overflow: hidden; }
+.fh-panel h3 { margin: 0; padding: 9px 12px; border-bottom: 1px solid var(--line); background: var(--code-bg); color: var(--ink); font-size: 13px; }
+.fh-catlist { list-style: none; margin: 0; padding: 6px; }
+.fh-catlist a { display: flex; justify-content: space-between; gap: 8px; padding: 6px 8px; border-radius: 4px; color: var(--ink); font-size: 13px; text-decoration: none; }
+.fh-catlist a:hover { background: var(--accent-soft); }
+.fh-catlist a.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.fh-catlist .n { color: var(--muted); font-size: 11.5px; }
+.fh-catlist p { margin: 2px 8px 8px; color: var(--muted); font-size: 11.5px; line-height: 1.5; }
+.fh-stats { display: flex; list-style: none; margin: 0; padding: 10px; }
+.fh-stats li { flex: 1; text-align: center; color: var(--muted); font-size: 12px; }
+.fh-stats b { display: block; color: var(--ink); font-size: 16px; }
+.fh-active { list-style: none; margin: 0; padding: 6px; }
+.fh-active li { display: flex; align-items: center; gap: 6px; padding: 5px 8px; font-size: 12.5px; }
+.fh-active a { flex: 1; overflow: hidden; color: var(--ink); text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
+.fh-active .n { color: var(--muted); font-size: 11px; }
+.fh-toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.fh-tabs { display: flex; gap: 4px; }
+.fh-tabs a { padding: 5px 12px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); color: var(--muted); font-size: 12.5px; text-decoration: none; }
+.fh-tabs a.on { border-color: #f26d00; background: #f26d00; color: #fff; font-weight: 600; }
+.fh-toolbar-right { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+.fh-section-title { display: flex; align-items: baseline; gap: 10px; margin: 12px 0 6px; padding-left: 8px; border-left: 3px solid #f26d00; color: var(--ink); font-size: 14px; font-weight: 700; }
+.fh-section-title span { color: var(--muted); font-size: 12px; font-weight: 400; }
+.fh-rows { border: 1px solid var(--line); border-radius: 6px; background: var(--panel); overflow: hidden; }
+.fh-row { display: flex; gap: 10px; padding: 11px 12px; border-bottom: 1px solid var(--line); }
+.fh-row:last-child { border-bottom: 0; }
+.fh-row:hover { background: var(--row-alt); }
+.fh-ava { display: flex; flex: none; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); font-size: 16px; font-weight: 700; overflow: hidden; }
+.fh-ava img { width: 100%; height: 100%; object-fit: cover; }
+.fh-row-main { flex: 1; min-width: 0; }
+.fh-row-title { font-size: 14px; line-height: 1.6; }
+.fh-row-title a { color: var(--ink); font-weight: 600; text-decoration: none; }
+.fh-row-title a:hover { color: var(--accent); }
+.fh-badge { display: inline-block; margin-right: 5px; padding: 0 5px; border: 1px solid var(--line); border-radius: 3px; background: var(--code-bg); color: var(--muted); font-size: 11px; line-height: 1.7; }
+.fh-badge.pin { border-color: #f26d00; background: transparent; color: #f26d00; }
+.fh-badge.elite { border-color: #b8860b; background: transparent; color: #b8860b; }
+.fh-badge.warn { border-color: #b42318; background: transparent; color: #b42318; }
+.fh-row-excerpt { display: flex; gap: 10px; align-items: flex-start; margin-top: 4px; }
+.fh-excerpt-text { display: -webkit-box; overflow: hidden; color: var(--muted); font-size: 12.5px; line-height: 1.65; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.fh-thumbs { display: flex; flex: none; gap: 4px; }
+.fh-thumbs img { width: 54px; height: 40px; border: 1px solid var(--line); border-radius: 3px; object-fit: cover; }
+.fh-row-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 6px; color: var(--muted); font-size: 11.5px; }
+.fh-row-meta a { color: var(--muted); text-decoration: none; }
+.fh-row-meta a:hover { color: var(--accent); }
+.fh-cat { padding: 0 6px; border: 1px solid var(--line); border-radius: 3px; background: var(--code-bg); color: var(--muted) !important; }
+.fh-lv { padding: 0 5px; border-radius: 3px; background: var(--accent-soft); color: var(--accent); font-size: 10.5px; }
+.fh-tags { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.fh-tag { color: var(--accent) !important; font-size: 11.5px; }
+.fh-thread-head { padding: 12px 14px; border: 1px solid var(--line); border-bottom: 0; border-radius: 6px 6px 0 0; background: var(--panel); }
+.fh-thread-head h1 { margin: 0 0 6px; color: var(--ink); font-size: 17px; line-height: 1.5; }
+.fh-thread-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 8px; font-size: 12px; }
+.fh-thread-stats { margin-right: auto; color: var(--muted); }
+.fh-btn { padding: 3px 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); color: var(--ink); font-size: 12px; text-decoration: none; cursor: pointer; }
+.fh-btn:hover { border-color: #f26d00; color: #f26d00; }
+.fh-btn.on { border-color: #f26d00; color: #f26d00; }
+.fh-post { display: grid; grid-template-columns: 170px minmax(0, 1fr); border: 1px solid var(--line); border-top: 0; background: var(--panel); }
+.fh-post-sub { margin-left: 36px; border-left: 3px solid var(--accent-soft); }
+.fh-post-aside { padding: 12px 10px; border-right: 1px solid var(--line); background: var(--code-bg); font-size: 12px; text-align: center; }
+.fh-post-aside .fh-ava { width: 56px; height: 56px; margin: 0 auto 8px; font-size: 22px; }
+.fh-post-author { color: var(--ink); font-weight: 700; overflow-wrap: anywhere; }
+.fh-sign { margin: 6px 0 0; color: var(--muted); font-size: 11.5px; line-height: 1.6; }
+.fh-post-stats { margin: 8px 0 0; padding: 0; color: var(--muted); font-size: 11.5px; line-height: 1.7; list-style: none; }
+.fh-post-main { min-width: 0; }
+.fh-post-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 12px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 11.5px; }
+.fh-post-meta .floor { margin-left: auto; }
+.fh-post-body { padding: 14px 16px; font-size: 14px; }
+.fh-post-foot { padding: 0 16px 10px; font-size: 12px; }
+.fh-post-foot a { color: var(--muted); text-decoration: none; }
+.fh-post-foot a:hover { color: #f26d00; }
+.fh-replies-title { margin: 16px 0 8px; padding-bottom: 6px; border-bottom: 2px solid #f26d00; color: var(--ink); font-size: 14px; font-weight: 700; }
+.fh-note { padding: 0 16px; }
+.fh-empty { padding: 16px 2px; }
+@media (max-width: 1100px) {
+  .fh-layout { grid-template-columns: 180px minmax(0, 1fr); }
+  .fh-col-right { display: none; }
+}
+@media (max-width: 760px) {
+  .fh-layout { grid-template-columns: 1fr; }
+  .fh-col-left { display: none; }
+  .fh-post { grid-template-columns: 1fr; }
+  .fh-post-aside { display: flex; align-items: center; gap: 10px; border-right: 0; border-bottom: 1px solid var(--line); text-align: left; }
+  .fh-post-aside .fh-ava { width: 34px; height: 34px; margin: 0; }
+  .fh-post-stats { display: none; }
+  .fh-post-sub { margin-left: 14px; }
+}
+
 /* ==================== 论坛：BBS 版式（2026-12-12 按参考图重做） ====================
    列表 = 工具条(发帖+数字分页) / 板块条 / 筛选行 / 表格；
    帖子 = 左侧作者栏 + 右侧正文，楼层号在 meta 行右侧。

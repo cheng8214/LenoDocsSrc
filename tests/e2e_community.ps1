@@ -162,7 +162,42 @@ $r = Post-Form $admin ('/admin/review/reply/' + $rid) @{ _csrf = $csrfAd; action
 Check 'approve reply' ($r.StatusCode -eq 200)
 $r = Get-Page $g ('/forum/t/' + $tid)
 Check 'guest sees published reply' ($r.Content -match '这是一条测试回复')
-Check 'reply count 1' ($r.Content -match '回复: 1')
+Check 'reply count 1' ($r.Content -match '回复 1')
+
+# ==================== 5.1 楼中楼 / 点赞 / 收藏 / 编辑 / 标签 / 精华 ====================
+$r = Post-Form $alice ('/forum/t/' + $tid + '/reply') @{ _csrf = $csrfA; reply_to = $rid; body = '嵌套回复内容' }
+Check 'nested reply accepted' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode)
+$r = Get-Page $alice ('/forum/t/' + $tid)
+Check 'nested reply indented' ($r.Content -match 'fh-post-sub' -and $r.Content -match '嵌套回复内容')
+
+$r = Post-Form $alice ('/forum/t/' + $tid + '/vote') @{ _csrf = $csrfA }
+Check 'topic vote accepted' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode)
+$r = Get-Page $alice ('/forum/t/' + $tid)
+Check 'topic vote counted' ($r.Content -match '赞 <b>1</b>')
+
+$r = Post-Form $alice ('/forum/t/' + $tid + '/favorite') @{ _csrf = $csrfA }
+Check 'topic favorite accepted' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode)
+$r = Get-Page $alice ('/forum/t/' + $tid)
+Check 'topic favorite shown' ($r.Content -match '已收藏')
+
+$r = Get-Page $alice ('/forum/t/' + $tid + '/edit')
+Check 'edit page 200' ($r.StatusCode -eq 200 -and $r.Content -match '编辑主题') ("status=" + $r.StatusCode)
+$r = Post-Form $alice ('/forum/t/' + $tid + '/edit') @{ _csrf = $csrfA; category_id = '1'; title = '端到端测试主题（已编辑）'; tags = '教程,Leno'; body = "主题正文`n`n## 小节标题`n`n<img src=x onerror=alert(1)>" }
+Check 'edit post accepted' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode)
+$r = Get-Page $g ('/forum/t/' + $tid)
+Check 'edited title shown' ($r.Content -match '端到端测试主题（已编辑）')
+Check 'topic tags shown' ($r.Content -match 'href="/forum\?tag=')
+
+$r = Get-Page $g ('/forum?tag=' + [uri]::EscapeDataString('教程'))
+Check 'tag filter lists topic' ($r.Content -match '端到端测试主题（已编辑）')
+$r = Get-Page $g '/forum'
+Check 'card layout with excerpt' ($r.Content -match 'fh-row' -and $r.Content -match '主题正文')
+Check 'author level badge' ($r.Content -match 'fh-lv')
+
+$r = Post-Form $admin ('/forum/t/' + $tid + '/moderate') @{ _csrf = $csrfAd; action = 'highlight' }
+Check 'highlight accepted' ($r.StatusCode -eq 200)
+$r = Get-Page $g ('/forum/t/' + $tid)
+Check 'highlight badge shown' ($r.Content -match 'fh-badge elite')
 
 # ==================== 6. 越权与 CSRF ====================
 # 越权：bob 不能替 alice 改主题状态（版主接口对普通用户只给"没有权限"页）

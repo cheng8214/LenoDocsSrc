@@ -103,6 +103,12 @@ export func dispatch(Dict req, Database db, CurrentUser u, SiteConfig cfg, strin
         if action == "" and m == "GET" { return forum.topic_detail(req, db, u, cfg) }
         if action == "reply" and m == "POST" { return forum.reply_post(req, db, u, cfg) }
         if action == "moderate" and m == "POST" { return forum.moderate_post(req, db, u, cfg) }
+        if action == "vote" and m == "POST" { return forum.vote_toggle(req, db, u, cfg) }
+        if action == "favorite" and m == "POST" { return forum.favorite_toggle(req, db, u, cfg) }
+        if action == "edit" {
+            if m == "GET" { return forum.edit_page(req, db, u, cfg) }
+            if m == "POST" { return forum.edit_post(req, db, u, cfg) }
+        }
     }
 
     // 资源中心
