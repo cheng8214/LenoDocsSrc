@@ -528,3 +528,29 @@
 .msg-del .link-btn { font-size: 12px; }
 .msg-active { display: inline-block; margin-left: 8px; color: var(--muted); font-size: 11.5px; }
 .notice-kind.k-follow { background: rgba(63,185,80,.15); color: #8ee6a8; }
+
+/* P7：列表已读 / 举报 / 移动端板块切换 / 引用块 */
+.fh-badge.new { border-color: #2f6feb; background: rgba(47,111,235,.12); color: #2f6feb; }
+.fh-search-all { margin-left: 8px; color: var(--muted); font-size: 12.5px; white-space: nowrap; }
+.fh-search-all:hover { color: #f26d00; }
+.fh-catmobile { display: none; }
+.fh-report { display: inline-block; }
+.fh-report summary { cursor: pointer; color: var(--muted); font-size: 12px; list-style: none; }
+.fh-report summary::-webkit-details-marker { display: none; }
+.fh-report[open] summary { color: #b42318; }
+.fh-report-form { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 6px; padding: 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--code-bg); }
+.fh-report-form select, .fh-report-form input { padding: 4px 6px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); color: var(--ink); font: 12px inherit; }
+.link-btn.on { color: #f26d00; font-weight: 600; }
+.fh-quote-ref { margin: 0 0 8px; padding: 8px 10px; border-left: 3px solid var(--accent); border-radius: 0 4px 4px 0; background: var(--code-bg); color: var(--muted); font-size: 12.5px; }
+.fh-quote-ref span { font-weight: 600; }
+.fh-quote-ref p { margin: 3px 0 0; white-space: pre-wrap; }
+.fh-edited { margin: 4px 16px 10px; color: var(--muted); font-size: 11.5px; }
+
+@media (max-width: 760px) {
+  .fh-catmobile { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 8px; margin-bottom: 4px; }
+  .fh-catmobile a { flex: none; padding: 4px 11px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--muted); font-size: 12.5px; text-decoration: none; }
+  .fh-catmobile a.on { border-color: #f26d00; background: #f26d00; color: #fff; }
+  .fh-search { flex-wrap: wrap; }
+  .fh-search input[type="search"] { flex: 1 1 100%; }
+  .fh-report-form { width: 100%; }
+}

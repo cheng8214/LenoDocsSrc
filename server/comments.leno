@@ -41,9 +41,10 @@ export func target_visible(Database db, string target_type, int target_id, Curre
 export func create_comment(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
     if u.id == 0 { return ui.redirect_see_other("/login") }
     if not auth.csrf_ok(req, u) or not accounts.same_origin(req, cfg) { return http.status(400, "CSRF/来源校验失败") }
-    if not auth.rate_ok(db, "comment", auth.client_ip_hash(req, cfg.trust_proxy, cfg.trusted_ip_header), auth.WRITE_WINDOW, auth.WRITE_MAX) {
+    if not auth.rate_ok(db, "comment", auth.rate_key(req, u, cfg.trust_proxy, cfg.trusted_ip_header), auth.WRITE_WINDOW, auth.WRITE_MAX) {
         return http.status(429, "评论过于频繁，请稍后再试")
     }
+    if u.muted { return http.status(403, "账号已被禁言，暂时不能评论。") }
     string target_type = form_value(req, "target_type")
     // 表单里可能缺字段或为空串：`_int("")` 会抛异常 ⇒ 500，这里按"非数字给默认值"处理。
     int target_id = form_int(req, "target_id")
@@ -150,6 +151,11 @@ export func comments_html(Database db, string target_type, int target_id, string
 export func report_post(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
     if u.id == 0 { return ui.redirect_see_other("/login") }
     if not auth.csrf_ok(req, u) or not accounts.same_origin(req, cfg) { return http.status(400, "CSRF/来源校验失败") }
+    if u.muted { return http.status(403, "账号已被禁言，暂时不能举报。") }
+    if not auth.rate_ok(db, "report", auth.rate_key(req, u, cfg.trust_proxy, cfg.trusted_ip_header),
+            auth.REPORT_WINDOW, auth.REPORT_MAX) {
+        return http.status(429, "举报过于频繁，请稍后再试")
+    }
     string target_type = form_value(req, "target_type")
     int target_id = form_int(req, "target_id")
     string reason = strings.trim(form_value(req, "reason"))

@@ -77,6 +77,55 @@ d:\CLeno\Leno\build\leno.exe build_html.leno D:\some\where       :: 或指到别
 - **搜索索引 ≈4 MB**（2026-11：138 篇 → 4106 KB）：每次生成都会整份变，所以它是一个"大文件"。如果要托管到静态站点，
   建议后续改成按需加载（现在为了 `file://` 直接双击可用，才用 `script src` 内联全量）。
 
+## 社区与论坛（服务端）
+
+同一份代码既是静态文档站，也是社区论坛：`lenodocs.leno` 起 LenoHTTP 服务，
+静态页走 `site/`，`/forum`、`/resources`、`/me`、`/admin` 等动态路由走 `server/`。
+依赖只有 Leno 自带模块（HTTP / Sqlite / Markdown / FS / Crypto），**没有第三方包**。
+
+```text
+server/
+├── site_config.leno   ← 环境变量与路径唯一事实来源（data/ storage/ backups/ 都在它这里定）
+├── db.leno            ← 建表 + 迁移（SCHEMA_VERSION，逐版迁移、每版一个事务、迁移前自动备份）
+├── auth.leno          ← 会话 / CSRF / 角色 / 限流 / 安全事件流
+├── accounts.leno      ← 注册登录、个人中心、签到、邀请、通知中心
+├── forum.leno         ← 论坛：列表 / 详情 / 发帖 / 回复 / 编辑 / 点赞 / 举报 / 版主操作 / RSS
+├── comments.leno      ← 资源评论与举报（论坛讨论不叠加评论层）
+├── admin.leno         ← 后台：审核、举报、用户（禁言/封禁）、板块、邀请码、审计、备份
+├── views.leno         ← 页面骨架与真实状态码（403/404 不再一律 200）
+├── media.leno         ← 站内图片与附件（只认生成的形状，防目录穿越）
+├── resources.leno     ← 资源中心（官方包 + 用户投稿）
+├── global_search.leno ← 全站搜索（文档 / 论坛 / 用户）
+├── docs_search.leno   ← 文档搜索索引
+└── maintenance.leno   ← create-admin / backup 等运维命令
+```
+
+启动与常用命令：
+
+```bat
+d:\CLeno\Leno\build\leno.exe lenodocs.leno                 :: 默认 8080，可按 端口 主机 线程数 覆盖
+d:\CLeno\Leno\build\leno.exe lenodocs.leno 8123 0.0.0.0 4  :: 端口、监听地址、worker 数
+echo 密码 | d:\CLeno\Leno\build\leno.exe lenodocs.leno create-admin root
+d:\CLeno\Leno\build\leno.exe lenodocs.leno backup          :: 在线备份（VACUUM INTO + integrity_check）
+```
+
+环境变量（都有默认值，一般不用设）：`COMMUNITY_DB`、`DOCS_DATA_DIR`、`DOCS_STORAGE_DIR`、
+`DOCS_BACKUP_DIR`、`DOCS_PUBLIC_ORIGIN`、`DOCS_PRODUCTION`、`DOCS_COOKIE_SECURE`、
+`DOCS_TRUST_PROXY`、`DOCS_TRUSTED_IP_HEADER`。
+
+测试：
+
+```bat
+pwsh -NoProfile -ExecutionPolicy Bypass -File tests\e2e_community.ps1   :: 端到端 233 项
+pwsh -NoProfile -ExecutionPolicy Bypass -File tests\ops_drill.ps1       :: 备份恢复 + 多线程并发
+```
+
+> ⚠ 写 e2e 时的两个实测坑：① `curl.exe` 发中文表单会按 ANSI 码页（GBK）编码，入库成 `B6CB…`
+> 字节、页面显示 `???`，中文必须自己拼 UTF-8 multipart；② PowerShell 7.6 在上一请求是
+> multipart 之后，会把 multipart 的 `Content-Type`（连旧 boundary）带到下一个 urlencoded 请求上，
+> 服务端按 multipart 解析 ⇒ 表单全空 ⇒ 所有写操作 CSRF 失败。所以 `Post-Form` 必须显式给
+> `-ContentType 'application/x-www-form-urlencoded'`。
+
 ## 版本控制建议
 
 ```bat

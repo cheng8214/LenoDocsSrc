@@ -121,6 +121,12 @@ func h_search(Dict req): Dict {
     if not cdb.isOk() { return http.status(503, "社区数据库不可用：" + cdb.errmsg()) }
     try {
         CurrentUser u = communityauth.session_user(cdb, req)
+        if http.query(req, "q", "") != ""
+                and not communityauth.rate_ok(cdb, "search",
+                    communityauth.rate_key(req, u, g_cfg.trust_proxy, g_cfg.trusted_ip_header),
+                    communityauth.SEARCH_WINDOW, communityauth.SEARCH_MAX) {
+            return http.status(429, "搜索过于频繁，请稍后再试")
+        }
         var ddb = open_docs_db()
         bool docs_ok = ddb.isOk()
         try {

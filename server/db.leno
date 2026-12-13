@@ -9,7 +9,7 @@ import times
 import "sqlite3" as sql
 use sql.(Database, Statement)
 
-export const int SCHEMA_VERSION = 5
+export const int SCHEMA_VERSION = 6
 
 export func open_db(string path, bool writable): Database {
     sql.initialize()
@@ -351,6 +351,38 @@ func migration_v5(Database db) {
     exec(db, "CREATE INDEX idx_follows_follower ON follows(follower_id,created_at)", [])
 }
 
+// v6（2026-12-13，P7 改造）：把"做了一半"的能力补到数据层。
+//   · 编辑者：主题/回复原先把版主编辑显示成作者；记录 editor_id 后可正确展示与追责。
+//   · 板块版主：forum_categories.moderator_id 支持"只管理本板块"的版主。
+//   · 禁言/封禁期限：users.mute_until（可登录不可发言）、ban_until + status_reason。
+//   · forum_drafts：服务端草稿（原先只有 localStorage，换设备即丢）。
+//   · forum_topic_reads：列表"有新回复"标记（原先没有任何已读状态）。
+//   · 高频查询索引：个人页/勋章/举报去重/审计原先全表扫。
+func migration_v6(Database db) {
+    exec(db, "ALTER TABLE forum_topics ADD COLUMN editor_id INTEGER NOT NULL DEFAULT 0", [])
+    exec(db, "ALTER TABLE forum_replies ADD COLUMN editor_id INTEGER NOT NULL DEFAULT 0", [])
+    exec(db, "ALTER TABLE forum_categories ADD COLUMN moderator_id INTEGER NOT NULL DEFAULT 0", [])
+    exec(db, "ALTER TABLE users ADD COLUMN mute_until INTEGER NOT NULL DEFAULT 0", [])
+    exec(db, "ALTER TABLE users ADD COLUMN ban_until INTEGER NOT NULL DEFAULT 0", [])
+    exec(db, "ALTER TABLE users ADD COLUMN status_reason TEXT NOT NULL DEFAULT ''", [])
+
+    exec(db, "CREATE INDEX idx_topics_author ON forum_topics(author_id,status,created_at)", [])
+    exec(db, "CREATE INDEX idx_replies_author ON forum_replies(author_id,status,created_at)", [])
+    exec(db, "CREATE INDEX idx_reports_reporter ON reports(reporter_id,target_type,target_id,status)", [])
+    exec(db, "CREATE INDEX idx_audit_actor ON audit_logs(actor_id,created_at)", [])
+
+    exec(db, "CREATE TABLE forum_drafts ("
+        + "user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,"
+        + "category_id INTEGER NOT NULL DEFAULT 0, title TEXT NOT NULL DEFAULT '',"
+        + "body TEXT NOT NULL DEFAULT '', tags TEXT NOT NULL DEFAULT '',"
+        + "updated_at INTEGER NOT NULL)", [])
+    exec(db, "CREATE TABLE forum_topic_reads ("
+        + "user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,"
+        + "topic_id INTEGER NOT NULL REFERENCES forum_topics(id) ON DELETE CASCADE,"
+        + "read_at INTEGER NOT NULL, PRIMARY KEY(user_id,topic_id))", [])
+    exec(db, "CREATE INDEX idx_topic_reads_topic ON forum_topic_reads(topic_id)", [])
+}
+
 export func migrate(Database db): int {
     exec(db, "CREATE TABLE IF NOT EXISTS schema_migrations ("
         + "version INTEGER PRIMARY KEY, applied_at INTEGER NOT NULL, checksum TEXT NOT NULL DEFAULT '')", [])
@@ -422,6 +454,19 @@ export func migrate(Database db): int {
             throw e
         }
         current = 5
+    }
+    if current < 6 {
+        exec(db, "BEGIN IMMEDIATE", [])
+        try {
+            migration_v6(db)
+            insert(db, "INSERT INTO schema_migrations(version,applied_at,checksum) VALUES (?,?,?)",
+                [6, now(), "v6"])
+            exec(db, "COMMIT", [])
+        } catch e {
+            try { exec(db, "ROLLBACK", []) } catch e2 { print("[db] 回滚失败：" + _str(e2) + "\n") }
+            throw e
+        }
+        current = 6
     }
     string check = _str(scalar_one_text(db, "PRAGMA integrity_check"))
     if check != "ok" { throw "community.db integrity_check=" + check }

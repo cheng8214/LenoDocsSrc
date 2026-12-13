@@ -1,5 +1,7 @@
 // admin.leno —— 审核队列、举报、用户管理和审计。
 import strings
+import dirs
+import files
 import "HTTP" as http
 import "db.leno" as store
 import "auth.leno" as auth
@@ -56,7 +58,8 @@ export func admin_home(Dict req, Database db, CurrentUser u, SiteConfig cfg): Di
     body += card("论坛回复", replies, "/admin/review?kind=reply")
     body += card("资源", resources, "/admin/review?kind=resource")
     body += card("待处理举报", reports, "/admin/reports")
-    body += "</div><p><a href=\"/admin/users\">用户管理</a> · <a href=\"/admin/links\">友情链接</a> · <a href=\"/admin/audit\">操作审计</a>"
+    body += "</div><p><a href=\"/admin/users\">用户管理</a> · <a href=\"/admin/categories\">板块管理</a> · <a href=\"/admin/links\">友情链接</a>"
+        + " · <a href=\"/admin/invitations\">邀请码</a> · <a href=\"/admin/audit\">操作审计</a>"
     if auth.is_admin(u) { body += " · <a href=\"/admin/system\">系统状态</a>" }
     body += "</p>"
     return http.html(ui.page("管理后台", body, u, ""))
@@ -80,6 +83,7 @@ func review_item(string kind, int id, string title, string author, string body, 
         + "<button name=\"action\" value=\"publish\" class=\"community-btn primary\">通过</button>"
         + "<button name=\"action\" value=\"reject\" class=\"community-btn danger\">驳回</button>"
         + "<button name=\"action\" value=\"hidden\" class=\"community-btn\">隐藏</button>"
+        + "<button name=\"action\" value=\"delete\" class=\"community-btn\">删除</button>"
         + "</form></article>"
 }
 
@@ -88,16 +92,19 @@ export func review_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): D
     if g == "login" { return ui.redirect_see_other("/login") }
     if g == "deny" { return deny() }
     string kind = http.query(req, "kind", "")
+    string status = strings.trim(http.query(req, "status", "pending"))
+    Array[string] statuses = ["pending", "published", "rejected", "hidden", "deleted"]
+    if not statuses.has(status) { status = "pending" }
     Array[string] kinds = ["comment", "topic", "reply", "resource"]
     Array[string] tabs = []
     for kinds to k {
         string cls = if kind == k then " class=\"on\"" else ""
-        tabs.add("<a href=\"/admin/review?kind=" + k + "\"" + cls + ">" + k + "</a>")
+        tabs.add("<a href=\"/admin/review?kind=" + k + "&amp;status=" + status + "\"" + cls + ">" + k + "</a>")
     }
     Array[string] items = []
     if kind == "" or kind == "comment" {
         var rs = store.query(db, "SELECT c.id,c.body,c.created_at,c.review_note,u.username,c.target_type,c.target_id"
-            + " FROM comments c JOIN users u ON u.id=c.author_id WHERE c.status='pending' ORDER BY c.id LIMIT 50", [])
+            + " FROM comments c JOIN users u ON u.id=c.author_id WHERE c.status=? ORDER BY c.id DESC LIMIT 50", [status])
         for rs to r {
             items.add(review_item("comment", store.int_field(r, "id", 0),
                 store.str_field(r, "target_type", "") + " #" + store.str_field(r, "target_id", ""),
@@ -107,7 +114,7 @@ export func review_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): D
     }
     if kind == "" or kind == "topic" {
         var rs = store.query(db, "SELECT t.id,t.title,t.body,t.created_at,t.review_note,u.username"
-            + " FROM forum_topics t JOIN users u ON u.id=t.author_id WHERE t.status='pending' ORDER BY t.id LIMIT 50", [])
+            + " FROM forum_topics t JOIN users u ON u.id=t.author_id WHERE t.status=? ORDER BY t.id DESC LIMIT 50", [status])
         for rs to r {
             items.add(review_item("topic", store.int_field(r, "id", 0), store.str_field(r, "title", ""),
                 store.str_field(r, "username", ""), store.str_field(r, "body", ""),
@@ -116,7 +123,7 @@ export func review_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): D
     }
     if kind == "" or kind == "reply" {
         var rs = store.query(db, "SELECT r.id,r.body,r.created_at,r.review_note,u.username,r.topic_id"
-            + " FROM forum_replies r JOIN users u ON u.id=r.author_id WHERE r.status='pending' ORDER BY r.id LIMIT 50", [])
+            + " FROM forum_replies r JOIN users u ON u.id=r.author_id WHERE r.status=? ORDER BY r.id DESC LIMIT 50", [status])
         for rs to r {
             items.add(review_item("reply", store.int_field(r, "id", 0), "主题 #" + store.str_field(r, "topic_id", ""),
                 store.str_field(r, "username", ""), store.str_field(r, "body", ""),
@@ -125,7 +132,7 @@ export func review_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): D
     }
     if kind == "" or kind == "resource" {
         var rs = store.query(db, "SELECT r.id,r.name,r.description,r.created_at,r.review_note,u.username,r.version,r.platform"
-            + " FROM resources r JOIN users u ON u.id=r.owner_id WHERE r.status='pending' ORDER BY r.id LIMIT 50", [])
+            + " FROM resources r JOIN users u ON u.id=r.owner_id WHERE r.status=? ORDER BY r.id DESC LIMIT 50", [status])
         for rs to r {
             items.add(review_item("resource", store.int_field(r, "id", 0), store.str_field(r, "name", ""),
                 store.str_field(r, "username", ""), store.str_field(r, "description", "")
@@ -134,8 +141,22 @@ export func review_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): D
         }
     }
     string list = strings.join(items, "")
-    if list == "" { list = "<p class=\"community-card community-muted\">当前没有待审内容。</p>" }
-    string body = "<h1>内容审核</h1><nav class=\"admin-tabs\">" + strings.join(tabs, "") + "</nav>" + list
+    string empty = "当前没有" + status_label(status) + "内容。"
+    if list == "" { list = "<p class=\"community-card community-muted\">" + empty + "</p>" }
+    string flash = ""
+    if http.query(req, "done", "") != "" { flash = ui.ok_box("审核操作已执行。") }
+    string body = "<h1>内容审核</h1>" + flash
+        + "<nav class=\"admin-tabs\">" + strings.join(tabs, "") + "</nav>"
+        + "<form method=\"get\" action=\"/admin/review\" class=\"inline-form review-filter\">"
+        + "<input type=\"hidden\" name=\"kind\" value=\"" + http.esc(kind) + "\">"
+        + "<label>状态 <select name=\"status\">"
+        + "<option value=\"pending\"" + (if status == "pending" then " selected" else "") + ">待审核</option>"
+        + "<option value=\"published\"" + (if status == "published" then " selected" else "") + ">已发布</option>"
+        + "<option value=\"rejected\"" + (if status == "rejected" then " selected" else "") + ">已驳回</option>"
+        + "<option value=\"hidden\"" + (if status == "hidden" then " selected" else "") + ">已隐藏</option>"
+        + "<option value=\"deleted\"" + (if status == "deleted" then " selected" else "") + ">已删除</option>"
+        + "</select></label><button class=\"community-btn small\" type=\"submit\">筛选</button></form>"
+        + list
     return http.html(ui.page("内容审核", body, u, ""))
 }
 
@@ -157,6 +178,7 @@ export func review_action(Dict req, Database db, CurrentUser u, SiteConfig cfg):
     } else if kind == "comment" {
         result = comment_review(db, id, u, action, note)
     } else if kind == "topic" or kind == "reply" {
+        if not forum.can_moderate_target(db, kind, id, u) { return deny() }
         result = forum.review_action(db, kind, id, action, u.id, note)
     }
     if not store.int_field(result, "ok", 0) and not _bool(result.get("ok", false)) {
@@ -203,6 +225,43 @@ func review_status(string action): string {
     return ""
 }
 
+func report_target(Database db, string kind, int id): Dict {
+    if kind == "topic" {
+        Dict r = store.one(db, "SELECT t.title,t.body,t.status,u.username FROM forum_topics t"
+            + " JOIN users u ON u.id=t.author_id WHERE t.id=?", [id])
+        if r.len() == 0 { return {} }
+        return {title: store.str_field(r, "title", ""), body: store.str_field(r, "body", ""),
+                author: store.str_field(r, "username", ""), status: store.str_field(r, "status", ""),
+                link: "/forum/t/" + _str(id)}
+    }
+    if kind == "reply" {
+        Dict r = store.one(db, "SELECT r.body,r.topic_id,r.status,u.username FROM forum_replies r"
+            + " JOIN users u ON u.id=r.author_id WHERE r.id=?", [id])
+        if r.len() == 0 { return {} }
+        int tid = store.int_field(r, "topic_id", 0)
+        return {title: "回复 #" + _str(id), body: store.str_field(r, "body", ""),
+                author: store.str_field(r, "username", ""), status: store.str_field(r, "status", ""),
+                link: "/forum/t/" + _str(tid) + "#reply-" + _str(id)}
+    }
+    if kind == "comment" {
+        Dict r = store.one(db, "SELECT c.body,c.target_type,c.target_id,c.status,u.username FROM comments c"
+            + " JOIN users u ON u.id=c.author_id WHERE c.id=?", [id])
+        if r.len() == 0 { return {} }
+        return {title: "评论 #" + _str(id), body: store.str_field(r, "body", ""),
+                author: store.str_field(r, "username", ""), status: store.str_field(r, "status", ""),
+                link: "/resources/" + store.str_field(r, "target_id", "0")}
+    }
+    if kind == "resource" {
+        Dict r = store.one(db, "SELECT r.name,r.description,r.status,u.username FROM resources r"
+            + " LEFT JOIN users u ON u.id=r.owner_id WHERE r.id=?", [id])
+        if r.len() == 0 { return {} }
+        return {title: store.str_field(r, "name", ""), body: store.str_field(r, "description", ""),
+                author: store.str_field(r, "username", ""), status: store.str_field(r, "status", ""),
+                link: "/resources/" + _str(id)}
+    }
+    return {}
+}
+
 export func reports_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
     string g = gate(db, u)
     if g != "" { return deny() }
@@ -211,13 +270,32 @@ export func reports_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): 
     Array[string] items = []
     for rs to r {
         int id = store.int_field(r, "id", 0)
-        items.add("<article class=\"community-card\"><h2>" + http.esc(store.str_field(r, "target_type", ""))
-            + " #" + _str(store.int_field(r, "target_id", 0)) + "</h2><p>"
+        string tt = store.str_field(r, "target_type", "")
+        int tid = store.int_field(r, "target_id", 0)
+        Dict target = report_target(db, tt, tid)
+        string preview = ""
+        if target.len() > 0 {
+            string tbody = store.str_field(target, "body", "")
+            if tbody.len() > 400 { tbody = tbody.slice(0, 399) + "…" }
+            preview = "<p class=\"community-muted\">被举报内容：<a href=\""
+                + http.esc(store.str_field(target, "link", "#")) + "\" target=\"_blank\" rel=\"noopener\">"
+                + http.esc(store.str_field(target, "title", "")) + "</a>（作者 "
+                + http.esc(store.str_field(target, "author", "")) + "，状态 "
+                + http.esc(store.str_field(target, "status", "")) + "）</p>"
+                + "<pre class=\"review-source\">" + http.esc(tbody) + "</pre>"
+        } else {
+            preview = "<p class=\"community-alert error\">目标内容不存在或已删除。</p>"
+        }
+        items.add("<article class=\"community-card\"><h2>" + http.esc(tt)
+            + " #" + _str(tid) + "</h2>" + preview + "<p>"
             + http.esc(store.str_field(r, "reason", "")) + " · " + http.esc(store.str_field(r, "detail", ""))
             + "</p><p class=\"community-muted\">举报者 " + http.esc(store.str_field(r, "reporter", ""))
             + " · " + ui.fmt_time(store.int_field(r, "created_at", 0)) + "</p>"
             + "<form method=\"post\" action=\"/admin/reports/" + _str(id) + "/handle\" class=\"inline-form\">"
-            + ui.csrf_field(u) + "<button name=\"status\" value=\"closed\" class=\"community-btn\">标记已处理</button>"
+            + ui.csrf_field(u)
+            + (if target.len() > 0 then "<button name=\"status\" value=\"remove\" class=\"community-btn danger\""
+                + " data-confirm=\"删除被举报内容并关闭工单？\">删除内容并处理</button>" else "")
+            + "<button name=\"status\" value=\"closed\" class=\"community-btn\">标记已处理</button>"
             + "<button name=\"status\" value=\"dismissed\" class=\"community-btn\">忽略</button></form></article>")
     }
     string list = strings.join(items, "")
@@ -232,37 +310,94 @@ export func report_handle(Dict req, Database db, CurrentUser u, SiteConfig cfg):
     if bad != "" { return http.status(400, bad) }
     int id = http.intParam(req, "id", 0)
     string status = f(req, "status")
-    if status != "closed" and status != "dismissed" { return http.status(400, "不支持的处理状态") }
+    if status != "closed" and status != "dismissed" and status != "remove" {
+        return http.status(400, "不支持的处理状态")
+    }
+    Dict rep = store.one(db, "SELECT target_type,target_id,status FROM reports WHERE id=?", [id])
+    if rep.len() == 0 { return http.status(404, "举报不存在") }
+    if status == "remove" {
+        string tt = store.str_field(rep, "target_type", "")
+        int tid = store.int_field(rep, "target_id", 0)
+        int now = store.now()
+        if tt == "topic" {
+            store.exec(db, "UPDATE forum_topics SET status='deleted',updated_at=? WHERE id=?", [now, tid])
+        } eif tt == "reply" {
+            Dict r = store.one(db, "SELECT topic_id,status FROM forum_replies WHERE id=?", [tid])
+            if r.len() > 0 and store.int_field(r, "deleted_at", 0) == 0 {
+                store.exec(db, "UPDATE forum_replies SET deleted_at=?,status='deleted' WHERE id=?", [now, tid])
+                if store.str_field(r, "status", "") == "published" {
+                    store.exec(db, "UPDATE forum_topics SET reply_count=MAX(0,reply_count-1) WHERE id=?",
+                        [store.int_field(r, "topic_id", 0)])
+                }
+            }
+        } eif tt == "comment" {
+            store.exec(db, "UPDATE comments SET deleted_at=? WHERE id=?", [now, tid])
+        } eif tt == "resource" {
+            store.exec(db, "UPDATE resources SET status='deleted',updated_at=? WHERE id=?", [now, tid])
+        }
+    }
+    string final_status = status
+    if status == "remove" { final_status = "closed" }
     store.exec(db, "UPDATE reports SET status=?,handled_by=?,handled_at=? WHERE id=? AND status='open'",
-        [status, u.id, store.now(), id])
-    auth.audit(db, u, "report." + status, "report", id, "", "", "")
+        [final_status, u.id, store.now(), id])
+    auth.audit(db, u, "report." + status, "report", id, "", final_status, "")
     return ui.redirect_see_other("/admin/reports")
 }
 
 export func users_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
     if not auth.is_admin(u) { return deny() }
     string q = strings.trim(http.query(req, "q", ""))
-    var rs = store.query(db, "SELECT id,username,role,status,trust_level,created_at,last_login_at"
-        + " FROM users WHERE username LIKE ? ESCAPE '!' ORDER BY id DESC LIMIT 100", ["%" + q + "%"])
+    string like = "%" + strings.replace(strings.replace(q, "!", "!!"), "%", "!%") + "%"
+    var rs = store.query(db, "SELECT id,username,role,status,trust_level,created_at,last_login_at,"
+        + "mute_until,ban_until,status_reason"
+        + " FROM users WHERE username LIKE ? ESCAPE '!' ORDER BY id DESC LIMIT 100", [like])
     Array[string] rows = []
     for rs to r {
         int id = store.int_field(r, "id", 0)
         string uname = store.str_field(r, "username", "")
+        string role = store.str_field(r, "role", "user")
+        string status = store.str_field(r, "status", "active")
+        int trust = store.int_field(r, "trust_level", 0)
+        int now = store.now()
+        int mute_until = store.int_field(r, "mute_until", 0)
+        int ban_until = store.int_field(r, "ban_until", 0)
+        string reason = store.str_field(r, "status_reason", "")
+        string state = http.esc(status)
+        if mute_until > now { state += "<br><span class=\"community-muted\">禁言至 " + ui.fmt_time(mute_until) + "</span>" }
+        if status == "banned" and ban_until > 0 {
+            state += "<br><span class=\"community-muted\">封禁至 " + ui.fmt_time(ban_until) + "</span>"
+        }
+        if reason != "" { state += "<br><span class=\"community-muted\">" + http.esc(reason) + "</span>" }
         rows.add("<tr><td>" + _str(id) + "</td><td>" + http.esc(uname) + "</td><td>"
-            + http.esc(store.str_field(r, "role", "")) + "</td><td>" + http.esc(store.str_field(r, "status", ""))
-            + "</td><td>" + _str(store.int_field(r, "trust_level", 0)) + "</td><td>"
+            + http.esc(role) + "</td><td>" + state
+            + "</td><td>" + _str(trust) + "</td><td>"
             + ui.fmt_time(store.int_field(r, "last_login_at", 0)) + "</td><td>"
             + "<form method=\"post\" action=\"/admin/users/" + _str(id) + "\" class=\"user-actions\">" + ui.csrf_field(u)
-            + "<select name=\"role\"><option value=\"user\">user</option><option value=\"trusted\">trusted</option>"
-            + "<option value=\"moderator\">moderator</option><option value=\"admin\">admin</option></select>"
-            + "<select name=\"status\"><option value=\"active\">active</option><option value=\"banned\">banned</option></select>"
-            + "<select name=\"trust\"><option value=\"0\">先审后发</option><option value=\"1\">免初审</option></select>"
+            + "<select name=\"role\">"
+            + "<option value=\"user\"" + (if role == "user" then " selected" else "") + ">user</option>"
+            + "<option value=\"trusted\"" + (if role == "trusted" then " selected" else "") + ">trusted</option>"
+            + "<option value=\"moderator\"" + (if role == "moderator" then " selected" else "") + ">moderator</option>"
+            + "<option value=\"admin\"" + (if role == "admin" then " selected" else "") + ">admin</option></select>"
+            + "<select name=\"status\">"
+            + "<option value=\"active\"" + (if status == "active" then " selected" else "") + ">active</option>"
+            + "<option value=\"banned\"" + (if status == "banned" then " selected" else "") + ">banned</option></select>"
+            + "<select name=\"trust\">"
+            + "<option value=\"0\"" + (if trust == 0 then " selected" else "") + ">先审后发</option>"
+            + "<option value=\"1\"" + (if trust == 1 then " selected" else "") + ">免初审</option></select>"
+            + "<select name=\"mute_hours\"><option value=\"0\">不禁言</option>"
+            + "<option value=\"1\">禁言 1 小时</option><option value=\"24\">禁言 1 天</option>"
+            + "<option value=\"168\">禁言 7 天</option><option value=\"720\">禁言 30 天</option></select>"
+            + "<select name=\"ban_hours\"><option value=\"0\">封禁永久</option>"
+            + "<option value=\"1\">封禁 1 小时</option><option value=\"24\">封禁 1 天</option>"
+            + "<option value=\"168\">封禁 7 天</option><option value=\"720\">封禁 30 天</option></select>"
+            + "<input name=\"status_reason\" maxlength=\"200\" placeholder=\"封禁/禁言原因（可选）\">"
             + "<button name=\"action\" value=\"save\" class=\"community-btn small\">保存</button>"
             + "<button name=\"action\" value=\"revoke\" class=\"community-btn small\">撤销会话</button>"
             + "</form></td></tr>")
     }
-    return http.html(ui.page("用户管理", "<h1>用户管理</h1><form class=\"community-form\"><input name=\"q\" value=\""
-        + http.esc(q) + "\" placeholder=\"按用户名搜索\"><button class=\"community-btn\">搜索</button></form>"
+    return http.html(ui.page("用户管理", "<h1>用户管理</h1><form method=\"get\" action=\"/admin/users\" class=\"community-form\">"
+        + "<input name=\"q\" value=\"" + http.esc(q) + "\" placeholder=\"按用户名搜索\"><button class=\"community-btn\">搜索</button></form>"
+        + "<p class=\"community-muted\">禁言 = 可登录但不能发帖/回复/私信/举报；封禁 = 立即踢下线，到期自动解封（封禁时长 0 = 永久）。</p>"
         + "<div class=\"table-wrap\"><table class=\"admin-table\"><thead><tr><th>ID</th><th>用户</th><th>角色</th>"
         + "<th>状态</th><th>信任</th><th>最近登录</th><th>操作</th></tr></thead><tbody>"
         + strings.join(rows, "") + "</tbody></table></div>", u, ""))
@@ -273,7 +408,8 @@ export func user_action(Dict req, Database db, CurrentUser u, SiteConfig cfg): D
     string bad = require_write(req, db, u, cfg)
     if bad != "" { return http.status(400, bad) }
     int id = http.intParam(req, "id", 0)
-    Dict target = store.one(db, "SELECT username,role,status,trust_level FROM users WHERE id=?", [id])
+    Dict target = store.one(db, "SELECT username,role,status,trust_level,mute_until,ban_until,status_reason"
+        + " FROM users WHERE id=?", [id])
     if target.len() == 0 { return http.status(404, "用户不存在") }
     string action = f(req, "action")
     if action == "revoke" {
@@ -285,36 +421,134 @@ export func user_action(Dict req, Database db, CurrentUser u, SiteConfig cfg): D
     string role = f(req, "role")
     string status = f(req, "status")
     int trust = _int(f(req, "trust"))
+    int mute_hours = _int(f(req, "mute_hours"))
+    int ban_hours = _int(f(req, "ban_hours"))
+    string reason = strings.trim(f(req, "status_reason"))
     Array[string] roles = ["user", "trusted", "moderator", "admin"]
     Array[string] statuses = ["active", "banned"]
-    if not roles.has(role) or not statuses.has(status) or (trust != 0 and trust != 1) { return http.status(400, "角色/状态参数不合法") }
+    Array[int] durations = [0, 1, 24, 168, 720]
+    if not roles.has(role) or not statuses.has(status) or (trust != 0 and trust != 1) {
+        return http.status(400, "角色/状态参数不合法")
+    }
+    if not durations.has(mute_hours) or not durations.has(ban_hours) {
+        return http.status(400, "禁言/封禁时长不合法")
+    }
+    if reason.len() > 200 { return http.status(400, "原因最多 200 字") }
     if id == u.id and (role != "admin" or status != "active") { return http.status(400, "不能移除或封禁当前登录的管理员自己") }
     int admins = store.scalar(db, "SELECT count(*) AS n FROM users WHERE role='admin' AND status='active' AND id<>?", [id])
     if store.str_field(target, "role", "") == "admin" and admins == 1 and (role != "admin" or status != "active") {
         return http.status(400, "必须保留至少一名启用中的管理员")
     }
-    store.exec(db, "UPDATE users SET role=?,status=?,trust_level=?,updated_at=? WHERE id=?",
-        [role, status, trust, store.now(), id])
+    int now = store.now()
+    int mute_until = 0
+    if mute_hours > 0 { mute_until = now + mute_hours * 3600 }
+    int ban_until = 0
+    if status == "banned" and ban_hours > 0 { ban_until = now + ban_hours * 3600 }
+    string before = store.str_field(target, "role", "") + "/" + store.str_field(target, "status", "")
+        + "/trust=" + _str(store.int_field(target, "trust_level", 0))
+        + "/mute=" + _str(store.int_field(target, "mute_until", 0))
+        + "/ban=" + _str(store.int_field(target, "ban_until", 0))
+    store.exec(db, "UPDATE users SET role=?,status=?,trust_level=?,mute_until=?,ban_until=?,"
+        + "status_reason=?,updated_at=? WHERE id=?",
+        [role, status, trust, mute_until, ban_until, reason, now, id])
     if status == "banned" { auth.revoke_all(db, id) }
-    auth.audit(db, u, "user.update", "user", id, "", role + "/" + status + "/trust=" + _str(trust), "")
+    auth.audit(db, u, "user.update", "user", id, before,
+        role + "/" + status + "/trust=" + _str(trust) + "/mute=" + _str(mute_until)
+        + "/ban=" + _str(ban_until) + "/" + reason, "")
     return ui.redirect_see_other("/admin/users")
+}
+
+func esc_like(string s): string {
+    var t = strings.replace(s, "!", "!!")
+    t = strings.replace(t, "%", "!%")
+    t = strings.replace(t, "_", "!_")
+    return t
+}
+
+func audit_where(string actor, string action): string {
+    string w = " WHERE 1=1"
+    if actor != "" { w += " AND u.username LIKE ? ESCAPE '!'" }
+    if action != "" { w += " AND a.action LIKE ? ESCAPE '!'" }
+    return w
 }
 
 export func audit_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
     if not auth.can_moderate(u) { return deny() }
+    string actor = strings.trim(http.query(req, "actor", ""))
+    string action = strings.trim(http.query(req, "action", ""))
+    int page = http.queryInt(req, "page", 1)
+    if page < 1 { page = 1 }
+    int size = 100
+    string where = audit_where(actor, action)
+    Array[any] ps = []
+    if actor != "" { ps.add("%" + esc_like(actor) + "%") }
+    if action != "" { ps.add("%" + esc_like(action) + "%") }
+    int total = store.scalar(db, "SELECT COUNT(*) AS n FROM audit_logs a LEFT JOIN users u ON u.id=a.actor_id" + where, ps)
+    int pages = (total + size - 1) / size
+    if pages < 1 { pages = 1 }
+    if page > pages { page = pages }
+    Array[any] qp = []
+    for ps to p { qp.add(p) }
+    qp.add(size)
+    qp.add((page - 1) * size)
     var rs = store.query(db, "SELECT a.*,u.username FROM audit_logs a LEFT JOIN users u ON u.id=a.actor_id"
-        + " ORDER BY a.id DESC LIMIT 200", [])
+        + where + " ORDER BY a.id DESC LIMIT ? OFFSET ?", qp)
     Array[string] rows = []
     for rs to r {
         rows.add("<tr><td>" + ui.fmt_time(store.int_field(r, "created_at", 0)) + "</td><td>"
             + http.esc(store.str_field(r, "username", "#" + store.str_field(r, "actor_id", ""))) + "</td><td>"
             + http.esc(store.str_field(r, "action", "")) + "</td><td>"
             + http.esc(store.str_field(r, "target_type", "")) + " #" + _str(store.int_field(r, "target_id", 0))
-            + "</td><td>" + http.esc(store.str_field(r, "after_json", "")) + "</td></tr>")
+            + "</td><td>" + http.esc(store.str_field(r, "before_json", "")) + "</td><td>"
+            + http.esc(store.str_field(r, "after_json", "")) + "</td></tr>")
     }
-    return http.html(ui.page("审计日志", "<h1>审计日志</h1><div class=\"table-wrap\"><table class=\"admin-table\">"
-        + "<thead><tr><th>时间</th><th>操作者</th><th>动作</th><th>目标</th><th>备注</th></tr></thead><tbody>"
-        + strings.join(rows, "") + "</tbody></table></div>", u, ""))
+    string prefix = "/admin/audit?actor=" + http.urlEncode(actor, false) + "&amp;action="
+        + http.urlEncode(action, false) + "&amp;page="
+    string pager = "<div class=\"notice-pager\">共 " + _str(total) + " 条"
+    if page > 1 { pager += " <a class=\"community-btn small\" href=\"" + prefix + _str(page - 1) + "\">上一页</a>" }
+    pager += " <span class=\"community-muted\">第 " + _str(page) + " / " + _str(pages) + " 页</span>"
+    if page < pages { pager += " <a class=\"community-btn small\" href=\"" + prefix + _str(page + 1) + "\">下一页</a>" }
+    pager += "</div>"
+    string body = "<h1>审计日志</h1>"
+        + "<form method=\"get\" action=\"/admin/audit\" class=\"community-form\">"
+        + "<label>操作者<input name=\"actor\" value=\"" + http.esc(actor) + "\" placeholder=\"用户名（可模糊）\"></label>"
+        + "<label>动作<input name=\"action\" value=\"" + http.esc(action) + "\" placeholder=\"如 forum.delete\"></label>"
+        + "<div><button class=\"community-btn\" type=\"submit\">筛选</button> "
+        + "<a class=\"community-btn\" href=\"/admin/audit.csv?actor=" + http.urlEncode(actor, false)
+        + "&amp;action=" + http.urlEncode(action, false) + "\">导出 CSV</a></div></form>"
+        + "<div class=\"table-wrap\"><table class=\"admin-table\">"
+        + "<thead><tr><th>时间</th><th>操作者</th><th>动作</th><th>目标</th><th>变更前</th><th>变更后</th></tr></thead><tbody>"
+        + strings.join(rows, "") + "</tbody></table></div>" + pager
+    return http.html(ui.page("审计日志", body, u, ""))
+}
+
+func csv_cell(string s): string {
+    return "\"" + strings.replace(s, "\"", "\"\"") + "\""
+}
+
+export func audit_csv(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    if not auth.can_moderate(u) { return deny() }
+    string actor = strings.trim(http.query(req, "actor", ""))
+    string action = strings.trim(http.query(req, "action", ""))
+    string where = audit_where(actor, action)
+    Array[any] ps = []
+    if actor != "" { ps.add("%" + esc_like(actor) + "%") }
+    if action != "" { ps.add("%" + esc_like(action) + "%") }
+    var rs = store.query(db, "SELECT a.*,u.username FROM audit_logs a LEFT JOIN users u ON u.id=a.actor_id"
+        + where + " ORDER BY a.id DESC LIMIT 5000", ps)
+    Array[string] lines = ["时间,操作者,动作,目标类型,目标ID,变更前,变更后"]
+    for rs to r {
+        lines.add(csv_cell(ui.fmt_time(store.int_field(r, "created_at", 0))) + ","
+            + csv_cell(store.str_field(r, "username", "")) + ","
+            + csv_cell(store.str_field(r, "action", "")) + ","
+            + csv_cell(store.str_field(r, "target_type", "")) + ","
+            + _str(store.int_field(r, "target_id", 0)) + ","
+            + csv_cell(store.str_field(r, "before_json", "")) + ","
+            + csv_cell(store.str_field(r, "after_json", "")))
+    }
+    return {status: 200, body: strings.join(lines, "\r\n"),
+            contentType: "text/csv; charset=utf-8",
+            headers: {"Content-Disposition": "attachment; filename=audit.csv"}}
 }
 
 // 友链管理：列表 + 新增 + 删除（前台论坛右栏展示）
@@ -387,18 +621,199 @@ export func announcement_post(Dict req, Database db, CurrentUser u, SiteConfig c
     return ui.redirect_see_other("/admin/system?announce=1")
 }
 
+// 板块管理：新增/改名/排序/锁定/指定版主（板块版主只能管理本板块）。
+func valid_slug(string s): bool {
+    if s.len() < 1 or s.len() > 30 { return false }
+    for s to c {
+        if strings.find("abcdefghijklmnopqrstuvwxyz0123456789-", c) < 0 { return false }
+    }
+    return true
+}
+
+func cat_form(int id, string name, string slug, string desc, int sort_order, int locked, string mod_name): string {
+    string head = "<form method=\"post\" action=\"/admin/categories/save\" class=\"cat-row-form\">"
+    if id > 0 { head += "<input type=\"hidden\" name=\"id\" value=\"" + _str(id) + "\">" }
+    return head + "<input name=\"name\" value=\"" + http.esc(name) + "\" maxlength=\"20\" required placeholder=\"名称\">"
+        + "<input name=\"slug\" value=\"" + http.esc(slug) + "\" maxlength=\"30\" required placeholder=\"slug\">"
+        + "<input name=\"description\" value=\"" + http.esc(desc) + "\" maxlength=\"120\" placeholder=\"简介\">"
+        + "<input name=\"sort_order\" value=\"" + _str(sort_order) + "\" type=\"number\" min=\"0\" max=\"9999\" style=\"width:70px\">"
+        + "<label class=\"cat-lock\"><input type=\"checkbox\" name=\"locked\" value=\"1\""
+        + (if locked == 1 then " checked" else "") + "> 锁定</label>"
+        + "<input name=\"moderator\" value=\"" + http.esc(mod_name) + "\" maxlength=\"20\" placeholder=\"版主用户名\">"
+        + "<button class=\"community-btn small\" type=\"submit\">保存</button></form>"
+}
+
+export func categories_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    string g = gate(db, u)
+    if g == "login" { return ui.redirect_see_other("/login") }
+    if g == "deny" { return deny() }
+    Array[string] rows = []
+    for store.query(db, "SELECT c.id,c.name,c.slug,c.description,c.sort_order,c.locked,"
+                     + "u.username AS moderator FROM forum_categories c"
+                     + " LEFT JOIN users u ON u.id=c.moderator_id ORDER BY c.sort_order ASC,c.id ASC", []) to r {
+        int cid = store.int_field(r, "id", 0)
+        rows.add("<tr><td>" + _str(cid) + "</td><td>"
+            + cat_form(cid, store.str_field(r, "name", ""), store.str_field(r, "slug", ""),
+                store.str_field(r, "description", ""), store.int_field(r, "sort_order", 0),
+                store.int_field(r, "locked", 0), store.str_field(r, "moderator", ""))
+            + "</td><td><form method=\"post\" action=\"/admin/categories/" + _str(cid)
+            + "/delete\" class=\"inline-form\" data-confirm=\"删除板块前请确认没有主题。\">" + ui.csrf_field(u)
+            + "<button class=\"link-btn danger\" type=\"submit\">删除</button></form></td></tr>")
+    }
+    string flash = ""
+    string err = http.query(req, "error", "")
+    if err != "" { flash = ui.error_box(err) }
+    if http.query(req, "ok", "") != "" { flash = ui.ok_box("板块已保存。") }
+    string body = "<h1>板块管理</h1>" + flash
+        + "<p class=\"community-muted\">slug 只能是小写字母/数字/短横线，用于 /forum?c=…；版主用户名留空表示只有全局版主可管理。</p>"
+        + "<div class=\"table-wrap\"><table class=\"admin-table\"><thead><tr><th>ID</th><th>板块</th><th></th></tr></thead><tbody>"
+        + strings.join(rows, "") + "</tbody></table></div>"
+        + "<h2>新增板块</h2><div class=\"community-card\">"
+        + cat_form(0, "", "", "", 99, 0, "") + "</div>"
+    return http.html(ui.page("板块管理", body, u, ""))
+}
+
+export func category_save(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    string g = gate(db, u)
+    if g == "login" { return ui.redirect_see_other("/login") }
+    if g == "deny" { return deny() }
+    string bad = require_write(req, db, u, cfg)
+    if bad != "" { return http.status(400, bad) }
+    int id = http.intParam(req, "id", 0)
+    string name = strings.trim(f(req, "name"))
+    string slug = strings.to_lower(strings.trim(f(req, "slug")))
+    string desc = strings.trim(f(req, "description"))
+    int sort_order = _int(f(req, "sort_order"))
+    int locked = 0
+    if f(req, "locked") != "" { locked = 1 }
+    string mod_name = strings.trim(f(req, "moderator"))
+    if name.len() < 1 or name.len() > 20 { return http.status(400, "板块名称需为 1–20 字符") }
+    if not valid_slug(slug) { return http.status(400, "slug 只能包含小写字母、数字和短横线（1–30 位）") }
+    if desc.len() > 120 { return http.status(400, "简介最多 120 字") }
+    if sort_order < 0 { sort_order = 0 }
+    if sort_order > 9999 { sort_order = 9999 }
+    int mod_id = 0
+    if mod_name != "" {
+        Dict mu = store.one(db, "SELECT id FROM users WHERE username_norm=? AND status='active'",
+            [strings.to_lower(mod_name)])
+        mod_id = store.int_field(mu, "id", 0)
+        if mod_id == 0 { return http.status(400, "版主用户名不存在或账号未启用") }
+    }
+    Dict dup = store.one(db, "SELECT id FROM forum_categories WHERE slug=? AND id<>?", [slug, id])
+    if dup.len() > 0 { return http.status(400, "slug 已被其它板块占用") }
+    if id > 0 {
+        Dict old = store.one(db, "SELECT id FROM forum_categories WHERE id=?", [id])
+        if old.len() == 0 { return http.status(404, "板块不存在") }
+        store.exec(db, "UPDATE forum_categories SET name=?,slug=?,description=?,sort_order=?,locked=?,"
+            + "moderator_id=? WHERE id=?", [name, slug, desc, sort_order, locked, mod_id, id])
+        auth.audit(db, u, "admin.category_update", "category", id, "", name + "/" + slug, "")
+    } else {
+        id = store.insert(db, "INSERT INTO forum_categories(name,slug,description,sort_order,locked,moderator_id)"
+            + " VALUES (?,?,?,?,?,?)", [name, slug, desc, sort_order, locked, mod_id])
+        auth.audit(db, u, "admin.category_add", "category", id, "", name + "/" + slug, "")
+    }
+    return ui.redirect_see_other("/admin/categories?ok=1")
+}
+
+export func category_delete(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    string g = gate(db, u)
+    if g == "login" { return ui.redirect_see_other("/login") }
+    if g == "deny" { return deny() }
+    string bad = require_write(req, db, u, cfg)
+    if bad != "" { return http.status(400, bad) }
+    int id = http.intParam(req, "id", 0)
+    int used = store.scalar(db, "SELECT COUNT(*) AS n FROM forum_topics WHERE category_id=?", [id])
+    if used > 0 { return ui.redirect_see_other("/admin/categories?error=" + http.urlEncode("该板块下还有 " + _str(used) + " 个主题，不能删除", false)) }
+    store.exec(db, "DELETE FROM forum_categories WHERE id=?", [id])
+    auth.audit(db, u, "admin.category_delete", "category", id, "", "", "")
+    return ui.redirect_see_other("/admin/categories?ok=1")
+}
+
+// 邀请码总览（原先只有用户自助页，管理员看不到全站发放/使用情况）
+export func invitations_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    if not auth.is_admin(u) { return deny() }
+    Array[string] rows = []
+    for store.query(db, "SELECT i.code,i.created_at,i.used_at,iu.username AS inviter,"
+                     + "uu.username AS used_name FROM invitations i"
+                     + " JOIN users iu ON iu.id=i.inviter_id"
+                     + " LEFT JOIN users uu ON uu.id=i.used_by"
+                     + " ORDER BY i.created_at DESC LIMIT 200", []) to r {
+        rows.add("<tr><td><code>" + http.esc(store.str_field(r, "code", "")) + "</code></td><td>"
+            + http.esc(store.str_field(r, "inviter", "")) + "</td><td>"
+            + (if store.int_field(r, "used_by", 0) > 0
+               then http.esc(store.str_field(r, "used_name", "已注销")) + " · " + ui.fmt_time(store.int_field(r, "used_at", 0))
+               else "<span class=\"community-muted\">未使用</span>")
+            + "</td><td>" + ui.fmt_time(store.int_field(r, "created_at", 0)) + "</td></tr>")
+    }
+    string list = "<p class=\"community-muted\">还没有邀请码。</p>"
+    if rows.len() > 0 {
+        list = "<div class=\"table-wrap\"><table class=\"admin-table\"><thead><tr><th>邀请码</th><th>邀请人</th>"
+            + "<th>使用者</th><th>创建时间</th></tr></thead><tbody>" + strings.join(rows, "") + "</tbody></table></div>"
+    }
+    return http.html(ui.page("邀请码", "<h1>邀请码</h1>" + list, u, ""))
+}
+
+// 系统状态（放在系统页之前声明也无所谓；这里紧跟邀请码便于阅读）
+// 备份列表：按文件名倒序（文件名带 YYYYMMDD_HHMMSS，字典序即时间序）。
+func list_backups(SiteConfig cfg): Array[string] {
+    Array[string] out = []
+    var raw = dirs.listdir(cfg.backup_dir)
+    if raw != null {
+        for (raw as Array[string]) to n {
+            if strings.ends_with(n, ".db") { out.add(n) }
+        }
+    }
+    out.sort(func(string a, string b): int {
+        if a > b { return -1 }
+        if a < b { return 1 }
+        return 0
+    })
+    return out
+}
+
+// 只保留最近 20 份，防止备份目录无限增长。
+func prune_backups(SiteConfig cfg) {
+    Array[string] names = list_backups(cfg)
+    var i = 20
+    while i < names.len() {
+        try { files.delete(dirs.join(cfg.backup_dir, names[i])) } catch e {
+            print("[admin] 备份清理失败：" + _str(e) + "\n")
+        }
+        i += 1
+    }
+}
+
 export func system_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
     if not auth.is_admin(u) { return deny() }
     int users = store.scalar(db, "SELECT count(*) AS n FROM users", [])
     int topics = store.scalar(db, "SELECT count(*) AS n FROM forum_topics", [])
     string announce = store.str_field(store.one(db, "SELECT value FROM settings WHERE key='announcement'", []),
         "value", "")
-    string body = "<h1>系统状态</h1><div class=\"community-card\"><p>数据库迁移版本："
+    Array[string] backups = list_backups(cfg)
+    Array[string] blines = []
+    var bi = 0
+    while bi < backups.len() and bi < 10 {
+        string bp = dirs.join(cfg.backup_dir, backups[bi])
+        string size = "?"
+        try { size = strings.format("%.1f MB", _float(files.size(bp)) / 1048576.0) } catch e { size = "?" }
+        blines.add("<li>" + http.esc(backups[bi]) + " · " + size + "</li>")
+        bi += 1
+    }
+    string blist = "<p class=\"community-muted\">暂无备份。</p>"
+    if blines.len() > 0 {
+        blist = "<ul class=\"invite-list\">" + strings.join(blines, "") + "</ul>"
+            + "<p class=\"community-muted\">共 " + _str(backups.len()) + " 份，只保留最近 20 份。恢复请用运维脚本或停机替换文件。</p>"
+    }
+    string flash = ""
+    if http.query(req, "backup", "") == "ok" { flash = ui.ok_box("备份已完成。") }
+    if http.query(req, "announce", "") != "" { flash = ui.ok_box("公告已保存。") }
+    string body = "<h1>系统状态</h1>" + flash + "<div class=\"community-card\"><p>数据库迁移版本："
         + _str(store.SCHEMA_VERSION) + "</p><p>用户 " + _str(users)
         + " · 主题 " + _str(topics) + "</p><p>community.db：" + http.esc(cfg.community_db)
         + "</p><p>docs.db：" + http.esc(cfg.docs_db) + "</p><p>备份目录：" + http.esc(cfg.backup_dir) + "</p>"
         + "<form method=\"post\" action=\"/admin/backup\">" + ui.csrf_field(u)
         + "<button class=\"community-btn primary\" name=\"action\" value=\"backup\">立即一致性备份</button></form>"
+        + "<h3>最近备份</h3>" + blist
         + "<h3>公告横幅</h3><p class=\"community-muted\">显示在论坛列表顶部；留空保存即关闭。</p>"
         + "<form method=\"post\" action=\"/admin/announcement\" class=\"community-form\">" + ui.csrf_field(u)
         + "<label>公告内容<input name=\"text\" maxlength=\"300\" value=\"" + http.esc(announce) + "\"></label>"
@@ -412,6 +827,7 @@ export func backup_post(Dict req, Database db, CurrentUser u, SiteConfig cfg): D
     if bad != "" { return http.status(400, bad) }
     try {
         string path = store.backup_to_dir(db, cfg.backup_dir)
+        prune_backups(cfg)
         auth.audit(db, u, "db.backup", "database", 0, "", path, "")
         return ui.redirect_see_other("/admin/system?backup=ok")
     } catch e {

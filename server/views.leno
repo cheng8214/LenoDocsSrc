@@ -47,7 +47,34 @@ export func nav_bar(string active): string {
     return strings.join(out, "")
 }
 
-export func page(string title, string body, CurrentUser u, string active): string {
+// meta 可选：description / canonical / og_type / rss（动态页 SEO 原先只有 <title>）。
+export func page(string title, string body, CurrentUser u, string active, any meta = null): string {
+    string desc = ""
+    string canonical = ""
+    string og_type = "website"
+    string rss = ""
+    if meta != null {
+        Dict m = meta as Dict
+        desc = _str(m.get("description", ""))
+        canonical = _str(m.get("canonical", ""))
+        og_type = _str(m.get("og_type", "website"))
+        rss = _str(m.get("rss", ""))
+    }
+    string extra = "<meta property=\"og:title\" content=\"" + http.esc(title + " · Leno 开发者社区") + "\">"
+        + "<meta property=\"og:site_name\" content=\"Leno 开发者社区\">"
+        + "<meta property=\"og:type\" content=\"" + http.esc(og_type) + "\">"
+    if desc != "" {
+        extra += "<meta name=\"description\" content=\"" + http.esc(desc) + "\">"
+            + "<meta property=\"og:description\" content=\"" + http.esc(desc) + "\">"
+    }
+    if canonical != "" {
+        extra += "<link rel=\"canonical\" href=\"" + http.esc(canonical) + "\">"
+            + "<meta property=\"og:url\" content=\"" + http.esc(canonical) + "\">"
+    }
+    if rss != "" {
+        extra += "<link rel=\"alternate\" type=\"application/rss+xml\" title=\"论坛 RSS\" href=\""
+            + http.esc(rss) + "\">"
+    }
     string account = ""
     if u.id == 0 {
         account = "<a href=\"/login\">登录</a><a class=\"community-btn small\" href=\"/register\">注册</a>"
@@ -63,7 +90,7 @@ export func page(string title, string body, CurrentUser u, string active): strin
     return "<!doctype html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\">"
         + "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
         + "<meta name=\"color-scheme\" content=\"light dark\">"
-        + "<title>" + http.esc(title) + " · Leno 开发者社区</title>"
+        + "<title>" + http.esc(title) + " · Leno 开发者社区</title>" + extra
         + "<script src=\"/assets/theme-init.js\"></script>"
         + "<link rel=\"stylesheet\" href=\"/assets/style.css\">"
         + "<link rel=\"stylesheet\" href=\"/assets/community.css\">"
@@ -84,12 +111,17 @@ export func redirect_see_other(string location): Dict {
     return {status: 303, body: "", headers: {Location: location}, contentType: "text/plain; charset=utf-8"}
 }
 
+export func html_status(int code, string title, string body, CurrentUser u): Dict {
+    return {status: code, body: page(title, body, u, ""),
+            contentType: "text/html; charset=utf-8", headers: {}}
+}
+
 export func forbid(CurrentUser u): Dict {
-    return http.html(page("没有权限", error_box("你没有执行此操作的权限。")
-        + "<p><a href=\"/\">返回首页</a></p>", u, ""))
+    return html_status(403, "没有权限", error_box("你没有执行此操作的权限。")
+        + "<p><a href=\"/forum\">返回社区</a></p>", u)
 }
 
 export func not_found(CurrentUser u, string what): Dict {
-    return http.html(page("未找到", error_box(what + "不存在、尚未发布，或你没有查看权限。")
-        + "<p><a href=\"/forum\">返回社区</a></p>", u, ""))
+    return html_status(404, "未找到", error_box(what + "不存在、尚未发布，或你没有查看权限。")
+        + "<p><a href=\"/forum\">返回社区</a></p>", u)
 }

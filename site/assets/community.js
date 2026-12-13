@@ -152,11 +152,14 @@
     box._uploadFiles = uploadFiles;
   }
 
-  // ---------- 本地草稿 ----------
+  // ---------- 草稿：服务端优先（/forum/new），localStorage 兜底 ----------
   function bindDraft(form, textarea, toolbar) {
     var key = 'leno-draft:' + location.pathname + ':' + (form.getAttribute('action') || '');
     var title = form.querySelector('input[name="title"]');
     var tags = form.querySelector('input[name="tags"]');
+    var cat = form.querySelector('select[name="category_id"]');
+    var csrfInput = form.querySelector('input[name="_csrf"]');
+    var serverMode = form.hasAttribute('data-draft-autosave') && !!csrfInput;
     var note = toolbar.querySelector('.md-draft');
     if (!note) {
       note = document.createElement('span');
@@ -165,7 +168,7 @@
     }
     var timer = 0;
 
-    function save() {
+    function saveLocal() {
       try {
         localStorage.setItem(key, JSON.stringify({
           t: title ? title.value : '',
@@ -173,18 +176,41 @@
           g: tags ? tags.value : '',
           at: Date.now()
         }));
-        note.textContent = '草稿已自动保存';
+        note.textContent = '草稿已自动保存（本机）';
       } catch (e) { /* 隐私模式/配额满：静默 */ }
+    }
+
+    function save() {
+      if (!serverMode) { saveLocal(); return; }
+      var fd = new FormData();
+      fd.append('_csrf', csrfInput.value);
+      fd.append('body', textarea.value);
+      if (title) fd.append('title', title.value);
+      if (tags) fd.append('tags', tags.value);
+      if (cat) fd.append('category_id', cat.value || '0');
+      fetch('/forum/draft', {
+        method: 'POST', body: fd, credentials: 'same-origin',
+        headers: { 'Accept': 'application/json' }
+      }).then(function (res) {
+        if (!res.ok) throw new Error('save failed');
+        note.textContent = '草稿已保存到服务器';
+        // 同时留一份本地副本，断网/服务端不可用时还能恢复
+        saveLocal();
+        note.textContent = '草稿已保存';
+      }).catch(function () {
+        saveLocal();
+      });
     }
 
     function schedule() {
       clearTimeout(timer);
-      timer = setTimeout(save, 800);
+      timer = setTimeout(save, 1200);
     }
 
     textarea.addEventListener('input', schedule);
     if (title) title.addEventListener('input', schedule);
     if (tags) tags.addEventListener('input', schedule);
+    if (cat) cat.addEventListener('change', schedule);
 
     // 打开时：本地有草稿且当前是空的 ⇒ 恢复（避免覆盖服务端回填的内容）
     try {

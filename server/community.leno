@@ -28,8 +28,8 @@ func param_map(string kind, string id): Dict {
 }
 
 func not_found(CurrentUser u): Dict {
-    return http.html(ui.page("页面不存在", ui.error_box("没有找到这个社区页面。")
-        + "<p><a href=\"/forum\">进入论坛</a> · <a href=\"/resources\">资源中心</a></p>", u, ""))
+    return ui.html_status(404, "页面不存在", ui.error_box("没有找到这个社区页面。")
+        + "<p><a href=\"/forum\">进入论坛</a> · <a href=\"/resources\">资源中心</a></p>", u)
 }
 
 export func handles(string path): bool {
@@ -67,6 +67,7 @@ export func dispatch(Dict req, Database db, CurrentUser u, SiteConfig cfg, strin
     }
     if path == "/logout" and m == "POST" { return accounts.logout_post(req, db, u, cfg) }
     if path == "/me" and m == "GET" { return accounts.me_page(req, db, u, cfg) }
+    if path == "/me/topics" and m == "GET" { return forum.my_topics_page(req, db, u, cfg) }
     if path == "/account/password" and m == "POST" { return accounts.password_post(req, db, u, cfg) }
     if path == "/account/notifications/read" and m == "POST" { return accounts.notices_read(req, db, u, cfg) }
     if path == "/api/me" and m == "GET" {
@@ -166,8 +167,10 @@ export func dispatch(Dict req, Database db, CurrentUser u, SiteConfig cfg, strin
         return ui.redirect_see_other("/forum")
     }
 
-    // 论坛：编辑器预览（只回 HTML，前端塞进 .md-preview）
+    // 论坛：编辑器预览（只回 HTML，前端塞进 .md-preview）与服务端草稿
     if path == "/forum/preview" and m == "POST" { return forum.preview(req, db, u, cfg) }
+    if path == "/forum/draft" and m == "POST" { return forum.draft_save(req, db, u, cfg) }
+    if path == "/forum/draft/clear" and m == "POST" { return forum.draft_clear(req, db, u, cfg) }
     if path == "/forum" and m == "GET" { return forum.forum_index(req, db, u, cfg) }
     if path == "/forum/rss.xml" and m == "GET" { return forum.rss(req, db) }
     if path == "/forum/new" {
@@ -183,6 +186,11 @@ export func dispatch(Dict req, Database db, CurrentUser u, SiteConfig cfg, strin
         if action == "reply" and seg(ps, 6) == "delete" and m == "POST" {
             req.set("params", {id: id, rid: seg(ps, 5)})
             return forum.delete_reply(req, db, u, cfg)
+        }
+        if action == "reply" and seg(ps, 6) == "edit" {
+            req.set("params", {id: id, rid: seg(ps, 5)})
+            if m == "GET" { return forum.reply_edit_page(req, db, u, cfg) }
+            if m == "POST" { return forum.reply_edit_post(req, db, u, cfg) }
         }
         if action == "reply" and m == "POST" { return forum.reply_post(req, db, u, cfg) }
         if action == "moderate" and m == "POST" { return forum.moderate_post(req, db, u, cfg) }
@@ -231,6 +239,15 @@ export func dispatch(Dict req, Database db, CurrentUser u, SiteConfig cfg, strin
         return admin.user_action(req, db, u, cfg)
     }
     if path == "/admin/audit" and m == "GET" { return admin.audit_page(req, db, u, cfg) }
+    if path == "/admin/audit.csv" and m == "GET" { return admin.audit_csv(req, db, u, cfg) }
+    if path == "/admin/categories" and m == "GET" { return admin.categories_page(req, db, u, cfg) }
+    if path == "/admin/categories/save" and m == "POST" { return admin.category_save(req, db, u, cfg) }
+    if strings.starts_with(path, "/admin/categories/") and strings.ends_with(path, "/delete") and m == "POST" {
+        Array[string] ps = strings.split(path, "/")
+        req.set("params", param_map("id", seg(ps, 3)))
+        return admin.category_delete(req, db, u, cfg)
+    }
+    if path == "/admin/invitations" and m == "GET" { return admin.invitations_page(req, db, u, cfg) }
     if path == "/admin/system" and m == "GET" { return admin.system_page(req, db, u, cfg) }
     if path == "/admin/announcement" and m == "POST" { return admin.announcement_post(req, db, u, cfg) }
     if path == "/admin/links" {

@@ -13,6 +13,17 @@ export const int REGISTER_WINDOW = 60 * 60
 export const int REGISTER_MAX = 8
 export const int WRITE_WINDOW = 60
 export const int WRITE_MAX = 20
+// 论坛/私信/举报的写入口限流（原先只有登录/注册/评论/上传有，发帖可被脚本灌水）
+export const int TOPIC_WINDOW = 3600
+export const int TOPIC_MAX = 10
+export const int REPLY_WINDOW = 600
+export const int REPLY_MAX = 30
+export const int MESSAGE_WINDOW = 600
+export const int MESSAGE_MAX = 30
+export const int REPORT_WINDOW = 3600
+export const int REPORT_MAX = 20
+export const int SEARCH_WINDOW = 60
+export const int SEARCH_MAX = 30
 
 export struct CurrentUser {
     int id = 0
@@ -26,6 +37,8 @@ export struct CurrentUser {
     string token = ""
     // 未读通知数：顶栏铃铛与通知中心共用（session_user 每次请求算一次，走 user_id,read_at 索引）
     int unread = 0
+    // 禁言到 mute_until 为止：仍可登录浏览，但不能发帖/回复/私信/举报。
+    bool muted = false
 }
 
 func hash_token(string token): string { return crypto.sha256(token) }
@@ -79,7 +92,7 @@ export func rate_ok(Database db, string bucket, string key_hash, int window, int
 }
 
 export func client_ip_hash(Dict req, bool trust_proxy, string trusted_header): string {
-    string ip = "local"
+    string ip = ""
     if trust_proxy {
         var hs = req.get("headers", null) as Dict
         if hs != null {
@@ -91,7 +104,33 @@ export func client_ip_hash(Dict req, bool trust_proxy, string trusted_header): s
             }
         }
     }
+    if ip == "" {
+        // 未信任代理时用连接对端地址（remote 形如 127.0.0.1:53412，去掉端口）。
+        // ★ 旧实现固定返回 "local"，等于全站共用一个限流桶：一个客户端就能把所有人锁死。
+        string remote = _str(req.get("remote", ""))
+        if remote != "" {
+            int p = strings.find(remote, ":")
+            if p > 0 { ip = strings.slice(remote, 0, p - 1) } else { ip = remote }
+        }
+    }
+    if ip == "" { ip = "local" }
     return crypto.sha256(ip + "|lenodocs-ip-v1")
+}
+
+// 写操作限流键：登录用户按账号，游客按 IP（不保存明文）。
+export func rate_key(Dict req, CurrentUser u, bool trust_proxy, string trusted_header): string {
+    if u.id > 0 { return crypto.sha256("user|" + _str(u.id) + "|lenodocs-rate-v1") }
+    return client_ip_hash(req, trust_proxy, trusted_header)
+}
+
+// 安全事件流（登录失败/封禁/限流等）：security_events 表原先建了但无人写入。
+export func security_event(Database db, string kind, int user_id, string ip_hash, string detail) {
+    try {
+        store.insert(db, "INSERT INTO security_events(kind,user_id,ip_hash,detail,created_at)"
+            + " VALUES (?,?,?,?,?)", [kind, user_id, ip_hash, detail, store.now()])
+    } catch e {
+        print("[auth] security_event 写入失败：" + _str(e) + "\n")
+    }
 }
 
 export func csrf_ok(Dict req, CurrentUser user): bool {
@@ -109,8 +148,8 @@ export func session_user(Database db, Dict req): CurrentUser {
     string token = http.cookie(req, "leno_sid", "")
     if token == "" { return u }
     Dict r = store.one(db,
-        "SELECT s.id AS sid, s.csrf_secret, s.expires_at, s.revoked_at,"
-        + " u.id, u.username, u.role, u.status, u.trust_level, u.must_change_password"
+        "SELECT s.id AS sid, s.csrf_secret, s.expires_at, s.revoked_at, s.last_seen_at,"
+        + " u.id, u.username, u.role, u.status, u.trust_level, u.must_change_password, u.mute_until"
         + " FROM sessions s JOIN users u ON u.id=s.user_id"
         + " WHERE s.token_hash=?", [hash_token(token)])
     if r.len() == 0 { return u }
@@ -126,6 +165,7 @@ export func session_user(Database db, Dict req): CurrentUser {
     u.session_id = store.int_field(r, "sid", 0)
     u.csrf = store.str_field(r, "csrf_secret", "")
     u.token = token
+    u.muted = store.int_field(r, "mute_until", 0) > now
     u.unread = store.scalar(db,
         "SELECT COUNT(*) AS n FROM notifications WHERE user_id=? AND read_at=0", [u.id])
     // 每 10 分钟更新一次活跃时间，避免每个请求都写 sessions。
@@ -163,10 +203,11 @@ export func revoke_all(Database db, int user_id) {
     store.exec(db, "UPDATE sessions SET revoked_at=? WHERE user_id=? AND revoked_at=0", [store.now(), user_id])
 }
 
-export func login_user(Database db, string username, string password): Dict {
+export func login_user(Database db, string username, string password, string ip_hash = ""): Dict {
     Dict u = store.one(db, "SELECT * FROM users WHERE username_norm=?", [norm_name(strings.trim(username))])
     if u.len() == 0 {
         dummy_verify()
+        security_event(db, "login_fail", 0, ip_hash, "unknown user")
         return {ok: false, error: "用户名或密码错误"}
     }
     bool good = false
@@ -175,11 +216,26 @@ export func login_user(Database db, string username, string password): Dict {
     } catch e {
         return {ok: false, error: "账号密码数据格式异常，请联系管理员", internal: _str(e)}
     }
-    if not good { return {ok: false, error: "用户名或密码错误"} }
-    if store.str_field(u, "status", "active") != "active" {
-        return {ok: false, error: "账号已被封禁或停用，请联系管理员"}
+    if not good {
+        security_event(db, "login_fail", store.int_field(u, "id", 0), ip_hash, "bad password")
+        return {ok: false, error: "用户名或密码错误"}
     }
+    int now = store.now()
     int uid = store.int_field(u, "id", 0)
+    if store.str_field(u, "status", "active") != "active" {
+        int ban_until = store.int_field(u, "ban_until", 0)
+        // 限期封禁到期自动解封；永久封禁（ban_until=0）仍需管理员手动恢复。
+        if ban_until > 0 and ban_until <= now {
+            store.exec(db, "UPDATE users SET status='active',ban_until=0,status_reason='',updated_at=? WHERE id=?",
+                [now, uid])
+        } else {
+            security_event(db, "login_banned", uid, ip_hash, "account disabled")
+            string reason = store.str_field(u, "status_reason", "")
+            string until = ""
+            if ban_until > now { until = "（至 " + times.format(ban_until, "%Y-%m-%d %H:%M") + "）" }
+            return {ok: false, error: "账号已被封禁或停用" + until + (if reason != "" then "：" + reason else "") + "，请联系管理员"}
+        }
+    }
     try {
         if crypto.password_needs_rehash(store.str_field(u, "pass_hash", "")) {
             string new_hash = crypto.hash_password(password)

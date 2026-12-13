@@ -34,7 +34,32 @@ function Get-Page($sess, $url) {
 }
 
 function Post-Form($sess, $url, $body) {
-    return Invoke-WebRequest -UseBasicParsing -WebSession $sess -Uri ($base + $url) -Method Post -Body $body -SkipHttpErrorCheck
+    # ⚠ Content-Type 必须显式给：PowerShell 7.6 在上一请求是 multipart 之后，会把 multipart 的
+    #   Content-Type（连同一个旧 boundary）沿用到下一个 urlencoded 请求上（抓原始头确认过 ✗），
+    #   服务端于是按 multipart 解析 urlencoded 正文 ⇒ form 全空 ⇒ 全部写操作 CSRF 失败 400。
+    return Invoke-WebRequest -UseBasicParsing -WebSession $sess -Uri ($base + $url) -Method Post `
+        -Body $body -ContentType 'application/x-www-form-urlencoded' -SkipHttpErrorCheck
+}
+
+# 手工拼 UTF-8 multipart：curl.exe 会把中文参数按 ANSI 码页（GBK）发出去，
+# 实测库里会落 B6CB… 这类 GBK 字节，页面渲染成 "???"；PowerShell 自带的 -Form 边界写法
+# 又过不了服务端解析。所以自己拼 body，字段/文件名统一走 UTF-8。
+function Post-Multipart($sess, $url, [hashtable]$fields, [hashtable]$files) {
+    $b = [guid]::NewGuid().ToString('N')
+    $sb = [Text.StringBuilder]::new()
+    foreach ($k in $fields.Keys) {
+        [void]$sb.Append("--$b`r`nContent-Disposition: form-data; name=`"$k`"`r`n`r`n" + $fields[$k] + "`r`n")
+    }
+    foreach ($k in $files.Keys) {
+        $f = $files[$k]
+        [void]$sb.Append("--$b`r`nContent-Disposition: form-data; name=`"$k`"; filename=`"$($f.name)`"`r`nContent-Type: $($f.type)`r`n`r`n")
+        [void]$sb.Append([Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes($f.path)))
+        [void]$sb.Append("`r`n")
+    }
+    [void]$sb.Append("--$b--`r`n")
+    $bytes = [Text.Encoding]::UTF8.GetBytes($sb.ToString())
+    return Invoke-WebRequest -UseBasicParsing -WebSession $sess -Uri $url -Method Post -Body $bytes `
+        -ContentType ("multipart/form-data; boundary=" + $b) -SkipHttpErrorCheck
 }
 
 function Csrf($sess) {
@@ -217,14 +242,15 @@ $code = (curl.exe -s -o NUL -w '%{http_code}' -b "leno_sid=$sidA" -d 'title=x&ma
 Check 'blog submit redirects' ($code -eq '303') ("status=" + $code)
 
 # ==================== 7. 资源上传 → 审核 → 下载 → 评论 ====================
-# PowerShell 的 -Form 发的 multipart 不合规（name 不带引号、缺首个分隔符），这里用 curl 模拟浏览器。
 $tmp = Join-Path $env:TEMP 'leno_e2e_upload.txt'
 Set-Content -LiteralPath $tmp -Value 'hello leno resource' -Encoding utf8
-$sid = ($alice.Cookies.GetCookies($base) | Where-Object { $_.Name -eq 'leno_sid' }).Value
 $r = Invoke-WebRequest -UseBasicParsing -WebSession $alice -Uri ($base + '/resources/submit') -SkipHttpErrorCheck
 $csrfU = [regex]::Match($r.Content, 'name="_csrf" value="([^"]+)"').Groups[1].Value
-$out = curl.exe -s -o NUL -w '%{http_code}' -b "leno_sid=$sid" -F "_csrf=$csrfU" -F 'name=端到端测试资源' -F 'version=1.0' -F 'platform=Windows' -F 'description=用于验证上传与审核' -F 'license=MIT' -F "file=@$tmp;type=text/plain" ($base + '/resources/submit')
-Check 'resource submitted' ($out -eq '303') ("status=" + $out)
+$r = Post-Multipart $alice ($base + '/resources/submit') `
+    @{ _csrf = $csrfU; name = '端到端测试资源'; version = '1.0'; platform = 'Windows'
+       description = '用于验证上传与审核'; license = 'MIT' } `
+    @{ file = @{ path = $tmp; name = 'upload.txt'; type = 'text/plain' } }
+Check 'resource submitted' ($r.StatusCode -eq 200 -and $r.Content -match '端到端测试资源') ("status=" + $r.StatusCode)
 $r = Get-Page $g '/resources'
 Check 'guest list hides pending resource' (-not ($r.Content -match '端到端测试资源'))
 
@@ -298,13 +324,16 @@ Check 'thread related topics' ($r.Content -match '相关帖子')
 # ==================== 7.3 附件与预览（P2） ====================
 $att = Join-Path $env:TEMP 'leno_e2e_note.txt'
 Set-Content -LiteralPath $att -Value 'hello attachment' -Encoding utf8
-$ajson = (curl.exe -s -b "leno_sid=$sidA" -F "_csrf=$csrfA" -F "kind=attachment" -F "image=@$att;filename=测试附件.txt;type=text/plain" ($base + '/media/upload') | Out-String)
+$ajson = (Post-Multipart $alice ($base + '/media/upload') @{ _csrf = $csrfA; kind = 'attachment' } `
+    @{ image = @{ path = $att; name = '测试附件.txt'; type = 'text/plain' } }).Content
 Check 'attachment uploaded' ($ajson -match '"ok":true' -and $ajson -match '/media/files/') ("json=" + $ajson)
 $aurl = [regex]::Match($ajson, '"url":"([^"]+)"').Groups[1].Value
 $r = Get-Page $g $aurl
 Check 'attachment served 200' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode + " url=" + $aurl)
 $disp = ($r.Headers['Content-Disposition'] -join ';')
 Check 'attachment disposition' ($disp -match 'attachment' -and $disp -match "filename\*=UTF-8''") ("disp=" + $disp)
+# 中文文件名必须按 UTF-8 百分号编码（GBK 会变成 %B2%E2…，下载下来是乱码）
+Check 'attachment filename utf8' ($disp -match '%E6%B5%8B%E8%AF%95') ("disp=" + $disp)
 
 $badAtt = Join-Path $env:TEMP 'leno_e2e_bad.html'
 Set-Content -LiteralPath $badAtt -Value '<html>x</html>' -Encoding utf8
@@ -556,6 +585,108 @@ $r = Get-Page $alice '/messages'
 Check 'conversation hidden for alice' (-not ($r.Content -match '>bob<'))
 $r = Get-Page $bob '/messages'
 Check 'conversation kept for bob' ($r.Content -match '>alice<')
+
+# ==================== 8.7 P7：回复编辑/点赞/举报、草稿、已读、板块管理、禁言 ====================
+# 新回复走「先审后发」，顺手验证重新审核通道；拿到 id 后测编辑/点赞/举报
+$r = Post-Form $bob ('/forum/t/' + $tid + '/reply') @{ _csrf = $csrfB; body = 'P7 新回复内容' }
+Check 'p7 reply accepted (pending)' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode)
+$r = Get-Page $admin '/admin/review?kind=reply'
+$p7rid = [regex]::Match($r.Content, '/admin/review/reply/(\d+)').Groups[1].Value
+Check 'p7 reply id parsed' ($p7rid -ne '') ("id=" + $p7rid)
+$r = Post-Form $admin ('/admin/review/reply/' + $p7rid) @{ _csrf = $csrfAd; action = 'publish' }
+Check 'p7 reply approved' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode)
+
+$r = Get-Page $bob ('/forum/t/' + $tid + '/reply/' + $p7rid + '/edit')
+Check 'reply edit page 200' ($r.StatusCode -eq 200 -and $r.Content -match '编辑回复') ("status=" + $r.StatusCode)
+$r = Post-Form $bob ('/forum/t/' + $tid + '/reply/' + $p7rid + '/edit') @{ _csrf = $csrfB; body = 'P7 回复已编辑' }
+Check 'reply edit accepted' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode)
+$r = Get-Page $g ('/forum/t/' + $tid)
+Check 'reply edit visible' ($r.Content -match 'P7 回复已编辑')
+Check 'reply edit marks editor' ($r.Content -match 'fh-edited' -and $r.Content -match '最后由')
+Check 'reply footer quote' ($r.Content -match '引用回复')
+$rb = Get-Page $bob ('/forum/t/' + $tid)
+Check 'reply footer edit link' ($rb.Content -match ('/forum/t/' + $tid + '/reply/' + $p7rid + '/edit'))
+
+$r = Post-Form $alice ('/forum/t/' + $tid + '/vote') @{ _csrf = $csrfA; target_type = 'reply'; target_id = $p7rid }
+Check 'reply vote accepted' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode)
+$r = Get-Page $alice ('/forum/t/' + $tid)
+Check 'reply like counted' ($r.Content -match 'class="link-btn on"[^>]*>赞 1<')
+
+$r = Post-Form $alice '/reports' @{ _csrf = $csrfA; target_type = 'reply'; target_id = $p7rid; reason = 'spam'; detail = '端到端举报补充'; back = '/forum/t/' + $tid }
+Check 'report accepted' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode)
+$r = Get-Page $admin '/admin/reports'
+$repId = [regex]::Match($r.Content, '/admin/reports/(\d+)/handle').Groups[1].Value
+Check 'report id parsed' ($repId -ne '') ("id=" + $repId)
+$r = Post-Form $admin ('/admin/reports/' + $repId + '/handle') @{ _csrf = $csrfAd; status = 'remove' }
+Check 'report remove accepted' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode)
+$r = Get-Page $g ('/forum/t/' + $tid)
+Check 'reported reply removed' (-not ($r.Content -match 'P7 回复已编辑'))
+
+# 服务端草稿：保存 → 新建页回填 → 清除
+$r = Post-Form $alice '/forum/draft' @{ _csrf = $csrfA; category_id = '1'; title = '草稿标题E2E'; body = '草稿正文E2E'; tags = '草稿' }
+Check 'draft saved' ($r.StatusCode -eq 200 -and $r.Content -match '"ok":true') ("status=" + $r.StatusCode)
+$r = Get-Page $alice '/forum/new'
+Check 'draft restored in form' ($r.Content -match '草稿标题E2E')
+$r = Post-Form $alice '/forum/draft/clear' @{ _csrf = $csrfA }
+Check 'draft cleared' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode)
+$r = Get-Page $alice '/forum/new'
+Check 'draft gone after clear' (-not ($r.Content -match '草稿标题E2E'))
+
+# 「有新回复」：bob 先读，管理员再回一条，列表应出现徽章
+$r = Get-Page $bob ('/forum/t/' + $tid)
+Start-Sleep -Milliseconds 1100
+$r = Post-Form $admin ('/forum/t/' + $tid + '/reply') @{ _csrf = $csrfAd; body = 'P7 未读徽章回复' }
+Check 'admin reply published' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode)
+$r = Get-Page $bob '/forum'
+Check 'unread badge on list' ($r.Content -match 'fh-badge new')
+
+$r = Get-Page $alice '/me/topics'
+Check 'my topics page 200' ($r.StatusCode -eq 200 -and $r.Content -match '端到端测试主题') ("status=" + $r.StatusCode)
+
+# 详情页 SEO 头 + 真实 404
+$r = Get-Page $g ('/forum/t/' + $tid)
+Check 'thread has description' ($r.Content -match 'name="description" content="[^"]+"')
+Check 'thread has canonical' ($r.Content -match 'rel="canonical" href="http[^"]*/forum/t/' + $tid)
+Check 'thread has og:title' ($r.Content -match 'property="og:title"')
+$r = Get-Page $g '/forum/t/999999'
+Check 'missing topic 404' ($r.StatusCode -eq 404) ("status=" + $r.StatusCode)
+$r = Get-Page $g '/forum'
+Check 'mobile category nav' ($r.Content -match 'fh-catmobile')
+
+# 后台：板块管理 / 邀请码 / 审核筛选 / 审计 CSV
+$r = Get-Page $admin '/admin/categories'
+Check 'admin categories 200' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode)
+$r = Post-Form $admin '/admin/categories/save' @{ _csrf = $csrfAd; name = '端到端板块'; slug = 'e2e-board'; description = '测试板块'; sort_order = '9' }
+Check 'category saved' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode)
+$r = Get-Page $g '/forum'
+Check 'new category visible' ($r.Content -match '端到端板块')
+$r = Get-Page $admin '/admin/categories'
+# 页面上每个板块都有删除链接 ⇒ 取最大 id（刚建的那个），不能拿第一个（默认板块有主题，会被拒）
+$catIds = [regex]::Matches($r.Content, '/admin/categories/(\d+)/delete') | ForEach-Object { [int]$_.Groups[1].Value }
+$catId = ($catIds | Measure-Object -Maximum).Maximum
+Check 'category id parsed' ($catId -gt 0) ("id=" + $catId)
+$r = Post-Form $admin ('/admin/categories/' + $catId + '/delete') @{ _csrf = $csrfAd }
+Check 'category deleted' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode)
+$r = Get-Page $g '/forum'
+Check 'category gone' (-not ($r.Content -match '端到端板块'))
+
+$r = Get-Page $admin '/admin/invitations'
+Check 'admin invitations 200' ($r.StatusCode -eq 200 -and $r.Content -match '邀请码') ("status=" + $r.StatusCode)
+$r = Get-Page $admin '/admin/review?kind=topic&status=published'
+Check 'review status filter' ($r.Content -match '端到端测试主题' -and $r.Content -match 'value="published" selected')
+$r = Get-Page $admin '/admin/audit.csv'
+Check 'audit csv ok' ($r.StatusCode -eq 200 -and ($r.Headers['Content-Type'] -join ';') -match 'text/csv') ("status=" + $r.StatusCode)
+Check 'audit csv has rows' ($r.Content -match 'forum\.' ) ("")
+
+# 禁言：期间不能发言，解除后恢复
+$r = Post-Form $admin ('/admin/users/' + $bobId) @{ _csrf = $csrfAd; action = 'save'; role = 'user'; status = 'active'; trust = '0'; mute_hours = '1'; ban_hours = '0'; status_reason = '端到端禁言' }
+Check 'user muted' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode)
+$r = Post-Form $bob ('/forum/t/' + $tid + '/reply') @{ _csrf = $csrfB; body = '禁言期间的回复' }
+Check 'muted cannot reply' ($r.StatusCode -eq 400 -and $r.Content -match '禁言') ("status=" + $r.StatusCode)
+$r = Post-Form $admin ('/admin/users/' + $bobId) @{ _csrf = $csrfAd; action = 'save'; role = 'user'; status = 'active'; trust = '0'; mute_hours = '0'; ban_hours = '0' }
+Check 'user unmuted' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode)
+$r = Post-Form $bob ('/forum/t/' + $tid + '/reply') @{ _csrf = $csrfB; body = '解除禁言后的回复' }
+Check 'unmuted can reply again' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode)
 
 # ==================== 9. 退出登录 ====================
 $r = Post-Form $alice '/logout' @{ _csrf = $csrfA }

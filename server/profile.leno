@@ -452,6 +452,11 @@ export func message_send(Dict req, Database db, CurrentUser u, SiteConfig cfg): 
     if not auth.csrf_ok(req, u) or not accounts.same_origin(req, cfg) {
         return http.status(400, "CSRF/来源校验失败")
     }
+    if u.muted { return http.status(403, "账号已被禁言，暂时不能发送私信。") }
+    if not auth.rate_ok(db, "message", auth.rate_key(req, u, cfg.trust_proxy, cfg.trusted_ip_header),
+            auth.MESSAGE_WINDOW, auth.MESSAGE_MAX) {
+        return http.status(429, "私信发送过于频繁，请稍后再试")
+    }
     int to_id = form_int(req, "to_id", 0)
     if to_id <= 0 {
         string uname = strings.trim(form(req, "to"))

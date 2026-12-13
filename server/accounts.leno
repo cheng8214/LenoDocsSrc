@@ -82,7 +82,7 @@ export func login_post(Dict req, Database db, CurrentUser u, SiteConfig cfg, str
     string username = strings.trim(form_value(req, "username"))
     string password = form_value(req, "password")
     if username == "" or password == "" { return login_form(req, u, cfg, "请输入用户名和密码", 400) }
-    Dict r = auth.login_user(db, username, password)
+    Dict r = auth.login_user(db, username, password, ip_hash)
     if not store.int_field(r, "user_id", 0) {
         string err = store.str_field(r, "error", "登录失败")
         if store.str_field(r, "internal", "") != "" { print("[auth] " + _str(r.get("internal", "")) + "\n") }
@@ -225,6 +225,7 @@ export func me_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict 
         + "<p><a class=\"community-btn primary\" href=\"/forum/new\">发帖</a> "
         + "<a class=\"community-btn\" href=\"/u/" + _str(u.id) + "\">我的主页</a> "
         + "<a class=\"community-btn\" href=\"/me/profile\">编辑资料</a> "
+        + "<a class=\"community-btn\" href=\"/me/topics\">我的主题</a> "
         + "<a class=\"community-btn\" href=\"/resources\">资源中心</a> "
         + "<a class=\"community-btn\" href=\"/messages\">私信</a> "
         + "<a class=\"community-btn\" href=\"/me/invite\">邀请好友</a></p>"
@@ -300,11 +301,12 @@ func notice_group_cond(string g): string {
     if g == "reply" { return " AND type IN ('reply','comment_reply')" }
     if g == "message" { return " AND type='message'" }
     if g == "follow" { return " AND type='follow'" }
+    if g == "mention" { return " AND type='mention'" }
     if g == "review" {
         return " AND type IN ('topic_review','reply_review','comment_review','resource_review','topic_moderation')"
     }
     if g == "system" {
-        return " AND type NOT IN ('reply','comment_reply','message','follow','topic_review',"
+        return " AND type NOT IN ('reply','comment_reply','message','follow','mention','topic_review',"
             + "'reply_review','comment_review','resource_review','topic_moderation')"
     }
     return ""
@@ -318,7 +320,7 @@ func notice_count(Database db, int uid, string group): int {
 export func notices_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
     if u.id == 0 { return ui.redirect_see_other("/login") }
     string group = strings.trim(http.query(req, "type", ""))
-    if group != "reply" and group != "message" and group != "follow"
+    if group != "reply" and group != "message" and group != "follow" and group != "mention"
         and group != "review" and group != "system" { group = "" }
     int page = http.queryInt(req, "page", 1)
     if page < 1 { page = 1 }
@@ -355,6 +357,8 @@ export func notices_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): 
         + _str(notice_count(db, u.id, "message")) + "</a>"
     string t2b = "<a class=\"" + (if group == "follow" then "on" else "") + "\" href=\"/notifications?type=follow\">关注 "
         + _str(notice_count(db, u.id, "follow")) + "</a>"
+    string t2c = "<a class=\"" + (if group == "mention" then "on" else "") + "\" href=\"/notifications?type=mention\">提及 "
+        + _str(notice_count(db, u.id, "mention")) + "</a>"
     string t3 = "<a class=\"" + (if group == "review" then "on" else "") + "\" href=\"/notifications?type=review\">审核 "
         + _str(notice_count(db, u.id, "review")) + "</a>"
     string t4 = "<a class=\"" + (if group == "system" then "on" else "") + "\" href=\"/notifications?type=system\">系统 "
@@ -384,7 +388,7 @@ export func notices_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): 
     }
     string body = "<div class=\"page-head\"><h1>通知中心</h1><p>按类型筛选；点开一条即标记已读并跳到对应内容。</p>"
         + mark + "</div>"
-        + "<nav class=\"fh-tabs notice-tabs\">" + t0 + t1 + t2 + t2b + t3 + t4 + "</nav>"
+        + "<nav class=\"fh-tabs notice-tabs\">" + t0 + t1 + t2 + t2b + t2c + t3 + t4 + "</nav>"
         + "<section class=\"community-card\">" + list + pager + "</section>"
     return http.html(ui.page("通知中心", body, u, ""))
 }
