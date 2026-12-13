@@ -37,23 +37,25 @@ export func backup(SiteConfig cfg): string {
 
 // 从标准输入读两行密码，不把密码放到命令行参数或源码里。
 // 若未输入，则生成一次性随机密码并只打印到当前终端，must_change_password=1。
-export func create_admin(SiteConfig cfg, string username): int {
+// password 非空 ⇒ 直接用（无人值守部署：deployd 只能起进程、不能喂 stdin）；
+// 为空才走 stdin / 随机一次性密码的老路径。
+export func create_admin(SiteConfig cfg, string username, string password = ""): int {
     var db = open_community(cfg)
     try {
         store.migrate(db)
         string uname = strings.trim(username)
-        string err = auth.valid_username(uname)
+        string err = auth.valid_username(uname, true)
         if err != "" { throw err }
         Dict old = store.one(db, "SELECT id FROM users WHERE username_norm=?", [strings.to_lower(uname)])
         if old.len() > 0 { throw "用户名已存在；如需重置密码请使用 reset-admin-password" }
         // 非交互/空输入时生成一次性密码，避免阻塞部署脚本。
-        string password = input("")
-        password = strings.trim(password)
-        bool generated = password == ""
-        if generated { password = "Leno-" + crypto.random_hex(12) }
-        err = auth.valid_password(password)
+        var pw = strings.trim(password)
+        if pw == "" { pw = strings.trim(input("")) }
+        bool generated = pw == ""
+        if generated { pw = "Leno-" + crypto.random_hex(12) }
+        err = auth.valid_password(pw)
         if err != "" { throw err }
-        string hash = crypto.hash_password(password)
+        string hash = crypto.hash_password(pw)
         int now = store.now()
         int uid = store.insert(db, "INSERT INTO users"
             + "(username,username_norm,pass_hash,role,status,trust_level,must_change_password,"
@@ -61,27 +63,37 @@ export func create_admin(SiteConfig cfg, string username): int {
             [uname, strings.to_lower(uname), hash, if generated then 1 else 0, now, now, now])
         print("管理员已创建：" + uname + " (id=" + _str(uid) + ")\n")
         if generated {
-            print("一次性密码（只显示这一次，登录后请立即修改）：\n  " + password + "\n")
+            print("一次性密码（只显示这一次，登录后请立即修改）：\n  " + pw + "\n")
         } else {
-            print("请使用刚才输入的密码登录。\n")
+            print("请使用命令行给出的密码登录。\n")
         }
         return uid
     } finally { db.close() }
 }
 
-export func reset_admin_password(SiteConfig cfg, string username): int {
+// password 非空 ⇒ 用它（并清掉 must_change_password，无人值守改密不必再登录一次改）；
+// 为空才生成一次性密码。
+export func reset_admin_password(SiteConfig cfg, string username, string password = ""): int {
     var db = open_community(cfg)
     try {
         store.migrate(db)
         Dict u = store.one(db, "SELECT id,role FROM users WHERE username_norm=?", [strings.to_lower(strings.trim(username))])
         if u.len() == 0 { throw "用户不存在" }
         int uid = store.int_field(u, "id", 0)
-        string password = "Leno-" + crypto.random_hex(12)
-        string hash = crypto.hash_password(password)
-        store.exec(db, "UPDATE users SET pass_hash=?,must_change_password=1,updated_at=? WHERE id=?",
-            [hash, store.now(), uid])
+        var pw = strings.trim(password)
+        bool generated = pw == ""
+        if generated { pw = "Leno-" + crypto.random_hex(12) }
+        string err = auth.valid_password(pw)
+        if err != "" { throw err }
+        string hash = crypto.hash_password(pw)
+        store.exec(db, "UPDATE users SET pass_hash=?,must_change_password=?,updated_at=? WHERE id=?",
+            [hash, if generated then 1 else 0, store.now(), uid])
         auth.revoke_all(db, uid)
-        print("一次性新密码（只显示这一次）：\n  " + password + "\n")
+        if generated {
+            print("一次性新密码（只显示这一次）：\n  " + pw + "\n")
+        } else {
+            print("密码已重置：" + strings.trim(username) + "（旧会话已全部失效）\n")
+        }
         return uid
     } finally { db.close() }
 }
@@ -106,7 +118,7 @@ export func bootstrap_admin(SiteConfig cfg): string {
         if colon <= 0 { throw "admin_bootstrap.txt 需要一行 `用户名:密码`" }
         string uname = strings.trim(text.slice(0, colon - 1))
         string password = strings.trim(text.slice(colon + 1, text.len() - 1))
-        string err = auth.valid_username(uname)
+        string err = auth.valid_username(uname, true)
         if err != "" { throw "引导文件用户名不合法：" + err }
         if auth.valid_password(password) != "" { throw "引导文件密码不合法：至少 10 个字符" }
         string hash = crypto.hash_password(password)

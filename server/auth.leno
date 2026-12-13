@@ -45,7 +45,9 @@ func hash_token(string token): string { return crypto.sha256(token) }
 
 func norm_name(string name): string { return strings.to_lower(name) }
 
-export func valid_username(string name): string {
+// allow_reserved=true 只给"服务器本地 CLI"用（create-admin）：保留名是防网页注册冒充，
+//   站点所有者要求管理员就叫 admin 时，命令行创建必须放行（2026-12-13）。
+export func valid_username(string name, bool allow_reserved = false): string {
     int n = name.len()
     if n < 3 or n > 20 { return "用户名需为 3–20 个字符" }
     var name_bytes = strings.to_bytes(name)
@@ -53,6 +55,7 @@ export func valid_username(string name): string {
         if (b >= 48 and b <= 57) or (b >= 65 and b <= 90) or (b >= 97 and b <= 122) or b == 95 { continue }
         return "用户名只能包含字母、数字和下划线"
     }
+    if allow_reserved { return "" }
     string lower = norm_name(name)
     if lower == "admin" or lower == "administrator" or lower == "moderator" or lower == "leno" or lower == "system" {
         return "该用户名为保留名称"

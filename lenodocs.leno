@@ -426,12 +426,12 @@ main() {
                 if cmd == "migrate" { maintenance.migrate(g_cfg) }
                 if cmd == "backup" { maintenance.backup(g_cfg) }
                 if cmd == "create-admin" {
-                    if args.len() < 2 { print("用法：lenodocs.leno create-admin <用户名>\n"); return }
-                    maintenance.create_admin(g_cfg, _str(args[1]))
+                    if args.len() < 2 { print("用法：lenodocs.leno create-admin <用户名> [密码]\n"); return }
+                    maintenance.create_admin(g_cfg, _str(args[1]), if args.len() > 2 then _str(args[2]) else "")
                 }
                 if cmd == "reset-admin-password" {
-                    if args.len() < 2 { print("用法：lenodocs.leno reset-admin-password <用户名>\n"); return }
-                    maintenance.reset_admin_password(g_cfg, _str(args[1]))
+                    if args.len() < 2 { print("用法：lenodocs.leno reset-admin-password <用户名> [密码]\n"); return }
+                    maintenance.reset_admin_password(g_cfg, _str(args[1]), if args.len() > 2 then _str(args[2]) else "")
                 }
             } catch e {
                 print("[维护命令失败] " + _str(e) + "\n")

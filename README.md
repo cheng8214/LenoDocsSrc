@@ -106,6 +106,7 @@ server/
 d:\CLeno\Leno\build\leno.exe lenodocs.leno                 :: 默认 8080，可按 端口 主机 线程数 覆盖
 d:\CLeno\Leno\build\leno.exe lenodocs.leno 8123 0.0.0.0 4  :: 端口、监听地址、worker 数
 echo 密码 | d:\CLeno\Leno\build\leno.exe lenodocs.leno create-admin root
+d:\CLeno\Leno\build\leno.exe lenodocs.leno create-admin admin 密码   :: 也可把密码作为第二个参数（无人值守部署用）
 d:\CLeno\Leno\build\leno.exe lenodocs.leno backup          :: 在线备份（VACUUM INTO + integrity_check）
 ```
 
