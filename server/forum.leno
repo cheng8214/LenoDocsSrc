@@ -174,46 +174,8 @@ func images_from_field(string raw): Array[string] {
     return out
 }
 
-// 抽取正文里的外链目标（Markdown ](url) 与裸 http(s)://），供"编辑引入新链接才重新送审"判断。
-// 只做启发式：目的不是完整解析 Markdown，而是拦住"先过审、再偷换成广告/钓鱼链接"。
-func link_targets(string body): Array[string] {
-    Array[string] out = []
-    string flat = strings.replace(strings.replace(body, "\n", " "), "\t", " ")
-    for strings.split(flat, " ") to tok {
-        string s = strings.trim(tok)
-        if s == "" { continue }
-        int p = strings.find(s, "](")
-        if p >= 0 and p + 2 < s.len() { s = strings.slice(s, p + 2, s.len() - 1) }
-        if not (strings.starts_with(s, "http://") or strings.starts_with(s, "https://")
-                or strings.starts_with(s, "www.")) {
-            continue
-        }
-        int e = s.len()
-        while e > 0 {
-            string last = strings.slice(s, e - 1, e - 1)
-            if last == ")" or last == "]" or last == "\"" or last == "," or last == "." {
-                e = e - 1
-            } else {
-                break
-            }
-        }
-        if e > 0 { out.add(strings.slice(s, 0, e - 1)) }
-    }
-    return out
-}
-
-// 新正文里是否出现了老正文没有的外链：有 ⇒ 视为"实质内容变更"，需要重新过审。
-func introduces_links(string old_body, string new_body): bool {
-    Array[string] old = link_targets(old_body)
-    for link_targets(new_body) to t {
-        bool seen = false
-        for old to o {
-            if o == t { seen = true }
-        }
-        if not seen { return true }
-    }
-    return false
-}
+// （2026-12-14 删除 link_targets / introduces_links：它们只服务于"编辑引入新外链就重新送审"，
+//   先审后发取消后这条规则不复存在，留着是无用代码。）
 
 // 等级名（对应积分，FlintHub 那种"骨干会员"徽章）；Lv.6 起用金色
 func level_name(int lv): string {
@@ -375,7 +337,7 @@ func can_edit_topic(Dict t, CurrentUser u): bool {
     if is_topic_mod(t, u) { return true }
     if u.id != store.int_field(t, "author_id", 0) { return false }
     string st = store.str_field(t, "status", "")
-    // 作者可改已发布/待审/被驳回的主题（驳回后编辑即重新送审）；已隐藏/已删只能版主处理。
+    // 作者可改已发布/待审/被驳回的主题（待审或驳回的主题编辑后直接转为已发布）；已隐藏/已删只能版主处理。
     return st == "published" or st == "pending" or st == "rejected"
 }
 
@@ -695,7 +657,7 @@ func quick_reply_html(Array[Dict] cats, CurrentUser u, int default_cid): string 
         + "<textarea name=\"body\" rows=\"6\" placeholder=\"正文（2–20000 字符，支持 Markdown）\""
         + " minlength=\"2\" maxlength=\"20000\" required></textarea>"
         + media_input()
-        + "<div class=\"bbs-quick-foot\"><span class=\"bbs-quick-hint\">支持 Markdown；新用户的主题需要审核</span>"
+        + "<div class=\"bbs-quick-foot\"><span class=\"bbs-quick-hint\">支持 Markdown；发布后立即可见</span>"
         + "<a class=\"bbs-quick-adv\" href=\"/forum/new\">高级模式</a>"
         + "<button class=\"bbs-post-btn\" type=\"submit\">发表主题</button></div></form></section>"
 }
@@ -926,7 +888,7 @@ export func forum_index(Dict req, Database db, CurrentUser u, SiteConfig cfg): D
         "value", "")
     Array[string] main_col = []
     // PRG 成功提示（原先 ?created=1 等参数从不读取，提交后页面没有任何反馈）
-    if http.query(req, "created", "") != "" { main_col.add(ui.ok_box("主题已提交；需要审核的主题通过后才会公开。")) }
+    if http.query(req, "created", "") != "" { main_col.add(ui.ok_box("主题已发布。")) }
     if http.query(req, "updated", "") != "" { main_col.add(ui.ok_box("修改已保存。")) }
     if http.query(req, "deleted", "") != "" { main_col.add(ui.ok_box("内容已删除。")) }
     if http.query(req, "moderated", "") != "" { main_col.add(ui.ok_box("版主操作已执行。")) }
@@ -1170,8 +1132,10 @@ export func new_topic_post(Dict req, Database db, CurrentUser u, SiteConfig cfg)
     }
     if error_msg != "" { return new_topic_response(u, cats, title, body, tags_raw, cid, error_msg, 400) }
 
-    string status = "pending"
-    if u.trust_level > 0 or auth.can_moderate(u) { status = "published" }
+    // ★ 2026-12-14 用户明确要求：**不再先审后发**，发帖/回复立即生效。
+    //   原来的 `trust_level > 0` 才免审，等于所有新用户都要等版主过一遍；
+    //   现在改由"发布即公开 + 违规由管理员删除/隐藏"来控制（配合已有的发帖限流与举报）。
+    string status = "published"
     int now = store.now()
     // insert + 摘要 + 标签必须在同一事务里：中途失败会留下"有标题没标签/没摘要"的半条主题。
     int id = 0
@@ -1261,7 +1225,7 @@ export func preview(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict 
 func reply_form_html(Dict t, CurrentUser u, int reply_to, Database db): string {
     int topic_id = store.int_field(t, "id", 0)
     if u.id == 0 {
-        return "<p class=\"community-muted\"><a href=\"/login\">登录</a> 后参与讨论。新用户回复需要审核。</p>"
+        return "<p class=\"community-muted\"><a href=\"/login\">登录</a> 后参与讨论。</p>"
     }
     bool locked = store.int_field(t, "locked", 0) == 1
     bool category_locked = store.int_field(t, "category_locked", 0) == 1
@@ -1467,7 +1431,7 @@ export func topic_detail(Dict req, Database db, CurrentUser u, SiteConfig cfg): 
         main_parts.add(moderation_panel_html(t, cats, u))
     }
     // PRG 成功提示（详情页原先同样不读取 ?created=1 等参数）
-    if http.query(req, "created", "") != "" { main_parts.add(ui.ok_box("主题已提交；需要审核的主题通过后才会公开。")) }
+    if http.query(req, "created", "") != "" { main_parts.add(ui.ok_box("主题已发布。")) }
     if http.query(req, "updated", "") != "" { main_parts.add(ui.ok_box("修改已保存。")) }
     if http.query(req, "deleted", "") != "" { main_parts.add(ui.ok_box("内容已删除。")) }
     if http.query(req, "moderated", "") != "" { main_parts.add(ui.ok_box("版主操作已执行。")) }
@@ -1669,8 +1633,10 @@ export func reply_post(Dict req, Database db, CurrentUser u, SiteConfig cfg): Di
         }
     }
 
-    string status = "pending"
-    if u.trust_level > 0 or auth.can_moderate(u) { status = "published" }
+    // ★ 2026-12-14 用户明确要求：**不再先审后发**，发帖/回复立即生效。
+    //   原来的 `trust_level > 0` 才免审，等于所有新用户都要等版主过一遍；
+    //   现在改由"发布即公开 + 违规由管理员删除/隐藏"来控制（配合已有的发帖限流与举报）。
+    string status = "published"
     int now = store.now()
     int rid = 0
     try { store.exec(db, "BEGIN IMMEDIATE", []) }
@@ -1744,7 +1710,7 @@ export func reply_edit_page(Dict req, Database db, CurrentUser u, SiteConfig cfg
     if u.id != store.int_field(r, "author_id", 0) and not is_topic_mod(r, u) { return ui.forbid(u) }
     string body_html = "<section class=\"community-card narrow\"><h1>编辑回复</h1>"
         + "<p class=\"community-muted\">回复 #" + _str(rid) + " · 主题 #" + _str(topic_id)
-        + "；非版主修改已发布回复会重新进入审核。</p>"
+        + "；保存后立即生效。</p>"
         + "<form method=\"post\" action=\"/forum/t/" + _str(topic_id) + "/reply/" + _str(rid)
         + "/edit\" class=\"community-form\">" + ui.csrf_field(u)
         + "<label>正文" + editor_toolbar()
@@ -1771,12 +1737,10 @@ export func reply_edit_post(Dict req, Database db, CurrentUser u, SiteConfig cfg
     bool mod = is_topic_mod(r, u)
     if u.id != store.int_field(r, "author_id", 0) and not mod { return ui.forbid(u) }
     string old_status = store.str_field(r, "status", "")
-    // 同主题编辑：只有新增外链才重新审核，普通文字修改保持发布。
+    // ★ 2026-12-14：编辑不再触发重新送审（先审后发已取消）。
+    //   历史遗留的 pending/rejected 回复被改一次就转正;版主隐藏(hidden)的不在此列。
     string new_status = old_status
-    if not mod and u.trust_level == 0 and old_status == "published"
-            and introduces_links(store.str_field(r, "body", ""), body) {
-        new_status = "pending"
-    }
+    if old_status == "pending" or old_status == "rejected" { new_status = "published" }
     int now = store.now()
     try { store.exec(db, "BEGIN IMMEDIATE", []) }
     catch e { return http.status(500, "保存失败：数据库繁忙") }
@@ -1832,7 +1796,7 @@ export func my_topics_page(Dict req, Database db, CurrentUser u, SiteConfig cfg)
             + "<th>板块</th><th>状态</th><th>创建时间</th><th>审核备注</th><th>操作</th></tr></thead><tbody>"
             + strings.join(rows, "") + "</tbody></table></div>"
     }
-    string body = "<h1>我的主题</h1><p class=\"community-muted\">被驳回的主题可以直接编辑后重新提交审核。</p>"
+    string body = "<h1>我的主题</h1><p class=\"community-muted\">历史遗留的待审/被驳回主题，编辑一次即会重新发布。</p>"
         + list
     return http.html(ui.page("我的主题", body, u, "forum"))
 }
@@ -2211,15 +2175,10 @@ export func edit_post(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dic
             "/forum/t/" + _str(id) + "/edit", "编辑主题", id)
     }
     string old_status = store.str_field(t, "status", "")
+    // ★ 2026-12-14：编辑不再重新送审（先审后发已取消）。
+    //   历史遗留的 pending/rejected 主题改一次就转正;版主隐藏(hidden)/已删(deleted)不动。
     string new_status = old_status
-    // 普通用户改已发布主题 ⇒ 只有"新增外链/图片"这类实质变更才重新送审，堵住"先审过再换内容"；
-    //   纯文字润色不打断发布（否则每改一个错别字都要等审核，体验太差）。
-    if not mod and u.trust_level == 0 and old_status == "published"
-            and introduces_links(store.str_field(t, "body", ""), body) {
-        new_status = "pending"
-    }
-    // 被驳回的主题编辑后重新送审。
-    if old_status == "rejected" { new_status = "pending" }
+    if old_status == "pending" or old_status == "rejected" { new_status = "published" }
     try { store.exec(db, "BEGIN IMMEDIATE", []) }
     catch e { return http.status(500, "保存失败：数据库繁忙") }
     try {

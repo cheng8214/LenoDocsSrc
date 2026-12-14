@@ -57,7 +57,7 @@ func register_form(Dict req, CurrentUser u, SiteConfig cfg, string msg, int stat
         + "<span class=\"auth-wordmark\">Leno 社区</span></div>"
         + "<h2>欢迎来到 Leno 开发者社区</h2>"
         + "<p>这里是中文 Leno 文档站自带的社区：可以提问、贴代码、分享模块和资源。"
-        + "发帖先审后发，所以请把话说完整、把代码贴全。</p>"
+        + "发帖和评论保存后立即可见，所以请把话说完整、贴代码时标明语言。</p>"
         + "<dl class=\"auth-facts\">"
         + "<dt>" + icons.icon("server") + "服务端</dt><dd>Leno + LenoHTTP</dd>"
         + "<dt>" + icons.icon("database") + "数据库</dt><dd>SQLite（WAL）</dd>"
@@ -65,7 +65,7 @@ func register_form(Dict req, CurrentUser u, SiteConfig cfg, string msg, int stat
         + "<dt>" + icons.icon("code") + "前端</dt><dd>原生 JS + CSS，无框架</dd>"
         + "</dl></aside>"
         + "<div class=\"auth-body\"><h1>注册</h1>"
-        + "<p class=\"auth-lead\">注册后可以发帖、评论和上传资源；新用户首次发布的内容需要审核。</p>"
+        + "<p class=\"auth-lead\">注册后可以发帖、评论和上传资源；发布即公开，违规内容由管理员删除。</p>"
         + ui.error_box(msg)
         + "<form method=\"post\" action=\"/register\" class=\"community-form\">"
         + "<label>用户名（3–20 位字母、数字、下划线）<input name=\"username\" autocomplete=\"username\" "

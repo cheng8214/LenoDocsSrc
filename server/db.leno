@@ -116,7 +116,7 @@ export func str_field(Dict row, string key, string def): string {
 
 func migration_v1(Database db) {
     // 状态：draft/pending/published/rejected/hidden/deleted；
-    // 用户信任级别：0 普通（先审后发），1 可信（免初审）。
+    // 用户信任级别：0 普通 / 1 可信（2026-12-14 起不再用于发帖审核门槛，仅作展示与运营标记）。
     exec(db, "CREATE TABLE users ("
         + "id INTEGER PRIMARY KEY AUTOINCREMENT,"
         + "username TEXT NOT NULL UNIQUE,"

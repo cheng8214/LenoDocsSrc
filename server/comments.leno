@@ -59,8 +59,9 @@ export func create_comment(Dict req, Database db, CurrentUser u, SiteConfig cfg)
             return http.status(400, "回复的评论不属于该目标")
         }
     }
-    string status = "pending"
-    if u.trust_level > 0 or auth.can_moderate(u) { status = "published" }
+    // ★ 2026-12-14 用户明确要求：评论不再先审后发，提交即可见。
+    //   违规评论由作者本人或管理员删除（delete_comment 已是软删除）。
+    string status = "published"
     int cid = store.insert(db, "INSERT INTO comments"
         + "(target_type,target_id,parent_id,author_id,body,status,created_at)"
         + " VALUES (?,?,?,?,?,?,?)",
@@ -112,7 +113,7 @@ export func comments_html(Database db, string target_type, int target_id, string
         [target_type, target_id, auth.can_moderate(u), u.id])
     Array[string] out = ["<section class=\"community-card comments\"><h2>评论</h2>"]
     if u.id == 0 {
-        out.add("<p class=\"community-muted\"><a href=\"/login\">登录</a> 后参与讨论。新用户评论需审核。</p>")
+        out.add("<p class=\"community-muted\"><a href=\"/login\">登录</a> 后参与讨论。</p>")
     } else {
         out.add("<form method=\"post\" action=\"/comments\" class=\"community-form\">" + ui.csrf_field(u)
             + "<input type=\"hidden\" name=\"target_type\" value=\"" + http.esc(target_type) + "\">"
