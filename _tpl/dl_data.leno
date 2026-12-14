@@ -16,22 +16,22 @@ export struct DlFile {
     string sha256 = ""    // 小写十六进制；"" = 不显示校验值
 }
 
-export var VERSION = "0.4.0"
-export var DATE = "2026-12-05"
-export var TITLE = "LenoTar 新模块 + 原生压缩 / 图像 / 加密核"
+export var VERSION = "0.5.0"
+export var DATE = "2026-12-14"
+export var TITLE = "`.ui` 声明式界面 + LenoSDL3 编辑器套件"
 
 // 这一版的关键点（下载页与首页都用它；写 4~6 条就够，细节留给 Releases 页）
 export var NOTES = [
-    "新模块 LenoTar（tar / tar.gz）；LenoZip 新增 list()：只读中央目录，不解压就能列包内清单",
-    "原生压缩 / 图像：LenoZlib 接入 zlib 1.3.1（Zip 大包提速 10 倍+）；LenoImage 切 stb_image，补 GIF / WebP / JPEG(EXIF) / BMP",
-    "LenoCrypto 算法下沉 crypto_native.dll：CSPRNG / HKDF / ChaCha20-Poly1305 / RSA / TEA / Speck 等",
-    "LenoSDL3 去掉 SDL3_image 依赖（纹理直传 + 动画走 LenoImage）；UI 字号缩放、缺字回退、msgBoxIn 浮层确认框",
-    "100+ 静默错误修复：ffi / io / files / rands / regexs / sqlite / asyncs / dirs / 泛型校验 / 顶层循环变量赋值导致的编译器崩溃",
-    "字节码与模块缓存版本未变（v3.2.44 / v60）—— 旧 .lenb 仍可直接跑；-p 打包内嵌 VM 换了，需重打",
+    "LenoSDL3 新增 .ui 声明式界面：窗口结构写 JSON，代码只写行为；支持窗口内浮层与真对话框（模态 / 非模态）",
+    "编辑器能力套件：代码折叠、行号栏书签、内建补全、行内色块 + 取色器、查找、撤销分组；事件 / 焦点路由重构，弹层统一画序",
+    "TabControl 可关闭 + 拖拽重排 + 溢出横向滚动；TitleBar 矢量图标 / DWM 阴影；TreeView 行内重命名",
+    "模块：LenoCrypto 密码哈希（PBKDF2）、LenoHTTP Cookie 选项 + 静态分发只接受 GET/HEAD、LenoSqlite 备份、LenoMarkdown 安全渲染",
+    "语言：插值串支持 {{ }} 字面花括号；方法 / 成员 / 常量数上限 255 → 65535；定义表动态扩容",
+    "字节码与模块缓存版本变了（v3.2.47 / v64）—— 旧 .lenb 自动失效重编译；-p 打包产物请重打",
 ]
 
 export var FILES = [
-    new DlFile(os = "Windows x64", name = "LenoLang-v0.4.0-win64.zip",
+    new DlFile(os = "Windows x64", name = "LenoLang-v0.5.0-win64.zip",
                kind = "免安装压缩包",
-               sha256 = "38e106decf7cb3daeda2c13f00a9c33e53d83f8bf9966575e368371cd8b5b59f"),
+               sha256 = "3c2cc0777ec9652ee4674d6905baf54de1e2ba71fcf107a1a3ba2636f907c4a0"),
 ]
