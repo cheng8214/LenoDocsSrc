@@ -12,18 +12,19 @@
 | 东西 | 说明 |
 | --- | --- |
 | `leno.exe` | Leno 编译器/运行器（假定已在 PATH；没有就写完整路径，如 `D:\CLeno\Leno\build\leno.exe`） |
-| `leno_pm\` | 客户端源码目录（在 Leno 仓库根目录下）：`main.leno` + `lib/*.leno`，纯 Leno 实现 |
+| `lenopm.exe` | 包管理 CLI 单文件版，和 `leno.exe` 放在同一目录即可直接执行 `lenopm`；源码在独立目录/仓库 `lenopm`（入口 `lenopm.leno` + `lib/*.leno`，纯 Leno 实现） |
 | 网络 | 能访问官网注册表 `https://s4.v100.vip:19416`（或你自己的本地注册表） |
 | 官网账号 | 在官网注册一个账号（发布包需要登录；搜索/安装不需要登录） |
 
-> 下文命令默认在 Leno 仓库根目录执行，`leno_pm\main.leno` 是相对路径；
-> 若在别处执行，请把 `leno_pm\main.leno` 换成绝对路径（如 `D:\CLeno\Leno\leno_pm\main.leno`）。
+> 下文命令直接使用 `lenopm ...`（单文件 `lenopm.exe` 已与 `leno.exe` 同目录并在 PATH 中）。
+> 若从源码运行，用 `leno lenopm\lenopm.leno ...` 等价替代；重新打包单文件：
+> `cd lenopm && leno -p --onefile lenopm.leno`，产物是 `dist\lenopm.exe`，复制到 `leno.exe` 同目录即可。
 > 官网已有账号可直接 `login`；没有的话打开 <https://s4.v100.vip:19416/register> 注册。
 
 `lenopm` 的整体结构：
 
 ```text
-lenopm CLI（leno_pm/main.leno + lib/*.leno，纯 Leno）
+lenopm CLI（lenopm.leno + lib/*.leno，纯 Leno；单文件 lenopm.exe 与 leno.exe 同目录）
    │  HTTP JSON / multipart / 下载 tar.gz
    ▼
 官网服务端（LenoDocsSrc/server/pm.leno，路由 /api/pm/*）
@@ -35,8 +36,8 @@ lenopm CLI（leno_pm/main.leno + lib/*.leno，纯 Leno）
 先确认客户端能跑、服务可达：
 
 ```bat
-leno leno_pm\main.leno --version
-leno leno_pm\main.leno ping
+lenopm --version
+lenopm ping
 ```
 
 预期输出：
@@ -53,7 +54,7 @@ OK  https://s4.v100.vip:19416  service=leno-pm  version=1
 ### 1.1 登录
 
 ```bat
-leno leno_pm\main.leno login alice
+lenopm login alice
 ```
 
 会提示 `Password: ` 输入密码（不回显保护由终端决定；也可以把密码写在第二个参数里，或用环境变量 `LENO_PM_PASSWORD` 避免交互）。
@@ -61,10 +62,10 @@ leno leno_pm\main.leno login alice
 ```bat
 :: 方式二：密码走环境变量（适合脚本/CI）
 set LENO_PM_PASSWORD=你的密码
-leno leno_pm\main.leno login alice
+lenopm login alice
 
 :: 方式三：密码作为参数（注意命令历史里会留下）
-leno leno_pm\main.leno login alice 你的密码
+lenopm login alice 你的密码
 ```
 
 登录成功后：
@@ -76,7 +77,7 @@ leno leno_pm\main.leno login alice 你的密码
 查看当前登录身份：
 
 ```bat
-leno leno_pm\main.leno whoami
+lenopm whoami
 ```
 
 ```text
@@ -86,7 +87,7 @@ alice (role=user, id=2) @ https://s4.v100.vip:19416
 退出登录（会请求服务端吊销当前 token，并清除本地记录）：
 
 ```bat
-leno leno_pm\main.leno logout
+lenopm logout
 ```
 
 > 本地测试注册表与官网的 token 互不影响：它们分别以 `http://127.0.0.1:8095`、`https://s4.v100.vip:19416` 为键存进同一个 `pm_auth.json`。
@@ -157,7 +158,7 @@ leno --check lib/hello-pkg.leno
 仍在包目录 `hello-pkg\` 下：
 
 ```bat
-leno leno_pm\main.leno publish
+lenopm publish
 ```
 
 实际流程：读取当前目录 `leno.toml` → 把目录打成 `tar.gz`（跳过 `.git`/`.lenocache`/`dist`/`build`/`node_modules` 等）→ 上传到 `/api/pm/publish`。
@@ -196,7 +197,7 @@ export func mul(int a, int b): int { return a * b }
 再发布一次：
 
 ```bat
-leno leno_pm\main.leno publish
+lenopm publish
 ```
 
 ```text
@@ -214,7 +215,7 @@ leno leno_pm\main.leno publish
 ## 4. 搜索与查看包
 
 ```bat
-leno leno_pm\main.leno search hello
+lenopm search hello
 ```
 
 ```text
@@ -230,7 +231,7 @@ hello-pkg   0.2.0      A Leno package
 查看详情与所有版本：
 
 ```bat
-leno leno_pm\main.leno info hello-pkg
+lenopm info hello-pkg
 ```
 
 ```text
@@ -254,7 +255,7 @@ A Leno package
 ### 5.1 安装
 
 ```bat
-leno leno_pm\main.leno install hello-pkg
+lenopm install hello-pkg
 ```
 
 ```text
@@ -275,7 +276,7 @@ leno leno_pm\main.leno install hello-pkg
 查看已安装列表：
 
 ```bat
-leno leno_pm\main.leno list
+lenopm list
 ```
 
 ```text
@@ -317,11 +318,11 @@ Hello, Leno!
 
 ```bat
 :: 精确安装 0.1.0（覆盖本地当前版本）
-leno leno_pm\main.leno install hello-pkg@0.1.0
-leno leno_pm\main.leno list
+lenopm install hello-pkg@0.1.0
+lenopm list
 
 :: 再切回最新可用版本
-leno leno_pm\main.leno install hello-pkg
+lenopm install hello-pkg
 ```
 
 本地缓存按包名只保留**一个**版本：`~/.leno/pkgs/hello-pkg/`。需要换版本就重新 `install <包名>@<版本>`。
@@ -371,7 +372,7 @@ export func label(): string {
 
 ```bat
 leno --check lib/hello-app.leno
-leno leno_pm\main.leno publish
+lenopm publish
 ```
 
 ### 6.2 项目里一键安装依赖
@@ -390,7 +391,7 @@ hello-app = ">=0.1.0"
 在该目录下运行：
 
 ```bat
-leno leno_pm\main.leno install
+lenopm install
 ```
 
 实际过程：读取 `./leno.toml` 的 `[dependencies]` → 对每个依赖按版本约束选最高未撤回版本 → 下载安装 → 读包内 `leno.toml` 的 `[dependencies]` **递归安装传递依赖** → 写 `leno.lock`。
@@ -426,7 +427,7 @@ sha256 = "..."
 
 两个容易踩的点：
 
-- **已安装且满足约束的依赖会被跳过**（不会自动升级）；要升级就先 `leno leno_pm\main.leno install <包名>`（显式安装会重新下载并替换）。
+- **已安装且满足约束的依赖会被跳过**（不会自动升级）；要升级就先 `lenopm install <包名>`（显式安装会重新下载并替换）。
 - `[dependency-sources]`（旧的 Git 源配置）**不再使用**；依赖只从注册表解析，版本约束写在 `[dependencies]` 里即可。
 
 ### 6.3 版本约束写法
@@ -448,7 +449,7 @@ sha256 = "..."
 ### 7.1 撤回（yank）
 
 ```bat
-leno leno_pm\main.leno yank hello-pkg@0.1.0
+lenopm yank hello-pkg@0.1.0
 ```
 
 - 只有包所有者或管理员可以撤回（否则 403）；
@@ -459,8 +460,8 @@ leno leno_pm\main.leno yank hello-pkg@0.1.0
 验证撤回效果：
 
 ```bat
-leno leno_pm\main.leno info hello-pkg
-leno leno_pm\main.leno install hello-pkg@0.1.0
+lenopm info hello-pkg
+lenopm install hello-pkg@0.1.0
 ```
 
 ```text
@@ -470,7 +471,7 @@ leno leno_pm\main.leno install hello-pkg@0.1.0
 ### 7.2 卸载
 
 ```bat
-leno leno_pm\main.leno uninstall hello-pkg
+lenopm uninstall hello-pkg
 ```
 
 只会删除本地缓存目录 `~/.leno/pkgs/hello-pkg`，不会影响注册表上的已发布内容。
@@ -508,18 +509,18 @@ $env:DOCS_COOKIE_SECURE = '0'
 另开一个终端验证：
 
 ```bat
-leno leno_pm\main.leno ping --registry http://127.0.0.1:8095
-leno leno_pm\main.leno login admin LocalPass12345! --registry http://127.0.0.1:8095
-leno leno_pm\main.leno publish D:\path\to\hello-pkg --registry http://127.0.0.1:8095
-leno leno_pm\main.leno install hello-pkg --registry http://127.0.0.1:8095
+lenopm ping --registry http://127.0.0.1:8095
+lenopm login admin LocalPass12345! --registry http://127.0.0.1:8095
+lenopm publish D:\path\to\hello-pkg --registry http://127.0.0.1:8095
+lenopm install hello-pkg --registry http://127.0.0.1:8095
 ```
 
 也可以用环境变量省掉每次都写 `--registry`：
 
 ```bat
 set LENO_PM_REGISTRY=http://127.0.0.1:8095
-leno leno_pm\main.leno ping
-leno leno_pm\main.leno search
+lenopm ping
+lenopm search
 ```
 
 优先级：`--registry <URL>` / `--registry=<URL>` > 环境变量 `LENO_PM_REGISTRY` > `<LENO_HOME>\pm_config.json` 的 `registry` 字段 > 默认官网地址。
@@ -569,9 +570,9 @@ set USERPROFILE=D:\tmp\leno-user
 
 | 旧用法 | 新用法 |
 | --- | --- |
-| `leno --install my-pkg`（本地目录复制到缓存） | `leno leno_pm\main.leno publish` 发布到注册表，再 `leno leno_pm\main.leno install my-pkg` |
+| `leno --install my-pkg`（本地目录复制到缓存） | `lenopm publish` 发布到注册表，再 `lenopm install my-pkg` |
 | `leno --install gitee:user/my-pkg` | 把仓库里的包用 `publish` 发布一次（包所有者），之后任何人 `install my-pkg` |
-| `leno --install`（按 `leno.toml` 的 `[dependencies]` + `[dependency-sources]`） | `leno leno_pm\main.leno install`（按 `[dependencies]` 版本约束从注册表安装并写 `leno.lock`） |
+| `leno --install`（按 `leno.toml` 的 `[dependencies]` + `[dependency-sources]`） | `lenopm install`（按 `[dependencies]` 版本约束从注册表安装并写 `leno.lock`） |
 | 重复 `--install` 覆盖同名包 | 发布新版本（版本号不可重复）；本地用 `install <包名>` 升级，或用 `install <包名>@<版本>` 切版本 |
 | `[dependency-sources]` 配 Git 源 | 不再需要；删掉即可，依赖只写 `[dependencies]` |
 | `leno --init my-pkg` | 保留不变 |
@@ -582,14 +583,14 @@ set USERPROFILE=D:\tmp\leno-user
 
 | 现象 | 原因 / 处理 |
 | --- | --- |
-| `错误: --install 已移除...` | 用 `leno leno_pm\main.leno install ...` 替代（见第 9 节） |
+| `错误: --install 已移除...` | 用 `lenopm install ...` 替代（见第 9 节） |
 | `包名不合法（2–64 位小写字母/数字/_/-...）` | 包名只能小写字母/数字/`_`/`-`，且首字符是字母或数字 |
 | `版本号不合法（需为 major.minor.patch...）` | 改成 `0.1.0` 这样的三段数字（可带 `-pre`/`+build`） |
 | `该包由其他用户所有...` | 包名被占用或不是你的包：换包名，或让所有者发新版本 |
 | `版本已存在，不能覆盖` | 改 `leno.toml` 的 `version` 后重新 `publish` |
 | `未登录或 token 无效，请先运行 lenopm login` | token 过期/被吊销/换了注册表地址：重新 `login`（登录按注册表地址分别保存） |
 | `找不到满足条件的版本` | 用 `info <包名>` 看可用版本；确认约束写法（第 6.3 节）且目标版本没被撤回 |
-| `install` 后不是最新版本 | 已安装且满足约束的依赖会被跳过；显式运行 `leno leno_pm\main.leno install <包名>` 强制更新 |
+| `install` 后不是最新版本 | 已安装且满足约束的依赖会被跳过；显式运行 `lenopm install <包名>` 强制更新 |
 | `校验和不匹配` | 下载内容与注册表记录不一致（网络/文件被改），重试；持续失败联系注册表管理员 |
 | `归档超过允许大小` / 413 | 服务端默认单包上限 4MB（可调到 8MB）：清理 `build/`、`dist/`、大文件后重发 |
 | 已更新包但程序还跑旧代码 | 删掉项目目录的 `.lenocache\` 再运行，强制重新编译入口与模块 |
@@ -600,7 +601,7 @@ set USERPROFILE=D:\tmp\leno-user
 
 ## 11. 命令 / 选项 / 环境变量速查
 
-**命令**（完整用法见 `leno leno_pm\main.leno --help`）：
+**命令**（完整用法见 `lenopm --help`）：
 
 ```text
 ping                              探测注册表服务
@@ -643,7 +644,7 @@ list                              列出已安装的包
 3. `search demo` / `info demo-lib`
 4. `install demo-lib` → 写一个 `main.leno` 用 `import "demo-lib" as demo_lib` 调它的函数
 5. 建 `demo-app`，在 `leno.toml` 写 `[dependencies] demo-lib = ">=0.2.0"`，发布 `demo-app`
-6. 新目录写 `leno.toml` 依赖 `demo-app`，运行 `leno leno_pm\main.leno install`，检查生成的 `leno.lock`
+6. 新目录写 `leno.toml` 依赖 `demo-app`，运行 `lenopm install`，检查生成的 `leno.lock`
 7. `yank demo-lib@0.1.0` → `info` 看 `[已撤回]` → `install demo-lib@0.1.0` 应失败
 8. `uninstall demo-lib` / `list` 确认缓存变化
 9. 用第 8 节起一个本地注册表，重复第 2~4 步（全程加 `--registry http://127.0.0.1:8095`）
