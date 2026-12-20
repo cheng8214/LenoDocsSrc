@@ -34,12 +34,14 @@ func session_cookie(Dict res, string token, SiteConfig cfg, int max_age): Dict {
                               cfg.cookie_secure, true, "Lax")
 }
 
-func login_form(Dict req, CurrentUser u, SiteConfig cfg, string msg, int status): Dict {
-    string body = "<section class=\"community-card narrow\"><h1>登录</h1>" + ui.error_box(msg)
+func login_form(Dict req, CurrentUser u, SiteConfig cfg, string msg, int status, string ok = ""): Dict {
+    string body = "<section class=\"community-card narrow\"><h1>登录</h1>"
+        + ui.ok_box(ok) + ui.error_box(msg)
         + "<form method=\"post\" action=\"/login\" class=\"community-form\">"
         + "<label>用户名<input name=\"username\" autocomplete=\"username\" required maxlength=\"20\"></label>"
         + "<label>密码<input name=\"password\" type=\"password\" autocomplete=\"current-password\" required></label>"
         + "<button class=\"community-btn primary\" type=\"submit\">登录</button></form>"
+        + "<p class=\"community-muted\"><a href=\"/forgot\">忘记密码？通过注册邮箱找回</a></p>"
         + "<p class=\"community-muted\">还没有账号？<a href=\"/register\">注册并发帖</a></p></section>"
     return {status: status, body: ui.page("登录", body, u, ""),
             contentType: "text/html; charset=utf-8", headers: {}}
@@ -87,12 +89,112 @@ func register_form(Dict req, CurrentUser u, SiteConfig cfg, string msg, int stat
 
 export func login_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
     if u.id > 0 { return ui.redirect_see_other("/me") }
-    return login_form(req, u, cfg, "", 200)
+    string ok = ""
+    if http.query(req, "reset", "") == "1" {
+        ok = "密码已重置，请使用新密码登录"
+    }
+    return login_form(req, u, cfg, "", 200, ok)
 }
 
 export func register_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
     if u.id > 0 { return ui.redirect_see_other("/me") }
     return register_form(req, u, cfg, "", 200)
+}
+
+// ==================== 找回密码 ====================
+// 站点没有邮件服务（注册时也写明「不发验证邮件」），所以这里用
+// 「用户名 + 注册邮箱」做身份校验：两者与注册时填写的一字不差（邮箱忽略大小写）
+// 才允许设置新密码。重置后吊销该账号的所有会话（网页/IDE/lenopm token 一并失效），
+// 并写安全事件与站内通知。全程做账号维度 + IP/全站兜底限流（PBKDF2 很贵，防被刷）。
+func forgot_form(Dict req, CurrentUser u, SiteConfig cfg, string msg, int status,
+                 string name = "", string email = ""): Dict {
+    string body = "<section class=\"community-card narrow\"><h1>找回密码</h1>"
+        + ui.error_box(msg)
+        + "<p class=\"community-muted\">本站不发邮件：验证你注册时填写的用户名与注册邮箱一致后，"
+        + "可以直接设置新密码。重置后所有已登录设备（含 IDE / lenopm）都会失效，需要重新登录。</p>"
+        + "<form method=\"post\" action=\"/forgot\" class=\"community-form\">"
+        + "<label>用户名<input name=\"username\" autocomplete=\"username\" required maxlength=\"20\" value=\""
+        + http.esc(name) + "\"></label>"
+        + "<label>注册邮箱<input name=\"email\" type=\"email\" autocomplete=\"email\" required maxlength=\"120\" value=\""
+        + http.esc(email) + "\"></label>"
+        + "<label>新密码（至少 10 个字符，建议字母+数字）<input name=\"password\" type=\"password\" "
+        + "autocomplete=\"new-password\" required minlength=\"10\" maxlength=\"256\"></label>"
+        + "<label>确认新密码<input name=\"password2\" type=\"password\" autocomplete=\"new-password\" "
+        + "required minlength=\"10\" maxlength=\"256\"></label>"
+        + "<button class=\"community-btn primary\" type=\"submit\">重置密码</button></form>"
+        + "<p class=\"community-muted\"><a href=\"/login\">想起来了，返回登录</a> · "
+        + "没有账号？<a href=\"/register\">注册</a></p>"
+        + "<p class=\"community-muted\">注册时没填邮箱或忘记邮箱？请联系管理员在后台重置。</p></section>"
+    return {status: status, body: ui.page("找回密码", body, u, ""),
+            contentType: "text/html; charset=utf-8", headers: {}}
+}
+
+export func forgot_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    if u.id > 0 { return ui.redirect_see_other("/me") }
+    return forgot_form(req, u, cfg, "", 200)
+}
+
+export func forgot_post(Dict req, Database db, CurrentUser u, SiteConfig cfg, string ip_hash): Dict {
+    if not same_origin(req, cfg) { return http.status(403, "跨来源写请求被拒绝") }
+    if u.id > 0 { return ui.redirect_see_other("/me") }
+    string username = strings.trim(form_value(req, "username"))
+    string email = strings.trim(form_value(req, "email"))
+    string next1 = form_value(req, "password")
+    string next2 = form_value(req, "password2")
+    if username == "" or email == "" or next1 == "" or next2 == "" {
+        return forgot_form(req, u, cfg, "请完整填写用户名、注册邮箱和新密码", 400, username, email)
+    }
+
+    // 限流：账号键（用户名+邮箱）+ IP/全站兜底；口径与登录一致（反代下 IP 可能不可用）
+    string ukey = auth.subject_hash("forgot|" + auth.norm_name(username) + "|" + strings.to_lower(email))
+    if not auth.rate_ok(db, "forgot_user", ukey, auth.LOGIN_WINDOW, auth.FORGOT_USER_MAX) {
+        return forgot_form(req, u, cfg, "尝试次数过多，请稍后再试", 429, username, email)
+    }
+    var addr = auth.client_addr(req, cfg.trust_proxy, cfg.trusted_ip_header)
+    if addr["known"] as bool {
+        if not auth.rate_ok(db, "forgot", ip_hash, auth.LOGIN_WINDOW, auth.LOGIN_MAX) {
+            return forgot_form(req, u, cfg, "尝试次数过多，请稍后再试", 429, username, email)
+        }
+    } else {
+        if not auth.rate_ok(db, "forgot_all", "all", auth.LOGIN_WINDOW, auth.FORGOT_GLOBAL_MAX) {
+            return forgot_form(req, u, cfg, "请求过多，请稍后再试", 429, username, email)
+        }
+    }
+
+    if next1 != next2 {
+        return forgot_form(req, u, cfg, "两次输入的新密码不一致", 400, username, email)
+    }
+    string perr = auth.valid_password(next1)
+    if perr != "" {
+        return forgot_form(req, u, cfg, perr, 400, username, email)
+    }
+
+    Dict user = store.one(db, "SELECT id,status,email FROM users WHERE username_norm=?",
+        [auth.norm_name(username)])
+    int uid = store.int_field(user, "id", 0)
+    string reg_email = store.str_field(user, "email", "")
+    bool matched = user.len() > 0 and reg_email != ""
+        and strings.to_lower(strings.trim(reg_email)) == strings.to_lower(email)
+    if not matched {
+        auth.security_event(db, "password_reset_fail", uid, ip_hash, "forgot mismatch")
+        return forgot_form(req, u, cfg,
+            "用户名与注册邮箱不匹配（若注册时未填邮箱或忘记邮箱，请联系管理员重置）", 401, username, email)
+    }
+    if store.str_field(user, "status", "active") != "active" {
+        auth.security_event(db, "password_reset_fail", uid, ip_hash, "account not active")
+        return forgot_form(req, u, cfg, "该账号当前不可用，请联系管理员", 403, username, email)
+    }
+
+    string new_hash = crypto.hash_password(next1)
+    int now = store.now()
+    store.exec(db, "UPDATE users SET pass_hash=?,must_change_password=0,password_changed_at=?,updated_at=? WHERE id=?",
+        [new_hash, now, now, uid])
+    // 重置密码后所有旧会话立即失效（含网页 cookie 与 IDE/lenopm 的 Bearer token）
+    auth.revoke_all(db, uid)
+    auth.security_event(db, "password_reset", uid, ip_hash, "via forgot form (username+email)")
+    auth.notify(db, uid, "security", "密码已重置",
+        "你刚刚通过「找回密码」重置了账号密码；如非本人操作，请立即联系管理员。", "/me")
+    return ui.redirect_see_other("/login?reset=1")
 }
 
 // 表单字段：LenoHTTP 自带 http.formValue（缺字段/无 form 都返回默认值），这里只留短名字。

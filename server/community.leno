@@ -41,7 +41,7 @@ export func handles(string path): bool {
         or path == "/blog" or strings.starts_with(path, "/blog/")
         or path == "/forum" or strings.starts_with(path, "/forum/")
         or path == "/admin" or strings.starts_with(path, "/admin/")
-        or path == "/login" or path == "/register" or path == "/logout"
+        or path == "/login" or path == "/register" or path == "/logout" or path == "/forgot"
         or path == "/me" or strings.starts_with(path, "/me/")
         or strings.starts_with(path, "/account/")
         or path == "/comments" or path == "/reports" or strings.starts_with(path, "/comments/")
@@ -74,6 +74,10 @@ export func dispatch(Dict req, Database db, CurrentUser u, SiteConfig cfg, strin
         if m == "POST" { return accounts.register_post(req, db, u, cfg, ip_hash) }
     }
     if path == "/logout" and m == "POST" { return accounts.logout_post(req, db, u, cfg) }
+    if path == "/forgot" {
+        if m == "GET" { return accounts.forgot_page(req, db, u, cfg) }
+        if m == "POST" { return accounts.forgot_post(req, db, u, cfg, ip_hash) }
+    }
     if path == "/me" and m == "GET" { return accounts.me_page(req, db, u, cfg) }
     if path == "/me/topics" and m == "GET" { return forum.my_topics_page(req, db, u, cfg) }
     if path == "/account/password" and m == "POST" { return accounts.password_post(req, db, u, cfg) }

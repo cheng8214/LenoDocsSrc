@@ -14,6 +14,9 @@ export const int LOGIN_MAX = 12              // 单 IP（只在确实能区分�
 //   现在主防线改成**账号维度**（跨 IP 生效），IP 维度降为辅助，见 client_addr/rate_key。
 export const int LOGIN_USER_MAX = 10         // 单账号 15 分钟内的登录尝试上限
 export const int LOGIN_GLOBAL_MAX = 600      // 拿不到客户端 IP 时的全站兜底（只为挡住海量撞库打满 PBKDF2）
+// 找回密码：同样做两层限流（按「用户名+邮箱」与按 IP/全站），防止拿它当撞库/耗 CPU 的入口
+export const int FORGOT_USER_MAX = 5         // 同一 用户名+邮箱 15 分钟内最多尝试 5 次
+export const int FORGOT_GLOBAL_MAX = 120     // 拿不到客户端 IP 时的全站兜底
 export const int REGISTER_WINDOW = 60 * 60
 export const int REGISTER_MAX = 8
 export const int REGISTER_GLOBAL_MAX = 40    // 拿不到客户端 IP 时的全站注册上限（不能沿用 8，那会让全站无法注册）
