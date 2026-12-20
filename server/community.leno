@@ -12,6 +12,7 @@ import "forum.leno" as forum
 import "profile.leno" as profile
 import "media.leno" as media
 import "site_config.leno" as cfgmod
+import "pm.leno" as pm
 use store.Database
 use auth.CurrentUser
 use cfgmod.SiteConfig
@@ -34,6 +35,8 @@ func not_found(CurrentUser u): Dict {
 
 export func handles(string path): bool {
     return path == "/api/me"
+        // 包管理注册表 API：与社区共用会话/限流/SQLite；入口在 server/pm.leno
+        or path == "/api/pm" or strings.starts_with(path, "/api/pm/")
         // 博客已下线：仍要接住旧链接，统一 302 到论坛（不能落到静态 404）
         or path == "/blog" or strings.starts_with(path, "/blog/")
         or path == "/forum" or strings.starts_with(path, "/forum/")
@@ -55,6 +58,11 @@ export func dispatch(Dict req, Database db, CurrentUser u, SiteConfig cfg, strin
     string path = _str(req.get("path", "/"))
     string m = method(req)
     if not handles(path) { return null }
+
+    // 包管理注册表（/api/pm/*）：鉴权用 Bearer token，参数都在 JSON body / multipart 里
+    if path == "/api/pm" or strings.starts_with(path, "/api/pm/") {
+        return pm.dispatch(req, db, u, cfg, ip_hash)
+    }
 
     // 账号与会话
     if path == "/login" {

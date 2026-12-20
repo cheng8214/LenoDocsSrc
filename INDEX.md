@@ -1243,7 +1243,8 @@
 | [语言陷阱速查.md](语言陷阱速查.md) | **症状 → 病因 → 怎么办**：语言 / 编译器 / 模块 / 构建层的坑（框架层见 LenoSDL3 那份速查） | ✅ |
 | [Leno_规范草稿.md](Leno_规范草稿.md) | 语言规范草案（设计口径，不是教程） | ✅（草稿） |
 | [import使用指南.md](import使用指南.md) | `import` / 模块加载与缓存 | ✅ |
-| [包管理与安装使用指南.md](包管理与安装使用指南.md) | `leno --init/install/publish` 与 `leno.toml` | ✅ |
+| [包管理与安装使用指南.md](包管理与安装使用指南.md) | 包结构、`leno.toml`、版本约束、注册表/缓存/发布安装规则参考（新 `lenopm` 体系） | ✅ |
+| [lenopm包管理实战教程.md](lenopm包管理实战教程.md) | 从注册登录 → `--init` → 发布多版本 → 搜索/安装/import → 项目依赖与 `leno.lock` → 撤回/卸载 → 本地私有注册表的完整实战教程 | ✅ |
 | [单文件打包使用指南.md](单文件打包使用指南.md) | `-p --onefile` 打包与资源内嵌 | ✅ |
 | [async_await入门指南.md](async_await入门指南.md) | 协程 / `async` / `await` | ✅ |
 | [threads使用指南.md](threads使用指南.md) | 线程 / `Channel`（与 `module_threads_api.md` 有重叠） | ✅ |

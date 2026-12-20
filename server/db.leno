@@ -9,7 +9,7 @@ import times
 import "sqlite3" as sql
 use sql.(Database, Statement)
 
-export const int SCHEMA_VERSION = 7
+export const int SCHEMA_VERSION = 8
 
 export func open_db(string path, bool writable): Database {
     sql.initialize()
@@ -392,6 +392,45 @@ func migration_v7(Database db) {
     exec(db, "CREATE UNIQUE INDEX idx_users_email ON users(email) WHERE email <> ''", [])
 }
 
+// v8（2026-12-20）：包管理注册表。
+//   旧 `leno --install` 走 git clone（gitee:user/repo），仓库即索引、没有版本列表/校验和/搜索，
+//   只是临时方案。这里落成正式注册表：pm_packages 存包（归属/摘要/最新版/下载计数），
+//   pm_versions 存每个版本（归档路径/sha256/大小/依赖/是否撤回）。
+//   归档文件不进库：放 storage/pm/<name>/<version>.tar.gz，库只存路径与校验和。
+//   UNIQUE(package_id, version) 防止覆盖已发布版本（发布过的字节不可变）。
+func migration_v8(Database db) {
+    exec(db, "CREATE TABLE pm_packages ("
+        + "id INTEGER PRIMARY KEY AUTOINCREMENT,"
+        + "name TEXT NOT NULL UNIQUE,"
+        + "owner_id INTEGER NOT NULL REFERENCES users(id),"
+        + "description TEXT NOT NULL DEFAULT '',"
+        + "license TEXT NOT NULL DEFAULT '',"
+        + "homepage TEXT NOT NULL DEFAULT '',"
+        + "keywords TEXT NOT NULL DEFAULT '',"
+        + "latest_version TEXT NOT NULL DEFAULT '',"
+        + "download_count INTEGER NOT NULL DEFAULT 0,"
+        + "created_at INTEGER NOT NULL,"
+        + "updated_at INTEGER NOT NULL)", [])
+    exec(db, "CREATE INDEX idx_pm_packages_owner ON pm_packages(owner_id)", [])
+    exec(db, "CREATE TABLE pm_versions ("
+        + "id INTEGER PRIMARY KEY AUTOINCREMENT,"
+        + "package_id INTEGER NOT NULL REFERENCES pm_packages(id) ON DELETE CASCADE,"
+        + "version TEXT NOT NULL,"
+        + "description TEXT NOT NULL DEFAULT '',"
+        + "authors TEXT NOT NULL DEFAULT '',"
+        + "leno_version TEXT NOT NULL DEFAULT '',"
+        + "dependencies TEXT NOT NULL DEFAULT '',"
+        + "file_path TEXT NOT NULL DEFAULT '',"
+        + "sha256 TEXT NOT NULL DEFAULT '',"
+        + "size_bytes INTEGER NOT NULL DEFAULT 0,"
+        + "download_count INTEGER NOT NULL DEFAULT 0,"
+        + "yanked INTEGER NOT NULL DEFAULT 0,"
+        + "published_by INTEGER NOT NULL DEFAULT 0,"
+        + "created_at INTEGER NOT NULL,"
+        + "UNIQUE(package_id, version))", [])
+    exec(db, "CREATE INDEX idx_pm_versions_pkg ON pm_versions(package_id, created_at)", [])
+}
+
 export func migrate(Database db): int {
     exec(db, "CREATE TABLE IF NOT EXISTS schema_migrations ("
         + "version INTEGER PRIMARY KEY, applied_at INTEGER NOT NULL, checksum TEXT NOT NULL DEFAULT '')", [])
@@ -489,6 +528,19 @@ export func migrate(Database db): int {
             throw e
         }
         current = 7
+    }
+    if current < 8 {
+        exec(db, "BEGIN IMMEDIATE", [])
+        try {
+            migration_v8(db)
+            insert(db, "INSERT INTO schema_migrations(version,applied_at,checksum) VALUES (?,?,?)",
+                [8, now(), "v8"])
+            exec(db, "COMMIT", [])
+        } catch e {
+            try { exec(db, "ROLLBACK", []) } catch e2 { print("[db] 回滚失败：" + _str(e2) + "\n") }
+            throw e
+        }
+        current = 8
     }
     string check = _str(scalar_one_text(db, "PRAGMA integrity_check"))
     if check != "ok" { throw "community.db integrity_check=" + check }

@@ -1,0 +1,580 @@
+// pm.leno —— Leno 包管理注册表 API（/api/pm/*）
+//
+// 为什么放在官网服务里（而不是独立服务）：
+//   · 官网（LenoDocsSrc）已经有账号/会话/限流/SQLite/storage 与整套部署链路；
+//     包仓库最缺的就是"谁能发布"（账号）与"发布物放哪"（storage），复用即可，
+//     不必再起一套鉴权和数据目录。
+//   · 接口全部返回 JSON，给 `lenopm` CLI（用 Leno 写）调用；不带任何 HTML 视图，
+//     所以不影响站点原有路由与静态文件。
+//   · 不引入新模块依赖：归档只做 sha256/魔数/大小校验，不在这里解包（解包在客户端
+//     LenoTar 里做）——旧运维机没有 LenoZlib 原生库也能直接跑起来。
+//
+// 鉴权：
+//   · 浏览器/页面接口用会话 Cookie；CLI 用 `Authorization: Bearer <token>`。
+//   · token 就是 sessions 表里的会话 token（与网页登录同一套），因此封号/改密后
+//     立即失效（user_from_token 每次都会查 users.status）。
+//
+// 接口一览：
+//   GET  /api/pm/ping                        服务探测
+//   GET  /api/pm/search?q=&limit=            搜索包（按名字/描述）
+//   GET  /api/pm/packages                    同 search（别名）
+//   GET  /api/pm/packages/:name              包详情 + 全部版本
+//   GET  /api/pm/packages/:name/:version     指定版本详情
+//   GET  /api/pm/download/:name/:version     下载归档（tar.gz 原始字节）
+//   POST /api/pm/login                       {username,password} → {token}
+//   POST /api/pm/logout                      撤销当前 token
+//   GET  /api/pm/whoami                      token 对应用户
+//   POST /api/pm/publish                     multipart（含 archive 文件 + 元数据字段）
+//   POST /api/pm/yank                        {name,version} 撤回某个版本
+import strings
+import dirs
+import files
+import jsons
+import "Crypto" as crypto
+import "HTTP" as http
+import "db.leno" as store
+import "auth.leno" as auth
+import "site_config.leno" as cfgmod
+use store.Database
+use auth.CurrentUser
+use cfgmod.SiteConfig
+
+export const int PM_API_VERSION = 1
+// CLI token 有效期 30 天（网页会话默认 7 天；打包发布不该天天重新登录）。
+const int CLI_TOKEN_TTL = 30 * 24 * 3600
+
+// ==================== 小工具 ====================
+
+func trim_quoted(string s): string {
+    string t = strings.trim(s)
+    int n = t.byte_len()
+    if n >= 2 {
+        int a = t.byte(0)
+        int b = t.byte(n - 1)
+        if (a == 34 and b == 34) or (a == 39 and b == 39) {
+            return strings.take(t, 1, n - 2)
+        }
+    }
+    return t
+}
+
+func parse_json_body(Dict req): Dict {
+    string body = _str(req.get("body", ""))
+    if strings.trim(body) == "" { return {} }
+    try {
+        var d = jsons.decode(body)
+        if d is Dict { return d as Dict }
+    } catch e {
+        // 非 JSON：交给调用方回退到表单字段
+        return {}
+    }
+    return {}
+}
+
+func param_or_body(Dict req, Dict j, string key, string def = ""): string {
+    if j.has(key) {
+        var v = j.get(key, null)
+        if v != null { return _str(v) }
+    }
+    string fv = http.formValue(req, key, "")
+    if fv != "" { return fv }
+    return def
+}
+
+// 包名规则：2–64 字节，小写字母/数字/下划线/连字符，首字符是字母或数字。
+// 与客户端校验同一口径；服务端绝不信任客户端，必须独立校验。
+func valid_name(string s): bool {
+    int n = s.byte_len()
+    if n < 2 or n > 64 { return false }
+    for 0:n - 1 to i {
+        int b = s.byte(i)
+        bool lower = (b >= 97 and b <= 122)
+        bool digit = (b >= 48 and b <= 57)
+        if i == 0 {
+            if not (lower or digit) { return false }
+        } else if not (lower or digit or b == 95 or b == 45) {
+            return false
+        }
+    }
+    return true
+}
+
+func all_digits(string s): bool {
+    if s.byte_len() == 0 { return false }
+    for 0:s.byte_len() - 1 to i {
+        int b = s.byte(i)
+        if b < 48 or b > 57 { return false }
+    }
+    return true
+}
+
+// 语义化版本：major.minor.patch，可选 -prerelease / +build（只做格式校验，不解释含义）
+func valid_version(string s): bool {
+    if s == "" or s.byte_len() > 64 { return false }
+    string core = s
+    int dash = strings.find(core, "-")
+    if dash >= 0 { core = strings.take(core, 0, dash) }
+    int plus = strings.find(core, "+")
+    if plus >= 0 { core = strings.take(core, 0, plus) }
+    Array[string] parts = strings.split(core, ".")
+    if parts.len() != 3 { return false }
+    for parts to p {
+        if not all_digits(p) { return false }
+    }
+    // 后缀字符只允许字母数字 . - +，防止控制字符进存档路径
+    for 0:s.byte_len() - 1 to i {
+        int b = s.byte(i)
+        bool ok = (b >= 48 and b <= 57) or (b >= 65 and b <= 90) or (b >= 97 and b <= 122)
+            or b == 46 or b == 45 or b == 43
+        if not ok { return false }
+    }
+    return true
+}
+
+func ver_parts(string s): Array[int] {
+    Array[int] out = [0, 0, 0]
+    string core = s
+    int dash = strings.find(core, "-")
+    if dash >= 0 { core = strings.take(core, 0, dash) }
+    int plus = strings.find(core, "+")
+    if plus >= 0 { core = strings.take(core, 0, plus) }
+    Array[string] ps = strings.split(core, ".")
+    int i = 0
+    while i < ps.len() and i < 3 {
+        try { out[i] = _int(ps[i]) } catch e { out[i] = 0 }
+        i += 1
+    }
+    return out
+}
+
+// 比较两个版本号：负数 ⇒ a 在前，0 相等，正数 ⇒ b 在前
+func cmp_ver(string a, string b): int {
+    Array[int] pa = ver_parts(a)
+    Array[int] pb = ver_parts(b)
+    for 0:2 to i {
+        if pa[i] != pb[i] { return pa[i] - pb[i] }
+    }
+    return 0
+}
+
+func highest_version(Array[string] versions): string {
+    string best = ""
+    for versions to v {
+        if v == "" { continue }
+        if best == "" or cmp_ver(v, best) > 0 { best = v }
+    }
+    return best
+}
+
+// LIKE 通配符转义（配合 ESCAPE '!'，与站内其它搜索同口径）：
+// 用户搜 "50%" 时不能把 % 当通配符。
+func like_escape(string s): string {
+    string t = strings.replace(s, "!", "!!")
+    t = strings.replace(t, "%", "!%")
+    t = strings.replace(t, "_", "!_")
+    return t
+}
+
+// ==================== 鉴权 ====================
+
+func bearer_token(Dict req): string {
+    string h = http.header(req, "Authorization", "")
+    if h == "" { return "" }
+    if strings.starts_with(strings.to_lower(h), "bearer ") {
+        if h.byte_len() <= 7 { return "" }
+        return strings.trim(strings.take(h, 7, h.byte_len() - 7))
+    }
+    return ""
+}
+
+func user_from_token(Database db, string token): Dict {
+    if token == "" { return {} }
+    Dict r = store.one(db,
+        "SELECT s.id AS sid, s.expires_at, s.revoked_at, u.id, u.username, u.role, u.status"
+        + " FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=?",
+        [crypto.sha256(token)])
+    if r.len() == 0 { return {} }
+    if store.int_field(r, "expires_at", 0) <= store.now() { return {} }
+    if store.int_field(r, "revoked_at", 0) > 0 { return {} }
+    if store.str_field(r, "status", "") != "active" { return {} }
+    return {id: store.int_field(r, "id", 0),
+            username: store.str_field(r, "username", ""),
+            role: store.str_field(r, "role", "user")}
+}
+
+func err_json(int code, string msg): Dict {
+    return http.jsonStatus(code, {ok: false, error: msg})
+}
+
+// ==================== 基础接口 ====================
+
+export func handle_ping(Dict req): Dict {
+    return http.json({ok: true, service: "leno-pm", version: PM_API_VERSION})
+}
+
+export func handle_search(Dict req, Database db): Dict {
+    string q = strings.trim(http.query(req, "q", ""))
+    int limit = http.queryInt(req, "limit", 20)
+    if limit < 1 { limit = 1 }
+    if limit > 100 { limit = 100 }
+    Array[Dict] rows = []
+    if q == "" {
+        rows = store.query(db,
+            "SELECT p.name,p.description,p.latest_version,p.license,p.download_count,p.updated_at,"
+            + "u.username AS owner FROM pm_packages p LEFT JOIN users u ON u.id=p.owner_id"
+            + " ORDER BY p.updated_at DESC, p.name ASC LIMIT ?", [limit])
+    } else {
+        string pat = "%" + like_escape(q) + "%"
+        rows = store.query(db,
+            "SELECT p.name,p.description,p.latest_version,p.license,p.download_count,p.updated_at,"
+            + "u.username AS owner FROM pm_packages p LEFT JOIN users u ON u.id=p.owner_id"
+            + " WHERE (p.name LIKE ? ESCAPE '!' OR p.description LIKE ? ESCAPE '!')"
+            + " ORDER BY p.updated_at DESC, p.name ASC LIMIT ?", [pat, pat, limit])
+    }
+    Array[Dict] items = []
+    for rows to r {
+        Dict[string, any] item = {
+            name: store.str_field(r, "name", ""),
+            description: store.str_field(r, "description", ""),
+            latest_version: store.str_field(r, "latest_version", ""),
+            license: store.str_field(r, "license", ""),
+            owner: store.str_field(r, "owner", ""),
+            download_count: store.int_field(r, "download_count", 0),
+            updated_at: store.int_field(r, "updated_at", 0)
+        }
+        items.add(item)
+    }
+    return http.json({ok: true, packages: items})
+}
+
+func version_json(Dict r): Dict {
+    return {version: store.str_field(r, "version", ""),
+            description: store.str_field(r, "description", ""),
+            authors: store.str_field(r, "authors", ""),
+            leno_version: store.str_field(r, "leno_version", ""),
+            dependencies: store.str_field(r, "dependencies", ""),
+            sha256: store.str_field(r, "sha256", ""),
+            size_bytes: store.int_field(r, "size_bytes", 0),
+            download_count: store.int_field(r, "download_count", 0),
+            yanked: store.int_field(r, "yanked", 0) > 0,
+            created_at: store.int_field(r, "created_at", 0)}
+}
+
+export func handle_package(Dict req, Database db, string name, string version): Dict {
+    if not valid_name(name) { return err_json(400, "包名不合法") }
+    Dict p = store.one(db,
+        "SELECT p.*, u.username AS owner FROM pm_packages p"
+        + " LEFT JOIN users u ON u.id=p.owner_id WHERE p.name=?", [name])
+    if p.len() == 0 { return err_json(404, "包不存在：" + name) }
+    Array[Dict] rows = []
+    if version != "" {
+        rows = store.query(db,
+            "SELECT version,description,authors,leno_version,dependencies,sha256,size_bytes,"
+            + "download_count,yanked,created_at FROM pm_versions WHERE package_id=? AND version=?",
+            [store.int_field(p, "id", 0), version])
+        if rows.len() == 0 { return err_json(404, "版本不存在：" + name + "@" + version) }
+    } else {
+        rows = store.query(db,
+            "SELECT version,description,authors,leno_version,dependencies,sha256,size_bytes,"
+            + "download_count,yanked,created_at FROM pm_versions WHERE package_id=?"
+            + " ORDER BY created_at DESC, id DESC", [store.int_field(p, "id", 0)])
+    }
+    Array[Dict] vers = []
+    for rows to r { vers.add(version_json(r)) }
+    return http.json({
+        ok: true,
+        name: store.str_field(p, "name", ""),
+        description: store.str_field(p, "description", ""),
+        license: store.str_field(p, "license", ""),
+        homepage: store.str_field(p, "homepage", ""),
+        keywords: store.str_field(p, "keywords", ""),
+        owner: store.str_field(p, "owner", ""),
+        latest_version: store.str_field(p, "latest_version", ""),
+        download_count: store.int_field(p, "download_count", 0),
+        created_at: store.int_field(p, "created_at", 0),
+        updated_at: store.int_field(p, "updated_at", 0),
+        versions: vers
+    })
+}
+
+export func handle_download(Dict req, Database db, SiteConfig cfg, string name, string version): Dict {
+    if not valid_name(name) or not valid_version(version) {
+        return err_json(400, "包名或版本不合法")
+    }
+    Dict r = store.one(db,
+        "SELECT v.id AS vid, v.file_path, v.sha256, v.size_bytes, v.yanked, p.id AS pid"
+        + " FROM pm_versions v JOIN pm_packages p ON p.id=v.package_id"
+        + " WHERE p.name=? AND v.version=?", [name, version])
+    if r.len() == 0 { return err_json(404, "包或版本不存在：" + name + "@" + version) }
+    if store.int_field(r, "yanked", 0) > 0 { return err_json(410, "该版本已撤回：" + name + "@" + version) }
+    string path = store.str_field(r, "file_path", "")
+    if path == "" or not files.exists(path) { return err_json(404, "归档文件缺失，请联系管理员") }
+    string data = _str(files.read(path))
+    store.exec(db, "UPDATE pm_versions SET download_count=download_count+1 WHERE id=?",
+        [store.int_field(r, "vid", 0)])
+    store.exec(db, "UPDATE pm_packages SET download_count=download_count+1 WHERE id=?",
+        [store.int_field(r, "pid", 0)])
+    Dict res = http.bytes(data, "application/gzip")
+    Dict hs = {
+        "Cache-Control": "no-cache",
+        "X-Package-Sha256": store.str_field(r, "sha256", ""),
+        "Content-Disposition": "attachment; filename=\"" + name + "-" + version + ".tar.gz\""
+    }
+    res.set("headers", hs)
+    return res
+}
+
+// ==================== 登录 / 令牌 ====================
+
+export func handle_login(Dict req, Database db, SiteConfig cfg, string ip_hash): Dict {
+    Dict j = parse_json_body(req)
+    string username = strings.trim(param_or_body(req, j, "username", ""))
+    string password = param_or_body(req, j, "password", "")
+    if username == "" or password == "" {
+        return err_json(400, "缺少用户名或密码")
+    }
+    // 限流口径与网页登录一致：账号维度永远生效；IP 维度仅在能还原客户端时生效。
+    string ukey = auth.subject_hash("login|" + auth.norm_name(username))
+    if not auth.rate_ok(db, "login_user", ukey, auth.LOGIN_WINDOW, auth.LOGIN_USER_MAX) {
+        return err_json(429, "该用户名尝试次数过多，请稍后再试")
+    }
+    var addr = auth.client_addr(req, cfg.trust_proxy, cfg.trusted_ip_header)
+    if addr["known"] as bool {
+        if not auth.rate_ok(db, "login", ip_hash, auth.LOGIN_WINDOW, auth.LOGIN_MAX) {
+            return err_json(429, "尝试次数过多，请稍后再试")
+        }
+    } else {
+        if not auth.rate_ok(db, "login_all", "all", auth.LOGIN_WINDOW, auth.LOGIN_GLOBAL_MAX) {
+            return err_json(429, "登录请求过多，请稍后再试")
+        }
+    }
+    Dict r = auth.login_user(db, username, password, ip_hash)
+    if not store.int_field(r, "user_id", 0) {
+        return err_json(401, store.str_field(r, "error", "登录失败"))
+    }
+    int uid = store.int_field(r, "user_id", 0)
+    string token = auth.create_session(db, uid, ip_hash, "lenopm", CLI_TOKEN_TTL)
+    Dict u = store.one(db, "SELECT username, role FROM users WHERE id=?", [uid])
+    return http.json({ok: true, token: token,
+                      username: store.str_field(u, "username", ""),
+                      role: store.str_field(u, "role", "user")})
+}
+
+export func handle_logout(Dict req, Database db): Dict {
+    string token = bearer_token(req)
+    if token != "" {
+        store.exec(db, "UPDATE sessions SET revoked_at=? WHERE token_hash=? AND revoked_at=0",
+            [store.now(), crypto.sha256(token)])
+    }
+    return http.json({ok: true})
+}
+
+export func handle_whoami(Dict req, Database db): Dict {
+    Dict u = user_from_token(db, bearer_token(req))
+    if u.len() == 0 { return err_json(401, "未登录或 token 无效") }
+    return http.json({ok: true, user_id: store.int_field(u, "id", 0),
+                      username: store.str_field(u, "username", ""),
+                      role: store.str_field(u, "role", "user")})
+}
+
+// ==================== 发布 / 撤回 ====================
+
+// 重新计算并写回 latest_version：只在未撤回的版本里取最高语义化版本。
+func refresh_latest(Database db, int pid) {
+    Array[Dict] rows = store.query(db, "SELECT version FROM pm_versions WHERE package_id=? AND yanked=0", [pid])
+    Array[string] vs = []
+    for rows to r { vs.add(store.str_field(r, "version", "")) }
+    string latest = highest_version(vs)
+    store.exec(db, "UPDATE pm_packages SET latest_version=? WHERE id=?", [latest, pid])
+}
+
+export func handle_publish(Dict req, Database db, SiteConfig cfg, string ip_hash): Dict {
+    Dict u = user_from_token(db, bearer_token(req))
+    if u.len() == 0 { return err_json(401, "未登录或 token 无效，请先运行 lenopm login") }
+    int uid = store.int_field(u, "id", 0)
+    string role = store.str_field(u, "role", "user")
+
+    string name = strings.trim(http.formValue(req, "name", ""))
+    string version = strings.trim(http.formValue(req, "version", ""))
+    string description = strings.trim(http.formValue(req, "description", ""))
+    string license = strings.trim(http.formValue(req, "license", ""))
+    string authors = strings.trim(http.formValue(req, "authors", ""))
+    string leno_version = strings.trim(http.formValue(req, "leno_version", ""))
+    string dependencies = strings.trim(http.formValue(req, "dependencies", ""))
+    string homepage = strings.trim(http.formValue(req, "homepage", ""))
+    string keywords = strings.trim(http.formValue(req, "keywords", ""))
+
+    if not valid_name(name) {
+        return err_json(400, "包名不合法（2–64 位小写字母/数字/_/-，首字符字母或数字）")
+    }
+    if not valid_version(version) {
+        return err_json(400, "版本号不合法（需为 major.minor.patch，可带 -pre）")
+    }
+    if description.byte_len() > 4000 { return err_json(400, "描述过长（上限 4000 字节）") }
+    if license.byte_len() > 120 or homepage.byte_len() > 300 or keywords.byte_len() > 300 {
+        return err_json(400, "许可证/主页/关键词字段过长")
+    }
+    if authors.byte_len() > 300 or leno_version.byte_len() > 80 or dependencies.byte_len() > 4000 {
+        return err_json(400, "作者/leno_version/依赖字段过长")
+    }
+
+    Dict file = http.file(req, "archive")
+    if file.len() == 0 { return err_json(400, "缺少归档文件字段 archive") }
+    string data = store.str_field(file, "body", "")
+    int size = data.byte_len()
+    if size <= 0 { return err_json(400, "归档文件为空") }
+    if size > cfg.max_upload_bytes {
+        return err_json(413, "归档超过允许大小（最大 " + _str(cfg.max_upload_bytes) + " 字节）")
+    }
+    // gzip 魔数 1f 8b：拦住传错文件（明文 tar/zip/文本）——这里不解包，客户端用 LenoTar 完整校验。
+    if size < 2 or data.byte(0) != 31 or data.byte(1) != 139 {
+        return err_json(400, "归档不是 gzip/tar.gz 格式（魔数不符）")
+    }
+    string sha = crypto.sha256(data)
+
+    Dict pkg = store.one(db, "SELECT id, owner_id FROM pm_packages WHERE name=?", [name])
+    int pid = 0
+    if pkg.len() == 0 {
+        int now = store.now()
+        try {
+            pid = store.insert(db, "INSERT INTO pm_packages"
+                + "(name,owner_id,description,license,homepage,keywords,latest_version,created_at,updated_at)"
+                + " VALUES (?,?,?,?,?,?,?,?,?)",
+                [name, uid, description, license, homepage, keywords, version, now, now])
+        } catch e {
+            return err_json(500, "创建包条目失败：" + _str(e))
+        }
+    } else {
+        pid = store.int_field(pkg, "id", 0)
+        int owner = store.int_field(pkg, "owner_id", 0)
+        if owner != uid and role != "admin" {
+            return err_json(403, "该包由其他用户所有，只有所有者或管理员可以发布新版本")
+        }
+        int exists = store.scalar(db,
+            "SELECT count(*) AS n FROM pm_versions WHERE package_id=? AND version=?", [pid, version])
+        if exists > 0 {
+            return err_json(409, "版本已存在，不能覆盖：" + name + "@" + version)
+        }
+        store.exec(db, "UPDATE pm_packages SET description=?,license=?,homepage=?,keywords=?,"
+            + "updated_at=? WHERE id=?",
+            [description, license, homepage, keywords, store.now(), pid])
+    }
+
+    // 归档放 storage/pm/<name>/<version>.tar.gz（name/version 已严格校验，路径不含 .. 或分隔符）
+    string dir = dirs.join(dirs.join(cfg.storage_dir, "pm"), name)
+    try { dirs.mkdir_p(dir) } catch e { return err_json(500, "创建存储目录失败：" + _str(e)) }
+    string path = dirs.join(dir, version + ".tar.gz")
+    try { files.write(path, data) } catch e { return err_json(500, "写入归档失败：" + _str(e)) }
+    if not files.exists(path) { return err_json(500, "写入归档后文件不存在") }
+
+    int now = store.now()
+    try {
+        store.insert(db, "INSERT INTO pm_versions"
+            + "(package_id,version,description,authors,leno_version,dependencies,file_path,sha256,"
+            + " size_bytes,published_by,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+            [pid, version, description, authors, leno_version, dependencies, path, sha, size, uid, now])
+    } catch e {
+        try { files.delete(path) } catch e2 { print("[pm] 清理失败归档：" + _str(e2) + "\n") }
+        // 新建包时如果版本插入失败，把空包条目也清掉，避免留下没有版本的包
+        if pkg.len() == 0 {
+            try { store.exec(db, "DELETE FROM pm_packages WHERE id=?", [pid]) } catch e2 {
+                print("[pm] 清理空包条目失败：" + _str(e2) + "\n")
+            }
+        }
+        return err_json(500, "写入版本记录失败：" + _str(e))
+    }
+    refresh_latest(db, pid)
+    try {
+        CurrentUser cu = new CurrentUser()
+        cu.id = uid
+        cu.username = store.str_field(u, "username", "")
+        cu.role = role
+        auth.audit(db, cu, "pm_publish", "package", pid, "", name + "@" + version, ip_hash)
+    } catch e {
+        // 审计失败不影响发布结果
+        print("[pm] 审计记录失败：" + _str(e) + "\n")
+    }
+    return http.json({ok: true, name: name, version: version, sha256: sha, size_bytes: size,
+                      download_url: "/api/pm/download/" + name + "/" + version})
+}
+
+export func handle_yank(Dict req, Database db, string ip_hash): Dict {
+    Dict u = user_from_token(db, bearer_token(req))
+    if u.len() == 0 { return err_json(401, "未登录或 token 无效，请先运行 lenopm login") }
+    int uid = store.int_field(u, "id", 0)
+    string role = store.str_field(u, "role", "user")
+    Dict j = parse_json_body(req)
+    string name = strings.trim(param_or_body(req, j, "name", ""))
+    string version = strings.trim(param_or_body(req, j, "version", ""))
+    if not valid_name(name) or not valid_version(version) {
+        return err_json(400, "包名或版本不合法")
+    }
+    Dict p = store.one(db, "SELECT id, owner_id FROM pm_packages WHERE name=?", [name])
+    if p.len() == 0 { return err_json(404, "包不存在：" + name) }
+    int pid = store.int_field(p, "id", 0)
+    int owner = store.int_field(p, "owner_id", 0)
+    if owner != uid and role != "admin" {
+        return err_json(403, "只有包所有者或管理员可以撤回版本")
+    }
+    int exists = store.scalar(db,
+        "SELECT count(*) AS n FROM pm_versions WHERE package_id=? AND version=?", [pid, version])
+    if exists == 0 { return err_json(404, "版本不存在：" + name + "@" + version) }
+    store.exec(db, "UPDATE pm_versions SET yanked=1 WHERE package_id=? AND version=?", [pid, version])
+    store.exec(db, "UPDATE pm_packages SET updated_at=? WHERE id=?", [store.now(), pid])
+    refresh_latest(db, pid)
+    try {
+        CurrentUser cu = new CurrentUser()
+        cu.id = uid
+        cu.username = store.str_field(u, "username", "")
+        cu.role = role
+        auth.audit(db, cu, "pm_yank", "package", pid, "", name + "@" + version, ip_hash)
+    } catch e {
+        print("[pm] 审计记录失败：" + _str(e) + "\n")
+    }
+    return http.json({ok: true, name: name, version: version, yanked: true})
+}
+
+// ==================== 路由分发 ====================
+
+func seg(Array[string] parts, int i): string {
+    if i < 0 or i >= parts.len() { return "" }
+    return parts[i]
+}
+
+export func dispatch(Dict req, Database db, CurrentUser u, SiteConfig cfg, string ip_hash): Dict {
+    string path = _str(req.get("path", "/"))
+    string m = strings.to_upper(_str(req.get("method", "GET")))
+
+    if path == "/api/pm/ping" and (m == "GET" or m == "HEAD") {
+        return handle_ping(req)
+    }
+    if (path == "/api/pm/search" or path == "/api/pm/packages") and m == "GET" {
+        return handle_search(req, db)
+    }
+    if strings.starts_with(path, "/api/pm/packages/") and m == "GET" {
+        Array[string] ps = strings.split(path, "/")
+        // ["", "api", "pm", "packages", name, version?]
+        return handle_package(req, db, seg(ps, 4), seg(ps, 5))
+    }
+    if strings.starts_with(path, "/api/pm/download/") and (m == "GET" or m == "HEAD") {
+        Array[string] ps = strings.split(path, "/")
+        // ["", "api", "pm", "download", name, version]
+        return handle_download(req, db, cfg, seg(ps, 4), seg(ps, 5))
+    }
+    if path == "/api/pm/login" and m == "POST" {
+        return handle_login(req, db, cfg, ip_hash)
+    }
+    if path == "/api/pm/logout" and m == "POST" {
+        return handle_logout(req, db)
+    }
+    if path == "/api/pm/whoami" and m == "GET" {
+        return handle_whoami(req, db)
+    }
+    if path == "/api/pm/publish" and m == "POST" {
+        return handle_publish(req, db, cfg, ip_hash)
+    }
+    if path == "/api/pm/yank" and m == "POST" {
+        return handle_yank(req, db, ip_hash)
+    }
+    return err_json(404, "未知的包仓库接口：" + m + " " + path)
+}
