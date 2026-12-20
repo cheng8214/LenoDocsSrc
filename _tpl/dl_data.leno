@@ -33,5 +33,5 @@ export var NOTES = [
 export var FILES = [
     new DlFile(os = "Windows x64", name = "LenoLang-v0.5.1-win64.zip",
                kind = "免安装压缩包",
-               sha256 = "cf904ca21312180275ba73576da63dbc0f92b06c518fe9367456f7a259a5d02d"),
+               sha256 = "9ff9a74099c14439c1483e4d8a206f38020dd4e2cc3a31844f021fb4d2a4a292"),
 ]
