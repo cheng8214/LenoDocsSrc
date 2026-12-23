@@ -827,3 +827,7 @@ footer [data-pv]{color:var(--muted)}
 .donate-box h2{margin:0 0 4px;font-size:17px}
 .donate-box p{margin:0;color:var(--mute);font-size:13px;line-height:1.7;max-width:70ch}
 .donate-box .btn{margin:0;white-space:nowrap}
+
+/* 应用下载页：主界面截图（与 repo-card 间隔，截图卡片样式复用 .case-shot） */
+.app-shot{margin-top:18px}
+.app-shot:empty{display:none}

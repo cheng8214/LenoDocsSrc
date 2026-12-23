@@ -40,6 +40,7 @@
       </div>
       <span class="dl-sha">SHA256 {app_sha}</span>
     </div>
+    <div class="app-shot">{app_shot}</div>
     {app_linux}
   </section>
 

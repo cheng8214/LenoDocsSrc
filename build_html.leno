@@ -1460,12 +1460,16 @@ main() {
                           + "</div>"
                           + "<span class=\"dl-sha\">SHA256 " + a.lin_sha + "</span></div>"
                 }
+                // 界面截图：取案例数据里的主截图（有就放，避免下载页只有文字没产品界面）
+                string shotHtml = ""
+                int sci = case_find("案例/" + a.name + ".md")
+                if sci >= 0 { shotHtml = case_shot(data.CASES[sci], "") }
                 Array[string] dk = ["site", "tools", "app_name", "app_tag", "app_desc", "app_title",
                                     "app_ver", "app_zip", "app_size", "app_sha", "app_links", "app_linux",
-                                    "tutorialbar", "base"]
+                                    "app_shot", "tutorialbar", "base"]
                 Array[string] dv = [data.SITE_TITLE, T_TOOLS, esc_html(a.name), esc_html(a.tag),
                                     esc_html(a.desc), esc_html(title), a.ver, a.zip,
-                                    dl_size_text(a.zip), a.sha, lk, lcard, tutorialbar("", "作品"), ""]
+                                    dl_size_text(a.zip), a.sha, lk, lcard, shotHtml, tutorialbar("", "作品"), ""]
                 files.write(dirs.join(OUT, a.name.to_lower() + ".html"), fill(T_APPDL, dk, dv))
             }
         }
