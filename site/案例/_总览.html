@@ -31,14 +31,14 @@
 <nav class="tutorialbar" aria-label="站点导航"><div class="tb-inner"><a href="../index.html">首页</a><a href="../apps.html" class="on">作品</a><a href="../docs.html">文档</a><a href="../api/reference">API</a><a href="../forum">论坛</a><a href="../download.html">下载</a></div></nav>
 
 <div class="layout">
-  <nav class="nav" id="nav" aria-label="全站文档目录"><div class="side-title">案例项目</div><a class="case-nav-item" href="../案例/Aria.html">Aria</a><a class="case-nav-item" href="../案例/LenoMusic.html">LenoMusic</a><a class="case-nav-item" href="../案例/LenoGame.html">LenoGame</a><a class="case-nav-item" href="../案例/LenoCleaner.html">LenoCleaner</a><a class="case-nav-item" href="../案例/LenoTrae.html">LenoTrae</a><a class="case-nav-item" href="../案例/LenoWorkBuddy.html">LenoWorkBuddy</a><a class="case-nav-item" href="../案例/LenoDumate.html">LenoDumate</a><a class="case-nav-item" href="../案例/AriaDeployd.html">AriaDeployd</a></nav>
+  <nav class="nav" id="nav" aria-label="全站文档目录"><div class="side-title">案例项目</div><a class="case-nav-item" href="../案例/Aria.html">Aria</a><a class="case-nav-item" href="../案例/LenoMusic.html">LenoMusic</a><a class="case-nav-item" href="../案例/LenoGame.html">LenoGame</a><a class="case-nav-item" href="../案例/LenoCleaner.html">LenoCleaner</a><a class="case-nav-item" href="../案例/LenoTrae.html">LenoTrae</a><a class="case-nav-item" href="../案例/LenoWorkBuddy.html">LenoWorkBuddy</a><a class="case-nav-item" href="../案例/LenoDumate.html">LenoDumate</a><a class="case-nav-item" href="../案例/AriaDeployd.html">AriaDeployd</a><a class="case-nav-item" href="../案例/CacheSweep.html">CacheSweep</a><a class="case-nav-item" href="../案例/Screenshot.html">Screenshot</a><a class="case-nav-item" href="../案例/SignInHub.html">SignInHub</a></nav>
   <main class="content" id="top"><div class="posthead"><span class="ph-cat">06 案例 · 真实项目</span><h1>真实项目案例（Leno 都用来做了什么）</h1><p class="ph-lead">这一组页面不是教程，而是 用 Leno 真写出来的项目 ：代码量、用到的模块、怎么跑、怎么打包。</p><div class="ph-meta"><span>更新于 2026-11-25</span><span>适用 v0.5.1</span></div></div><h1 id="真实项目案例-leno-都用来做了什么">真实项目案例（Leno 都用来做了什么）</h1>
 <blockquote>
 <p>这一组页面不是教程，而是<strong>用 Leno 真写出来的项目</strong>：代码量、用到的模块、怎么跑、怎么打包。
 数字都来自对仓库的实际扫描（<code>.leno</code> 文件数与行数、<code>import</code> 统计）。</p>
 </blockquote>
 <blockquote>
-<p>下面的截图<strong>都是本机实际运行项目后拍的</strong>（Aria / LenoMusic / LenoGame / LenoCleaner / LenoTrae / LenoWorkBuddy）；涉及账号的已打码，LenoDumate 那张来自项目仓库并在页内注明。</p>
+<p>下面的截图<strong>都是本机实际运行项目后拍的</strong>（Aria / LenoMusic / LenoGame / LenoCleaner / CacheSweep / Screenshot / LenoTrae / LenoWorkBuddy / SignInHub）；涉及账号的已打码，LenoDumate 那张来自项目仓库并在页内注明。</p>
 </blockquote>
 <table>
 <thead>
@@ -75,6 +75,18 @@
 <td>系统工具</td>
 </tr>
 <tr>
+<td><a href="CacheSweep.html">CacheSweep</a></td>
+<td>Leno 编译缓存清理（.lenb / .lenocache / 单文件释放缓存）</td>
+<td>5 文件 / 1.3k 行</td>
+<td>系统工具</td>
+</tr>
+<tr>
+<td><a href="Screenshot.html">Screenshot</a></td>
+<td>QQ 风格截图工具（全屏选区 + 8 类标注 + 全局热键）</td>
+<td>4 文件 / 2.1k 行</td>
+<td>系统工具</td>
+</tr>
+<tr>
 <td><a href="LenoTrae.html">LenoTrae</a></td>
 <td>Trae 每日自动签到（托盘 GUI + 定时）</td>
 <td>12 文件 / 3.5k 行</td>
@@ -93,6 +105,12 @@
 <td>自动化</td>
 </tr>
 <tr>
+<td><a href="SignInHub.html">SignInHub</a></td>
+<td>Trae + WorkBuddy 统一每日签到中心</td>
+<td>19 文件 / 6.8k 行</td>
+<td>桌面应用</td>
+</tr>
+<tr>
 <td><a href="AriaDeployd.html">AriaDeployd</a></td>
 <td>目标机部署守护进程（内网 HTTP + 进程管理）</td>
 <td>2 文件 / 0.8k 行</td>
@@ -102,7 +120,7 @@
 </table>
 <h2 id="这些案例说明了什么">这些案例说明了什么</h2>
 <ol>
-<li><strong>GUI 是主力</strong>：8 个项目里 5 个是 SDL3 图形界面，而不是"顺便能画个窗口"。</li>
+<li><strong>GUI 是主力</strong>：11 个项目覆盖桌面应用 / 游戏 / 系统工具 / 自动化 / 运维，大部分都带 SDL3 图形界面。</li>
 <li><strong>单文件交付真的被用了</strong>：<code>leno -p -o=dist xxx.leno</code> 出来的 exe 直接发给别人，目标机不用装 Leno。</li>
 <li><strong>要碰系统/协议的时候不绕路</strong>：注册表与磁盘扫描（Cleaner）、AES-256-GCM 解 cookies（Dumate）、内网 HTTP + 起停进程（Deployd）、多音源抓取（Music/Aria）。</li>
 <li><strong>测试是一等公民</strong>：好几个项目里 <code>test_*.leno</code> 占了三到四成代码量。</li>
@@ -111,7 +129,7 @@
 </main>
   <aside class="side"><div class="side-title">本页目录</div><ul><li><a href="#这些案例说明了什么">这些案例说明了什么</a></li></ul></aside>
 </div>
-<nav class="pager"><a href="../案例/LenoWorkBuddy.html">← 上一篇</a><a href="../待办与路线图.html">下一篇 →</a></nav>
+<nav class="pager"><a href="../案例/SignInHub.html">← 上一篇</a><a href="../待办与路线图.html">下一篇 →</a></nav>
 <footer>Leno 文档 · <a href="../index.html">官网首页</a> ·
   <a href="https://afdian.com/a/lenolang">捐助 Leno</a></footer>
 <a class="totop" href="#top" title="返回顶部">↑</a>

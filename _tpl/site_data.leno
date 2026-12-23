@@ -154,6 +154,48 @@ export var CASES = [
                      "这类\"内网小服务\"是 Leno 的舒适区。",
                      "上传走原始字节搬运，不重压已有内容（避免二次压缩把 exe 弄坏）。"],
         repo = "https://gitee.com/cheng8214/AriaDeployd", dl = "", page = ""),
+
+    new CaseInfo(file = "案例/CacheSweep.md", name = "CacheSweep", tag = "桌面 · 系统工具",
+        tagline = "扫描 .lenb / .lenocache 与单文件释放缓存，4 线程清理",
+        lead = "清理 Leno 工程缓存的小工具：递归扫描 <code>.lenb</code> 与 <code>.lenocache</code>，还能清单文件 exe 解包后的释放缓存；表格勾选、4 线程并行删除。",
+        tags = ["LenoSDL3", ".ui 布局", "5 个文件", "1,291 行"],
+        shot = "images/案例/cachesweep-1-main.png", shotcap = "主界面（空扫描状态）",
+        files = 5, lines = 1291,
+        highlights = ["布局与行为分家||界面全在 <code>ui/main.ui</code>（487 行），<code>main.leno</code> 只管扫描/清理状态机",
+                      "异步不卡界面||扫描/删除走 <code>threads</code> + <code>Channel</code>，主线程 50ms 轮询更新进度",
+                      "危险操作二次确认||清理前弹 <code>ui/overlays/confirm.ui</code> 浮层，不直接删"],
+        takeaways = ["复杂布局放 <code>.ui</code>、业务状态机放 <code>.leno</code>。",
+                     "后台线程 + <code>Channel</code> 回主线程更新进度，界面不僵。",
+                     "危险操作统一走确认浮层。"],
+        repo = "https://gitee.com/cheng8214/CacheSweep", dl = "", page = ""),
+
+    new CaseInfo(file = "案例/Screenshot.md", name = "Screenshot", tag = "桌面 · 系统工具",
+        tagline = "Ctrl+Shift+S 全屏选区 + 8 类标注，QQ 风格截图工具",
+        lead = "常驻截图小工具：按 <code>Ctrl+Shift+S</code> 呼出全屏选区，自带放大镜与箭头 / 画笔 / 文字 / 矩形 / 椭圆 / 直线 / 马赛克 / 荧光笔标注，支持撤销重做、复制与保存。",
+        tags = ["LenoSDL3", "Win32 全局热键", ".ui 弹窗", "2,127 行"],
+        shot = "images/案例/screenshot-1-main.png", shotcap = "框选 LenoCode 目录后弹出标注工具栏",
+        files = 4, lines = 2127,
+        highlights = ["复杂交互自绘||选区、放大镜、画布与浮动工具栏都在 <code>screenshot_draw.leno</code>（337 行）",
+                      "简单弹窗交给 .ui||启动说明 / 退出确认用 <code>ui/intro.ui</code>、<code>ui/exit.ui</code> 声明式布局",
+                      "后台常驻热键||Windows 用 <code>Win32</code> 读全局按键并轮询消息，无常驻控制台"],
+        takeaways = ["复杂交互（选区/标注）自绘，简单对话框用 <code>.ui</code>。",
+                     "全局热键 + 托盘式常驻，工具随手可用。",
+                     "通过 <code>hideConsole()</code> 与单文件打包做成无控制台小工具。"],
+        repo = "https://gitee.com/cheng8214/Screenshot", dl = "", page = ""),
+
+    new CaseInfo(file = "案例/SignInHub.md", name = "SignInHub", tag = "桌面 · 签到",
+        tagline = "Trae + WorkBuddy 统一签到中心，一个托盘管两个服务",
+        lead = "把 Trae 与 WorkBuddy 两个签到工具合进一个 <code>.ui</code> 桌面程序：统一查看状态、一键/自动签到、聚合日志，并复用一个系统托盘图标。",
+        tags = ["LenoSDL3", ".ui 主界面", "Trae+WorkBuddy", "6,815 行"],
+        shot = "images/案例/signinhub-1-main.png", shotcap = "主界面概览页",
+        files = 19, lines = 6815,
+        highlights = ["复用已有内核||Trae 与 WorkBuddy 核心分别在 <code>lib/trae/</code>、<code>lib/wb/</code>，界面只做适配",
+                      ".ui 承载主界面||<code>ui/main.ui</code>（1,115 行）集中布局，<code>main.leno</code> 只写接线与页面切换",
+                      "多服务一个托盘||<code>app/tray.leno</code> 把两个服务的托盘入口合并成一个图标"],
+        takeaways = ["两个协议内核各自独立，界面层只做适配，不揉成一个巨文件。",
+                     "主界面布局放 <code>.ui</code>，行为代码只做接线与状态刷新。",
+                     "日志视图独立成 <code>app/log_view.leno</code>，聚合筛选不污染动作层。"],
+        repo = "https://gitee.com/cheng8214/SignInHub", dl = "", page = ""),
 ]
 
 export var CATEGORIES = [
@@ -178,7 +220,7 @@ export var CATEGORIES = [
 ]
 
 // 文件名 stem → 首页显示名（module_* 另有自动规则）
-export var DISPLAY_NAME = {"FAQ": "常见问题", "idioms": "惯用写法速查", "LENB-format-reverse-notes": "LENB 格式逆向笔记", "leno对比": "Leno vs Python（早期对比 · 已归档）", "Leno语法对照_Python_JS_Go": "Leno 对照 Python / JS / Go", "cstruct_packed_align_设计文档": "C 结构体对齐与 packed 设计", "cstruct内存布局与ABI对齐": "C 结构体布局与 ABI 对齐（进阶）", "struct_extend_设计草案": "struct 继承设计草案", "struct 里const可行性": "struct 中 const 的可行性", "async_await入门指南": "async / await 入门指南", "import使用指南": "import 使用指南", "F2_非可空与可空类型设计": "非可空与可空类型设计（F2）", "注解系统与optkeys设计草案": "注解系统与 @optkeys（已实现）", "enum载荷_设计草案": "enum 载荷（已实现）", "包管理与安装使用指南": "Leno 包管理与安装使用指南", "lenopm包管理实战教程": "lenopm 包管理实战教程", "_总览": "案例总览", "Aria": "Aria · 桌面音乐客户端", "LenoMusic": "LenoMusic · 音乐搜索下载", "LenoGame": "LenoGame · 9 个图形小游戏", "LenoCleaner": "LenoCleaner · C 盘清理", "LenoTrae": "LenoTrae · Trae 自动签到", "LenoWorkBuddy": "LenoWorkBuddy · 自动签到", "LenoDumate": "LenoDumate · 搭子签到", "AriaDeployd": "AriaDeployd · 部署守护进程"}
+export var DISPLAY_NAME = {"FAQ": "常见问题", "idioms": "惯用写法速查", "LENB-format-reverse-notes": "LENB 格式逆向笔记", "leno对比": "Leno vs Python（早期对比 · 已归档）", "Leno语法对照_Python_JS_Go": "Leno 对照 Python / JS / Go", "cstruct_packed_align_设计文档": "C 结构体对齐与 packed 设计", "cstruct内存布局与ABI对齐": "C 结构体布局与 ABI 对齐（进阶）", "struct_extend_设计草案": "struct 继承设计草案", "struct 里const可行性": "struct 中 const 的可行性", "async_await入门指南": "async / await 入门指南", "import使用指南": "import 使用指南", "F2_非可空与可空类型设计": "非可空与可空类型设计（F2）", "注解系统与optkeys设计草案": "注解系统与 @optkeys（已实现）", "enum载荷_设计草案": "enum 载荷（已实现）", "包管理与安装使用指南": "Leno 包管理与安装使用指南", "lenopm包管理实战教程": "lenopm 包管理实战教程", "_总览": "案例总览", "Aria": "Aria · 桌面音乐客户端", "LenoMusic": "LenoMusic · 音乐搜索下载", "LenoGame": "LenoGame · 9 个图形小游戏", "LenoCleaner": "LenoCleaner · C 盘清理", "LenoTrae": "LenoTrae · Trae 自动签到", "LenoWorkBuddy": "LenoWorkBuddy · 自动签到", "LenoDumate": "LenoDumate · 搭子签到", "AriaDeployd": "AriaDeployd · 部署守护进程", "CacheSweep": "CacheSweep · 缓存清理", "Screenshot": "Screenshot · 截图工具", "SignInHub": "SignInHub · 每日签到中心"}
 
 export var DESC_FALLBACK = {"idioms": "高频惯用写法：数组 / 字典构造、字符串处理、错误处理的地道写法", "Leno语法对照_Python_JS_Go": "和 Python / JS / Go 逐条对照：哪些一样、哪些看着像但语义不同、哪些根本没有"}
 
@@ -186,7 +228,7 @@ export var DESC_FALLBACK = {"idioms": "高频惯用写法：数组 / 字典构�
 export var EXT_DISPLAY = {"_总览": "扩展模块总览", "LenoCLI": "CLI · 命令行解析", "LenoCompress": "Compress · 压缩", "LenoConfig": "Config · 配置读取", "LenoContainers": "Containers · 栈/队列/LRU", "LenoCrypto": "Crypto · 加密", "LenoCSV": "CSV · 表格读写", "LenoFS": "FS · 文件系统/目录监控", "LenoGlob": "Glob · 通配匹配", "LenoHTTP": "HTTP · 服务端", "LenoLog": "Log · 日志", "LenoMIME": "MIME · 文件类型识别", "LenoMusic": "Music · 音频", "LenoQR": "QR · 二维码", "LenoResult": "Result · 错误与空值", "LenoSDL3": "SDL3 · GUI 渲染", "LenoSqlite": "sqlite3 · 数据库", "LenoStats": "Stats · 统计", "LenoSys": "Sys · 系统/磁盘/进程", "LenoTUI": "TUI · 终端输出", "LenoUUID": "UUID · 唯一 ID", "LenoWeb": "Web · HTTP/HTML/爬虫", "LenoXLSX": "XLSX · Excel", "LenoZip": "Zip · 归档"}
 
 // 首页「从这里开始」的快捷卡：(标题, 说明, 链接, 角标)
-export var PATHS = [["零基础学 Leno", "从没写过代码？从这里开始", "Leno零基础入门.html", "① 小白入门"], ["装好并跑起来", "拿 exe → 第一个项目 → 打包成 exe", "安装与第一个项目.html", "② 安装上手"], ["抄一段就用", "读写文件 / JSON / 参数 / 线程 15 个现成任务", "常见任务cookbook.html", "③ 任务配方"], ["学 Leno（全貌）", "三篇：入门 / 进阶 / 参考，各有目录", "Leno入门教程.html", "入门教程"], ["看真实项目", "桌面应用 / 游戏 / 系统工具 / 自动化 8 个案例", "案例/_总览.html", "案例"], ["看惯用法", "别再写 Array[Array[string]]", "idioms.html", "惯用写法"], ["查报错", "症状 → 病因 → 怎么办", "语言陷阱速查.html", "陷阱速查"], ["查模块 API", "20 个标准模块的函数清单", "module_strings.html", "模块索引"], ["扩展模块", "压缩 / 加密 / HTTP / SQLite / Web / GUI…", "扩展模块/_总览.html", "独立包"]]
+export var PATHS = [["零基础学 Leno", "从没写过代码？从这里开始", "Leno零基础入门.html", "① 小白入门"], ["装好并跑起来", "拿 exe → 第一个项目 → 打包成 exe", "安装与第一个项目.html", "② 安装上手"], ["抄一段就用", "读写文件 / JSON / 参数 / 线程 15 个现成任务", "常见任务cookbook.html", "③ 任务配方"], ["学 Leno（全貌）", "三篇：入门 / 进阶 / 参考，各有目录", "Leno入门教程.html", "入门教程"], ["看真实项目", "桌面应用 / 游戏 / 系统工具 / 自动化 11 个案例", "案例/_总览.html", "案例"], ["看惯用法", "别再写 Array[Array[string]]", "idioms.html", "惯用写法"], ["查报错", "症状 → 病因 → 怎么办", "语言陷阱速查.html", "陷阱速查"], ["查模块 API", "20 个标准模块的函数清单", "module_strings.html", "模块索引"], ["扩展模块", "压缩 / 加密 / HTTP / SQLite / Web / GUI…", "扩展模块/_总览.html", "独立包"]]
 
 // ==================== 官网首页（门户）====================
 // 为什么数据放这里：首页的作品列表是**产品信息**，不是文档内容；
@@ -245,11 +287,13 @@ export var APPS = [
     new ShowApp(name = "CacheSweep", tag = "桌面 · 系统工具",
                 desc = "缓存清理工具：扫描 .lenb 编译缓存 / .lenocache 与单文件打包释放缓存，异步线程扫描 + .ui 界面。",
                 repo = "https://gitee.com/cheng8214/CacheSweep",
+                docs = "案例/CacheSweep.html",
                 zip = "CacheSweep-v0.1.0-win64.zip", ver = "0.1.0",
                 sha = "825c6b463b2e718a6196d72fb38b322ba39bb7f76a23c1b5618ea9ef21623361"),
     new ShowApp(name = "Screenshot", tag = "桌面 · 系统工具",
                 desc = "QQ 风格截图工具：全屏选区、放大镜、箭头/画笔/文字/矩形/椭圆/马赛克/荧光笔标注，Ctrl+Shift+S 全局热键。",
                 repo = "https://gitee.com/cheng8214/Screenshot",
+                docs = "案例/Screenshot.html",
                 zip = "Screenshot-v0.1.0-win64.zip", ver = "0.1.0",
                 sha = "80e9460e31cad3623adc69e6913c686e01e4e88efc35353875e2d52266b61bd8"),
     new ShowApp(name = "LenoTrae", tag = "桌面 · 自动化",
@@ -273,6 +317,7 @@ export var APPS = [
     new ShowApp(name = "SignInHub", tag = "桌面 · 签到",
                 desc = "Trae + WorkBuddy 统一每日签到中心：账号状态、自动签到与日志汇总，.ui 界面 + 托盘常驻。",
                 repo = "https://gitee.com/cheng8214/SignInHub",
+                docs = "案例/SignInHub.html",
                 zip = "SignInHub-v0.1.0-win64.zip", ver = "0.1.0",
                 sha = "59293616bea14675b9bfdf1156d360497e8ce6cf6dac5b2525803656233bde86"),
     new ShowApp(name = "AriaDeployd", tag = "服务端 · 运维",
