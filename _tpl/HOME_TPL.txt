@@ -36,7 +36,7 @@
       <p class="detail">适合桌面小工具、内部服务、命令行程序。不适合需要庞大第三方生态的项目 ——
          模块刻意收窄，只保留工具开发真用得上的部分。</p>
       <div class="facts-strip">
-        <div><b>8</b><span>个真实项目</span></div>
+        <div><b>{apps}</b><span>个真实项目</span></div>
         <div><b>27,475</b><span>行 · 最大一个</span></div>
         <div><b>{n}</b><span>篇文档</span></div>
       </div>
@@ -103,7 +103,7 @@ int len = ffi.call_int(libc, "strlen", "Leno")</code></pre>
     <h2>三步跑起来</h2>
     <p class="sec-sub">从下载到第一个程序，不需要配置环境。</p>
     <ol class="steps">
-      <li><b>1</b><div><strong>下载 leno.exe</strong><span>Windows / Linux 单文件，解压即用</span></div></li>
+      <li><b>1</b><div><strong>下载 leno.exe</strong><span>Windows x64 单文件，解压即用；Linux 可按源码自编</span></div></li>
       <li><b>2</b><div><strong>写 hello.leno</strong><span>记事本就行，扩展名是 .leno</span></div></li>
       <li><b>3</b><div><strong>命令行运行</strong><span><code>leno hello.leno</code> —— 编译和运行一步完成</span></div></li>
     </ol>
@@ -124,7 +124,7 @@ int len = ffi.call_int(libc, "strlen", "Leno")</code></pre>
 
   <section class="entries" aria-label="站点入口">
     <a class="entry" href="docs.html"><strong>文档中心</strong><span>{n} 篇，按九类整理，可全文检索</span></a>
-    <a class="entry" href="apps.html"><strong>用 Leno 写的软件</strong><span>十一个真实项目，含代码量与写法</span></a>
+    <a class="entry" href="apps.html"><strong>用 Leno 写的软件</strong><span>{apps} 个真实项目，含代码量与写法</span></a>
     <a class="entry" href="updates.html"><strong>最近更新</strong><span>仓库提交与版本发布</span></a>
   </section>
 

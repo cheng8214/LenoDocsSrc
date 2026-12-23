@@ -8,6 +8,10 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <title>Leno 跨模块 clib 开发经验 · Leno</title>
+<meta name="description" content="记录于 2026-07-27，基于 LenoWin32 模块开发过程中的踩坑。">
+<meta property="og:title" content="Leno 跨模块 clib 开发经验 · Leno">
+<meta property="og:description" content="记录于 2026-07-27，基于 LenoWin32 模块开发过程中的踩坑。">
+<link rel="canonical" href="https://s4.v100.vip:19416/Leno跨模块clib开发经验.html">
 <script src="assets/theme-init.js"></script>
 <link rel="stylesheet" href="assets/style.css">
 <script charset="utf-8" src="assets/doc-titles.js" defer></script>
@@ -254,7 +258,7 @@ catch e { g_lib = ffi.load(libBare(&quot;SDL3&quot;)) }
 （<code>LenoSys.isLinux()</code> 因此返回 false，语义上更正确）。
 要表达"POSIX 就行"必须写 <code>_os() == "linux" or _os() == "android"</code>。</p>
 </main>
-  <aside class="side"><div class="catnav"><div class="side-title">按分类导航</div><div class="cn-list"><a href="index.html#docs">入门 · 先读这些<span>14</span></a><a href="index.html#docs">模块 API 参考<span>21</span></a><a href="index.html#docs">使用指南<span>12</span></a><a href="index.html#docs">语言设计与实现<span>12</span></a><a href="index.html#docs">GUI · 平台<span>15</span></a><a href="index.html#docs">案例 · 真实项目<span>21</span></a><a href="index.html#docs">开发台账<span>7</span></a><a href="index.html#docs">扩展模块（独立包）<span>32</span></a><a href="index.html#docs">性能 · 排查 · 历史<span>32</span></a></div></div><div class="side-title">本页目录</div><ul><li><a href="#1-跨模块调用-clib-方法的正确姿势">1. 跨模块调用 clib 方法的正确姿势</a></li><li><a href="#2-返回类型标注限制">2. 返回类型标注限制</a></li><li><a href="#3-ffi-内存写入方法">3. ffi 内存写入方法</a></li><li><a href="#4-windows-dll-函数归属">4. Windows DLL 函数归属</a></li><li><a href="#5-模块结构约定">5. 模块结构约定</a></li><li><a href="#6-原生库按平台分目录-2026-11-19-起全模块统一">6. 原生库按平台分目录（2026-11-19 起全模块统一）</a></li><ul class="lv3"><li><a href="#布局">布局</a></li><li><a href="#为什么必须分目录">为什么必须分目录</a></li><li><a href="#两条配套约束-漏了就跑不起来">两条配套约束（漏了就跑不起来）</a></li><li><a href="#三个会吃时间坑">三个会吃时间坑</a></li><li><a href="#新增一个模块到新平台时的清单">新增一个模块到新平台时的清单</a></li><li><a href="#相关-_os-能分辨-android-了">相关：_os() 能分辨 Android 了</a></li></ul></ul></aside>
+  <aside class="side"><div class="catnav"><div class="side-title">按分类导航</div><div class="cn-list"><a href="docs.html#c1">入门 · 先读这些<span>14</span></a><a href="docs.html#c2">模块 API 参考<span>21</span></a><a href="docs.html#c3">使用指南<span>12</span></a><a href="docs.html#c4">语言设计与实现<span>12</span></a><a href="docs.html#c5">GUI · 平台<span>15</span></a><a href="docs.html#c6">案例 · 真实项目<span>21</span></a><a href="docs.html#c7">开发台账<span>7</span></a><a href="docs.html#c8">扩展模块（独立包）<span>32</span></a><a href="docs.html#c9">性能 · 排查 · 历史<span>32</span></a></div></div><div class="side-title">本页目录</div><ul><li><a href="#1-跨模块调用-clib-方法的正确姿势">1. 跨模块调用 clib 方法的正确姿势</a></li><li><a href="#2-返回类型标注限制">2. 返回类型标注限制</a></li><li><a href="#3-ffi-内存写入方法">3. ffi 内存写入方法</a></li><li><a href="#4-windows-dll-函数归属">4. Windows DLL 函数归属</a></li><li><a href="#5-模块结构约定">5. 模块结构约定</a></li><li><a href="#6-原生库按平台分目录-2026-11-19-起全模块统一">6. 原生库按平台分目录（2026-11-19 起全模块统一）</a></li><ul class="lv3"><li><a href="#布局">布局</a></li><li><a href="#为什么必须分目录">为什么必须分目录</a></li><li><a href="#两条配套约束-漏了就跑不起来">两条配套约束（漏了就跑不起来）</a></li><li><a href="#三个会吃时间坑">三个会吃时间坑</a></li><li><a href="#新增一个模块到新平台时的清单">新增一个模块到新平台时的清单</a></li><li><a href="#相关-_os-能分辨-android-了">相关：_os() 能分辨 Android 了</a></li></ul></ul></aside>
 </div>
 <nav class="pager"><a href="lenopm包管理实战教程.html">← 上一篇</a><a href="加密算法示例指南.html">下一篇 →</a></nav>
 <footer>Leno 文档 · <a href="index.html">官网首页</a> ·

@@ -8,6 +8,10 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <title>布局配方（LenoSDL3） · Leno</title>
+<meta name="description" content="这不是 API 手册 —— 参数表从源码注释就能查到，而且会跟着代码变。">
+<meta property="og:title" content="布局配方（LenoSDL3） · Leno">
+<meta property="og:description" content="这不是 API 手册 —— 参数表从源码注释就能查到，而且会跟着代码变。">
+<link rel="canonical" href="https://s4.v100.vip:19416/布局配方.html">
 <script src="assets/theme-init.js"></script>
 <link rel="stylesheet" href="assets/style.css">
 <script charset="utf-8" src="assets/doc-titles.js" defer></script>
@@ -437,7 +441,7 @@ Aria 的做法是每个页面模块自带一份常量（<code>const Color TXT = 
 <li>加新配方时：只写<strong>跑通过的代码</strong>，反模式只写<strong>真踩过的</strong></li>
 </ul>
 </main>
-  <aside class="side"><div class="catnav"><div class="side-title">按分类导航</div><div class="cn-list"><a href="index.html#docs">入门 · 先读这些<span>14</span></a><a href="index.html#docs">模块 API 参考<span>21</span></a><a href="index.html#docs">使用指南<span>12</span></a><a href="index.html#docs">语言设计与实现<span>12</span></a><a href="index.html#docs">GUI · 平台<span>15</span></a><a href="index.html#docs">案例 · 真实项目<span>21</span></a><a href="index.html#docs">开发台账<span>7</span></a><a href="index.html#docs">扩展模块（独立包）<span>32</span></a><a href="index.html#docs">性能 · 排查 · 历史<span>32</span></a></div></div><div class="side-title">本页目录</div><ul><li><a href="#一-从零开一个窗口">一、从零开一个窗口</a></li><ul class="lv3"><li><a href="#关键点">关键点</a></li><li><a href="#一个必须知道的事">⚠ 一个必须知道的事</a></li></ul><li><a href="#二-先选容器-30-秒决策">二、先选容器（30 秒决策）</a></li><li><a href="#三-五个键的语义-一张表看完">三、五个键的语义（一张表看完）</a></li><li><a href="#四-配方">四、配方</a></li><ul class="lv3"><li><a href="#1-行内-文字-紧跟的徽标">1. 行内「文字 + 紧跟的徽标」</a></li><li><a href="#2-整行铺满-卡片等宽">2. 整行铺满、卡片等宽</a></li><li><a href="#3-左右两端对齐">3. 左右两端对齐</a></li><li><a href="#4-元素叠在图上-角标-播放标记">4. 元素叠在图上（角标 / 播放标记）</a></li><li><a href="#5-居中-靠右">5. 居中 / 靠右</a></li><li><a href="#6-滚动区里放可变高内容">6. 滚动区里放可变高内容</a></li><li><a href="#7-弹层贴在按钮上方">7. 弹层贴在按钮上方</a></li><li><a href="#8-竖向滑块-音量条">8. 竖向滑块（音量条）</a></li></ul><li><a href="#五-反模式-每条都真实翻过车">五、反模式（每条都真实翻过车）</a></li><li><a href="#六-大数据量列表-行槽-虚拟滚动">六、大数据量列表：行槽 + 虚拟滚动</a></li><li><a href="#七-还有几条零碎的">七、还有几条零碎的</a></li><li><a href="#附-这份文档怎么用">附：这份文档怎么用</a></li></ul></aside>
+  <aside class="side"><div class="catnav"><div class="side-title">按分类导航</div><div class="cn-list"><a href="docs.html#c1">入门 · 先读这些<span>14</span></a><a href="docs.html#c2">模块 API 参考<span>21</span></a><a href="docs.html#c3">使用指南<span>12</span></a><a href="docs.html#c4">语言设计与实现<span>12</span></a><a href="docs.html#c5">GUI · 平台<span>15</span></a><a href="docs.html#c6">案例 · 真实项目<span>21</span></a><a href="docs.html#c7">开发台账<span>7</span></a><a href="docs.html#c8">扩展模块（独立包）<span>32</span></a><a href="docs.html#c9">性能 · 排查 · 历史<span>32</span></a></div></div><div class="side-title">本页目录</div><ul><li><a href="#一-从零开一个窗口">一、从零开一个窗口</a></li><ul class="lv3"><li><a href="#关键点">关键点</a></li><li><a href="#一个必须知道的事">⚠ 一个必须知道的事</a></li></ul><li><a href="#二-先选容器-30-秒决策">二、先选容器（30 秒决策）</a></li><li><a href="#三-五个键的语义-一张表看完">三、五个键的语义（一张表看完）</a></li><li><a href="#四-配方">四、配方</a></li><ul class="lv3"><li><a href="#1-行内-文字-紧跟的徽标">1. 行内「文字 + 紧跟的徽标」</a></li><li><a href="#2-整行铺满-卡片等宽">2. 整行铺满、卡片等宽</a></li><li><a href="#3-左右两端对齐">3. 左右两端对齐</a></li><li><a href="#4-元素叠在图上-角标-播放标记">4. 元素叠在图上（角标 / 播放标记）</a></li><li><a href="#5-居中-靠右">5. 居中 / 靠右</a></li><li><a href="#6-滚动区里放可变高内容">6. 滚动区里放可变高内容</a></li><li><a href="#7-弹层贴在按钮上方">7. 弹层贴在按钮上方</a></li><li><a href="#8-竖向滑块-音量条">8. 竖向滑块（音量条）</a></li></ul><li><a href="#五-反模式-每条都真实翻过车">五、反模式（每条都真实翻过车）</a></li><li><a href="#六-大数据量列表-行槽-虚拟滚动">六、大数据量列表：行槽 + 虚拟滚动</a></li><li><a href="#七-还有几条零碎的">七、还有几条零碎的</a></li><li><a href="#附-这份文档怎么用">附：这份文档怎么用</a></li></ul></aside>
 </div>
 <nav class="pager"><a href="并发选择指引.html">← 上一篇</a><a href="lenopm包管理实战教程.html">下一篇 →</a></nav>
 <footer>Leno 文档 · <a href="index.html">官网首页</a> ·

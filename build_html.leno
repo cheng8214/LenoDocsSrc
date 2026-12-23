@@ -28,6 +28,7 @@ var SRC = ""
 var OUT = ""
 var ASSETS = ""
 var TPL = ""
+var SITE_ORIGIN = "https://s4.v100.vip:19416"   // 线上官网地址（canonical / sitemap 共用；SITE_BASE 可覆盖）
 
 var T_TOOLS = ""
 var T_PAGE = ""
@@ -373,16 +374,21 @@ func tutorialbar(string base, string cur):string {
     return strings.join(out, "")
 }
 
-// 右侧「按分类导航」：把 9 个分类压缩成短标签，点击回到首页对应锚点。
+// 右侧「按分类导航」：把 9 个分类压缩成短标签，点击跳到文档中心对应分类锚点。
 //   与左侧"全站目录"分工：左=某分类的篇目，右=跨分类跳转。
-func catnav_html(Array[Cat2] cats):string {
+//   ★ 2026-12-23 修：原来指向 `index.html#docs`（首页拆分后已无此锚点 ⇒ 全站 585+ 处死链）；
+//     改为 `docs.html#cN`（与文档中心生成的 section id 一一对应），并按页面层级加 base ✓
+func catnav_html(Array[Cat2] cats, string base):string {
     Array[string] out = ["<div class=\"catnav\"><div class=\"side-title\">按分类导航</div><div class=\"cn-list\">"]
+    int ci = 1
     for cats to c {
         if c.items.len() == 0 { continue }
         string s = c.name
         int sp = s.find(" ")
         if sp > 0 { s = s.slice(sp + 1, s.len() - 1) }
-        out.add("<a href=\"index.html#docs\">" + esc_html(s) + "<span>" + _str(c.items.len()) + "</span></a>")
+        out.add("<a href=\"" + base + "docs.html#c" + _str(ci) + "\">" + esc_html(s)
+                + "<span>" + _str(c.items.len()) + "</span></a>")
+        ci += 1
     }
     out.add("</div></div>")
     return strings.join(out, "")
@@ -737,6 +743,8 @@ func parse_index(string text) {
         var hash = strings.find(target, "#")
         if hash >= 0 { target = target.slice(0, hash - 1) }
         if not strings.ends_with(target, ".md") { continue }
+        // INDEX.md 里带空格的链接用 %20 避开 Markdown 的 <...> 语法（LenoMarkdown 不渲染尖括号）
+        target = strings.replace(target, "%20", " ")
         META_DESC.set(target, strings.trim(cells[2]))
         var st = ""
         if cells.len() > 3 { st = strings.trim(cells[3]) }
@@ -1233,12 +1241,20 @@ main() {
         // 参考图的教程站很干净：不要学习路径条，只保留文章头（分类 + 标题 + 导语）
         var prehead = posthead_html(title, cat, rel, text, base)
 
+        // 文档页 SEO 元数据（2026-12-23 补）：描述取 INDEX.md 的一句话说明，缺省用正文首段
+        string desc = ""
+        if META_DESC.has(rel) { desc = META_DESC.get(rel) }
+        if desc == "" { desc = first_lead(text) }
+        desc = esc_html(desc)
+        string canonical = SITE_ORIGIN + "/" + strings.replace(rel, ".md", ".html")
         Array[string] keys = ["title", "site", "base", "crumb", "tools", "nav", "doc",
-                              "banner", "toc", "prehead", "body", "prev", "next", "tutorialbar", "catnav", "navtitle"]
+                              "banner", "toc", "prehead", "body", "prev", "next", "tutorialbar", "catnav", "navtitle",
+                              "desc", "canonical"]
         Array[string] vals = [title, data.SITE_TITLE, base, breadcrumb(cat, title, base), T_TOOLS,
                               global_nav(cats, rel, base), strings.replace(rel, ".md", ".html"),
                               banner, toc, prehead, body, prev_link, next_link,
-                              tutorialbar(base, "文档"), catnav_html(cats), "全站目录"]
+                              tutorialbar(base, "文档"), catnav_html(cats, base), "全站目录",
+                              desc, canonical]
         var out_path = dirs.join(OUT, strings.replace(rel, ".md", ".html"))
         dirs.mkdir_p(dirs.dirname(out_path))
 
@@ -1303,13 +1319,15 @@ main() {
         idx_toc = toc_html()
     }
     Array[string] ikeys = ["title", "site", "base", "crumb", "tools", "nav", "doc",
-                           "banner", "toc", "prehead", "body", "prev", "next", "tutorialbar", "catnav", "navtitle"]
+                           "banner", "toc", "prehead", "body", "prev", "next", "tutorialbar", "catnav", "navtitle",
+                           "desc", "canonical"]
     Array[string] ivals = ["INDEX 原文 · 文档索引", data.SITE_TITLE, "",
                            "<a href=\"index.html\">首页</a><span class=\"sep\">/</span><span class=\"here\">索引原文</span>",
                            T_TOOLS, global_nav(cats, "__INDEX__", ""), "INDEX_raw.html", "",
                            idx_toc, "", idx_body,
                            "<a href=\"index.html\">← 返回门户</a>", "<span></span>",
-                           tutorialbar("", "文档"), catnav_html(cats), "全站目录"]
+                           tutorialbar("", "文档"), catnav_html(cats, ""), "全站目录",
+                           "Leno 文档索引原文：每篇的一句话描述与状态", SITE_ORIGIN + "/INDEX_raw.html"]
     files.write(dirs.join(OUT, "INDEX_raw.html"), fill(T_PAGE, ikeys, ivals))
 
     // 文档中心数据：分类目录 + 左侧跳转。首页只留入口，目录搬到 docs.html。
@@ -1336,8 +1354,9 @@ main() {
     }
 
     // 首页：主张 + 代码 + 三个入口（目录/作品/更新各有独立页面）
-    Array[string] hkeys = ["site", "n", "tools", "tutorialbar", "base"]
-    Array[string] hvals = [data.SITE_TITLE, _str(docs.len()), T_TOOLS, tutorialbar("", "首页"), ""]
+    Array[string] hkeys = ["site", "n", "apps", "tools", "tutorialbar", "base"]
+    Array[string] hvals = [data.SITE_TITLE, _str(docs.len()), _str(data.APPS.len()),
+                           T_TOOLS, tutorialbar("", "首页"), ""]
     files.write(dirs.join(OUT, "index.html"), fill(T_HOME, hkeys, hvals))
 
     // 文档中心 docs.html
@@ -1416,9 +1435,10 @@ main() {
             }
             gi += 1
         }
-        Array[string] akeys = ["site", "base", "tools", "tutorialbar", "rails", "groups"]
-        Array[string] avals = [data.SITE_TITLE, "", T_TOOLS, tutorialbar("", "作品"),
-                               strings.join(rails, ""), strings.join(groups, "\n")]
+        Array[string] akeys = ["site", "base", "apps", "tools", "tutorialbar", "rails", "groups"]
+        Array[string] avals = [data.SITE_TITLE, "", _str(data.APPS.len()), T_TOOLS,
+                               tutorialbar("", "作品"), strings.join(rails, ""),
+                               strings.join(groups, "\n")]
         files.write(dirs.join(OUT, "apps.html"), fill(T_APPS, akeys, avals))
     }
 
@@ -1535,7 +1555,7 @@ main() {
     }
 
     // sitemap.xml：列出全部 html 页面。基础地址可用 SITE_BASE 环境变量覆盖。
-    string site_base = "https://s4.v100.vip:19416"
+    string site_base = SITE_ORIGIN
     var eb = _env("SITE_BASE")
     if eb != null and _str(eb).trim() != "" { site_base = _str(eb).trim() }
     while strings.ends_with(site_base, "/") { site_base = site_base.slice(0, site_base.len() - 1) }

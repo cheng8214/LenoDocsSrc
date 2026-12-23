@@ -8,6 +8,10 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <title>VM 自证与语言债 · 下一阶段路线（2026-11） · Leno</title>
+<meta name="description" content="这份文档是"待办清单 + 进度表"，不是论文。">
+<meta property="og:title" content="VM 自证与语言债 · 下一阶段路线（2026-11） · Leno">
+<meta property="og:description" content="这份文档是"待办清单 + 进度表"，不是论文。">
+<link rel="canonical" href="https://s4.v100.vip:19416/VM自证与语言债_路线_2026-11.html">
 <script src="assets/theme-init.js"></script>
 <link rel="stylesheet" href="assets/style.css">
 <script charset="utf-8" src="assets/doc-titles.js" defer></script>
@@ -446,7 +450,7 @@ var it = st.iter()           // 游标（元素不连续的容器用这个）
   <code>.to_array()</code> / <code>.keys()</code>；反面断言已进 <code>assert/test_for_container_iter.leno</code>。</li>
 </ul>
 </main>
-  <aside class="side"><div class="catnav"><div class="side-title">按分类导航</div><div class="cn-list"><a href="index.html#docs">入门 · 先读这些<span>14</span></a><a href="index.html#docs">模块 API 参考<span>21</span></a><a href="index.html#docs">使用指南<span>12</span></a><a href="index.html#docs">语言设计与实现<span>12</span></a><a href="index.html#docs">GUI · 平台<span>15</span></a><a href="index.html#docs">案例 · 真实项目<span>21</span></a><a href="index.html#docs">开发台账<span>7</span></a><a href="index.html#docs">扩展模块（独立包）<span>32</span></a><a href="index.html#docs">性能 · 排查 · 历史<span>32</span></a></div></div><div class="side-title">本页目录</div><ul><li><a href="#一-为什么是这四件事">一、为什么是这四件事</a></li><li><a href="#二-待办总表">二、待办总表</a></li><li><a href="#三-p0-详情-已完成">三、P0 详情（已完成）</a></li><ul class="lv3"><li><a href="#做了什么">做了什么</a></li><li><a href="#它抓到了什么-实证">它抓到了什么（实证）</a></li><li><a href="#已知边界-写清楚-别当它万能">已知边界（写清楚，别当它万能）</a></li><li><a href="#实测-2026-11-25-本机">实测（2026-11-25 本机）</a></li></ul><li><a href="#四-后面三项的第一步-还没做">四、后面三项的第一步（还没做）</a></li><ul class="lv3"><li><a href="#p0-1-子线程-vm-的完整性校验-已完成-2026-11-25">P0.1 子线程 VM 的完整性校验 —— ✅ 已完成（2026-11-25）</a></li><li><a href="#p1-p1-1-迭代协议-两半都完成-2026-11-25">P1 / P1.1 迭代协议 —— ✅ 两半都完成（2026-11-25）</a></li><li><a href="#p2-可视化回归-约-2-天">P2 可视化回归（约 2 天）</a></li><li><a href="#p3-pgo-约-1-天出结论">P3 PGO（约 1 天出结论）</a></li></ul><li><a href="#五-明确不做的">五、明确不做的</a></li><li><a href="#六-变更记录">六、变更记录</a></li></ul></aside>
+  <aside class="side"><div class="catnav"><div class="side-title">按分类导航</div><div class="cn-list"><a href="docs.html#c1">入门 · 先读这些<span>14</span></a><a href="docs.html#c2">模块 API 参考<span>21</span></a><a href="docs.html#c3">使用指南<span>12</span></a><a href="docs.html#c4">语言设计与实现<span>12</span></a><a href="docs.html#c5">GUI · 平台<span>15</span></a><a href="docs.html#c6">案例 · 真实项目<span>21</span></a><a href="docs.html#c7">开发台账<span>7</span></a><a href="docs.html#c8">扩展模块（独立包）<span>32</span></a><a href="docs.html#c9">性能 · 排查 · 历史<span>32</span></a></div></div><div class="side-title">本页目录</div><ul><li><a href="#一-为什么是这四件事">一、为什么是这四件事</a></li><li><a href="#二-待办总表">二、待办总表</a></li><li><a href="#三-p0-详情-已完成">三、P0 详情（已完成）</a></li><ul class="lv3"><li><a href="#做了什么">做了什么</a></li><li><a href="#它抓到了什么-实证">它抓到了什么（实证）</a></li><li><a href="#已知边界-写清楚-别当它万能">已知边界（写清楚，别当它万能）</a></li><li><a href="#实测-2026-11-25-本机">实测（2026-11-25 本机）</a></li></ul><li><a href="#四-后面三项的第一步-还没做">四、后面三项的第一步（还没做）</a></li><ul class="lv3"><li><a href="#p0-1-子线程-vm-的完整性校验-已完成-2026-11-25">P0.1 子线程 VM 的完整性校验 —— ✅ 已完成（2026-11-25）</a></li><li><a href="#p1-p1-1-迭代协议-两半都完成-2026-11-25">P1 / P1.1 迭代协议 —— ✅ 两半都完成（2026-11-25）</a></li><li><a href="#p2-可视化回归-约-2-天">P2 可视化回归（约 2 天）</a></li><li><a href="#p3-pgo-约-1-天出结论">P3 PGO（约 1 天出结论）</a></li></ul><li><a href="#五-明确不做的">五、明确不做的</a></li><li><a href="#六-变更记录">六、变更记录</a></li></ul></aside>
 </div>
 <nav class="pager"><a href="archive/VM字节码校验与崩溃防护设计方案.html">← 上一篇</a><a href="async_await入门指南.html">下一篇 →</a></nav>
 <footer>Leno 文档 · <a href="index.html">官网首页</a> ·

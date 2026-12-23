@@ -5,7 +5,7 @@
 #
 # 前提：站点已用 build_html.leno 生成到 site/；D:\CLeno\Leno\build\leno.exe 可用。
 # 流程：删临时库 → CLI 建管理员 → 起服务（2 worker）→ 跑断言 → 关服务。
-# 覆盖：静态站不受影响、注册/登录/CSRF、论坛主题与回复先审后发、XSS 不执行、
+# 覆盖：静态站不受影响、注册/登录/CSRF、论坛主题与回复立即公开（2026-12-14 起）、XSS 不执行、
 #       论坛主题与回复计数、越权与无 CSRF 拒绝、资源上传/审核/下载/评论、论坛 RSS、
 #       博客下线后的 302 跳转、后台权限、退出。
 $ErrorActionPreference = 'Stop'
@@ -65,6 +65,17 @@ function Post-Multipart($sess, $url, [hashtable]$fields, [hashtable]$files) {
 function Csrf($sess) {
     $r = Get-Page $sess '/me'
     return [regex]::Match($r.Content, 'name="_csrf" value="([^"]+)"').Groups[1].Value
+}
+
+# 发帖/回帖已改为发布即公开（2026-12-14），不再从后台审核队列取 ID：
+#   303 跟随后正文就是主题详情页，ID 从 id="topic-<id>" 取；回复 ID 从 id="reply-<id>" 取。
+function Topic-Id($resp) {
+    $m = [regex]::Match($resp.Content, 'id="topic-(\d+)"')
+    return $m.Groups[1].Value
+}
+function Reply-Id($resp, $text) {
+    $m = [regex]::Match($resp.Content, ('id="reply-(\d+)"(?:(?!</article>).)*' + [regex]::Escape($text)), 'Singleline')
+    return $m.Groups[1].Value
 }
 
 # ==================== 起服务（临时库） ====================
@@ -162,24 +173,17 @@ $r = Post-Form $admin '/login' @{ username = 'root'; password = 'AdminPass12345!
 Check 'admin login' ($r.StatusCode -eq 200 -and $r.Content -notmatch '用户名或密码') ("status=" + $r.StatusCode)
 $csrfAd = Csrf $admin
 
-# ==================== 3. 论坛：主题 pending → 审核 ====================
+# ==================== 3. 论坛：发布即公开（2026-12-14 起不再先审后发）====================
 # 正文带小标题：worker 线程渲染 Markdown 的标题去重路径（2026-12-12 线上 500 的回归点）
 $r = Post-Form $alice '/forum/new' @{ _csrf = $csrfA; category_id = '1'; title = '端到端测试主题'; body = "主题正文`n`n## 小节标题`n`n<img src=x onerror=alert(1)>`n`n<script>alert('xss')</script>`n`n[坏链接](javascript:alert(1))" }
 Check 'topic created' ($r.StatusCode -eq 200 -and $r.Content -match '端到端测试主题') ("status=" + $r.StatusCode)
+$tid = Topic-Id $r
+Check 'topic id parsed' ($tid -ne '') ("id=" + $tid)
 $r = Get-Page $g '/forum'
-Check 'guest list hides pending topic' (-not ($r.Content -match '端到端测试主题'))
+Check 'guest list shows published topic' ($r.Content -match '端到端测试主题')
 # 列表页底部「快速发帖」：游客只给登录提示，不渲染表单
 Check 'guest quick reply prompt' ($r.Content -match '快速发帖' -and $r.Content -match '您需要登录后才可以发帖')
 Check 'hot tags panel' ($r.Content -match '热门标签')
-$r = Get-Page $alice '/forum/t/1'
-Check 'author sees pending topic' ($r.Content -match '等待审核' -and $r.Content -match '&lt;img')
-
-$r = Get-Page $admin '/admin/review?kind=topic'
-$tid = [regex]::Match($r.Content, '/admin/review/topic/(\d+)').Groups[1].Value
-$r = Post-Form $admin ('/admin/review/topic/' + $tid) @{ _csrf = $csrfAd; action = 'publish' }
-Check 'approve topic' ($r.StatusCode -eq 200)
-$r = Get-Page $g '/forum'
-Check 'guest list shows published topic' ($r.Content -match '端到端测试主题')
 $r = Get-Page $g ('/forum/t/' + $tid)
 Check 'guest topic detail 200' ($r.StatusCode -eq 200)
 Check 'topic markdown heading' ($r.Content -match '<h2 id="小节标题"')
@@ -187,22 +191,17 @@ Check 'topic img escaped' ($r.Content -match '&lt;img' -and -not ($r.Content -ma
 Check 'topic script escaped' ($r.Content -match '&lt;script&gt;alert' -and -not ($r.Content -match '<script>alert'))
 Check 'topic javascript link stripped' (-not ($r.Content -match 'href="javascript:'))
 
-# ==================== 5. 回复计数 / 审核 ====================
+# ==================== 5. 回复计数 / 发布即公开 ====================
 $bob = NewSess
 $r = Post-Form $bob '/register' @{ username = 'bob'; email = 'bob@e2e.test'; password = $PW; password2 = $PW }
 Check 'register bob' ($r.StatusCode -eq 200)
 $csrfB = Csrf $bob
 $r = Post-Form $bob ('/forum/t/' + $tid + '/reply') @{ _csrf = $csrfB; body = '这是一条测试回复' }
-Check 'reply accepted (pending)' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode)
-$r = Get-Page $g ('/forum/t/' + $tid)
-Check 'guest cannot see pending reply' (-not ($r.Content -match '这是一条测试回复'))
-
-$r = Get-Page $admin '/admin/review?kind=reply'
-$rid = [regex]::Match($r.Content, '/admin/review/reply/(\d+)').Groups[1].Value
-$r = Post-Form $admin ('/admin/review/reply/' + $rid) @{ _csrf = $csrfAd; action = 'publish' }
-Check 'approve reply' ($r.StatusCode -eq 200)
+Check 'reply accepted (published)' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode)
 $r = Get-Page $g ('/forum/t/' + $tid)
 Check 'guest sees published reply' ($r.Content -match '这是一条测试回复')
+$rid = Reply-Id $r '这是一条测试回复'
+Check 'reply id parsed' ($rid -ne '') ("id=" + $rid)
 Check 'reply count 1' ($r.Content -match '回复 1')
 
 # ==================== 5.1 楼中楼 / 点赞 / 收藏 / 编辑 / 标签 / 精华 ====================
@@ -327,9 +326,7 @@ Check 'media traversal 404' ($code -eq '404') ("status=" + $code)
 # 帖子正文里的 Markdown 图片必须真正变成 <img src="/media/…">
 $r = Post-Form $alice '/forum/new' @{ _csrf = $csrfA; category_id = '1'; title = '贴图测试主题'; body = "图片：`n`n![示意]($murl)`n`n正文结束" }
 Check 'image topic created' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode)
-$r = Get-Page $admin '/admin/review?kind=topic'
-$imgTid = [regex]::Match($r.Content, '/admin/review/topic/(\d+)').Groups[1].Value
-$null = Post-Form $admin ('/admin/review/topic/' + $imgTid) @{ _csrf = $csrfAd; action = 'publish' }
+$imgTid = Topic-Id $r
 $r = Get-Page $g ('/forum/t/' + $imgTid)
 Check 'topic renders image' ($r.Content -match ('<img[^>]+src="' + [regex]::Escape($murl) + '"')) 
 # 同类板块已有两条主题 ⇒ 详情页应出现「相关帖子」
@@ -420,19 +417,15 @@ Check 'author deletes own reply' ($r.StatusCode -eq 200) ("status=" + $r.StatusC
 $r = Get-Page $alice ('/forum/t/' + $tid)
 Check 'own deleted reply hidden' (-not ($r.Content -match '嵌套回复内容'))
 
-$null = Post-Form $alice '/forum/new' @{ _csrf = $csrfA; category_id = '1'; title = '待删除的测试主题'; body = '将被管理员删除' }
-$r = Get-Page $admin '/admin/review?kind=topic'
-$dtid = [regex]::Match($r.Content, '/admin/review/topic/(\d+)').Groups[1].Value
-$null = Post-Form $admin ('/admin/review/topic/' + $dtid) @{ _csrf = $csrfAd; action = 'publish' }
+$r = Post-Form $alice '/forum/new' @{ _csrf = $csrfA; category_id = '1'; title = '待删除的测试主题'; body = '将被管理员删除' }
+$dtid = Topic-Id $r
 $r = Post-Form $admin ('/forum/t/' + $dtid + '/delete') @{ _csrf = $csrfAd }
 Check 'admin deletes topic' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode)
 $r = Get-Page $g '/forum'
 Check 'deleted topic hidden' (-not ($r.Content -match '待删除的测试主题'))
 
-$null = Post-Form $alice '/forum/new' @{ _csrf = $csrfA; category_id = '1'; title = '作者自删的测试主题'; body = '作者自己删' }
-$r = Get-Page $admin '/admin/review?kind=topic'
-$stid = [regex]::Match($r.Content, '/admin/review/topic/(\d+)').Groups[1].Value
-$null = Post-Form $admin ('/admin/review/topic/' + $stid) @{ _csrf = $csrfAd; action = 'publish' }
+$r = Post-Form $alice '/forum/new' @{ _csrf = $csrfA; category_id = '1'; title = '作者自删的测试主题'; body = '作者自己删' }
+$stid = Topic-Id $r
 $r = Post-Form $alice ('/forum/t/' + $stid + '/delete') @{ _csrf = $csrfA }
 Check 'author deletes own topic' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode)
 $r = Get-Page $g '/forum'
@@ -602,14 +595,12 @@ $r = Get-Page $bob '/messages'
 Check 'conversation kept for bob' ($r.Content -match '>alice<')
 
 # ==================== 8.7 P7：回复编辑/点赞/举报、草稿、已读、板块管理、禁言 ====================
-# 新回复走「先审后发」，顺手验证重新审核通道；拿到 id 后测编辑/点赞/举报
+# 回复发布即公开，从详情页直接解析新回复 id，随后测编辑/点赞/举报
 $r = Post-Form $bob ('/forum/t/' + $tid + '/reply') @{ _csrf = $csrfB; body = 'P7 新回复内容' }
-Check 'p7 reply accepted (pending)' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode)
-$r = Get-Page $admin '/admin/review?kind=reply'
-$p7rid = [regex]::Match($r.Content, '/admin/review/reply/(\d+)').Groups[1].Value
+Check 'p7 reply accepted' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode)
+$r = Get-Page $bob ('/forum/t/' + $tid)
+$p7rid = Reply-Id $r 'P7 新回复内容'
 Check 'p7 reply id parsed' ($p7rid -ne '') ("id=" + $p7rid)
-$r = Post-Form $admin ('/admin/review/reply/' + $p7rid) @{ _csrf = $csrfAd; action = 'publish' }
-Check 'p7 reply approved' ($r.StatusCode -eq 200) ("status=" + $r.StatusCode)
 
 $r = Get-Page $bob ('/forum/t/' + $tid + '/reply/' + $p7rid + '/edit')
 Check 'reply edit page 200' ($r.StatusCode -eq 200 -and $r.Content -match '编辑回复') ("status=" + $r.StatusCode)

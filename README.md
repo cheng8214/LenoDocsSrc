@@ -6,7 +6,7 @@
 
 ```text
 LenoDocsSrc/
-├── *.md                ← 138 篇文档源（**只改这里**）
+├── *.md                ← 166 篇文档源（**只改这里**）
 ├── INDEX.md            ← 历史索引：每篇的「一句话描述 + 状态」（生成器读它取描述）
 ├── archive/            ← 已归档的源（JIT 等，5 篇）
 ├── images/             ← 文档图片源（生成时拷进 site/images/）
@@ -17,7 +17,7 @@ LenoDocsSrc/
 │   ├── INDEX_raw.html      ← INDEX.md 的原文页
 │   ├── <每篇 md 一个>.html
 │   ├── archive/            ← 归档页
-│   ├── assets/             ← style.css / app.js / search-index.js(≈4 MB)
+│   ├── assets/             ← style.css / app.js / search-index.js(≈4.5 MB)
 │   └── images/
 └── README.md           ← 本文件（生成器会跳过它）
 ```
@@ -100,7 +100,7 @@ build\leno.exe tools\api_index.leno           :: 重建 docs.db（API 检索页�
 - 文档里引用**模块自带**的文档（`build/leno_module/*/docs/*.md`）要写 `.md`，
   它们没有被转到站点里。
 - 引用别的文档写 `LenoDocsSrc/site/<名字>.html`（这是代码仓库里统一的写法）。
-- **搜索索引 ≈4 MB**（2026-11：138 篇 → 4106 KB）：每次生成都会整份变，所以它是一个"大文件"。如果要托管到静态站点，
+- **搜索索引 ≈4.5 MB**（2026-12：166 篇 → 4563 KB）：每次生成都会整份变，所以它是一个"大文件"。如果要托管到静态站点，
   建议后续改成按需加载（现在为了 `file://` 直接双击可用，才用 `script src` 内联全量）。
 
 ## 社区与论坛（服务端）

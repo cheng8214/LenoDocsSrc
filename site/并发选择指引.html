@@ -8,6 +8,10 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <title>Leno 并发选择指引 · Leno</title>
+<meta name="description" content="Leno 提供三套并发原语：threads（多线程）、async/await（协程）、Channel（通道）。">
+<meta property="og:title" content="Leno 并发选择指引 · Leno">
+<meta property="og:description" content="Leno 提供三套并发原语：threads（多线程）、async/await（协程）、Channel（通道）。">
+<link rel="canonical" href="https://s4.v100.vip:19416/并发选择指引.html">
 <script src="assets/theme-init.js"></script>
 <link rel="stylesheet" href="assets/style.css">
 <script charset="utf-8" src="assets/doc-titles.js" defer></script>
@@ -366,7 +370,7 @@ if ch is Channel {
 <p><strong>执行模型有两种，通信模型只有一种。</strong></p>
 </blockquote>
 </main>
-  <aside class="side"><div class="catnav"><div class="side-title">按分类导航</div><div class="cn-list"><a href="index.html#docs">入门 · 先读这些<span>14</span></a><a href="index.html#docs">模块 API 参考<span>21</span></a><a href="index.html#docs">使用指南<span>12</span></a><a href="index.html#docs">语言设计与实现<span>12</span></a><a href="index.html#docs">GUI · 平台<span>15</span></a><a href="index.html#docs">案例 · 真实项目<span>21</span></a><a href="index.html#docs">开发台账<span>7</span></a><a href="index.html#docs">扩展模块（独立包）<span>32</span></a><a href="index.html#docs">性能 · 排查 · 历史<span>32</span></a></div></div><div class="side-title">本页目录</div><ul><li><a href="#一分钟决策表">一分钟决策表</a></li><li><a href="#threads-os-级并行">threads：OS 级并行</a></li><li><a href="#async-await-单线程协作调度">async/await：单线程协作调度</a></li><ul class="lv3"><li><a href="#真实用法-并发网络客户端-不是-sleep-玩具">真实用法：并发网络客户端（不是 sleep 玩具）</a></li><li><a href="#协作-async-等线程算完的结果">协作：async 等线程算完的结果</a></li></ul><li><a href="#channel-统一通信管道">Channel：统一通信管道</a></li><li><a href="#组合模式-gui-threads-channel-实战范式">组合模式：GUI + threads + Channel（实战范式）</a></li><li><a href="#完成检测-先探后取-state-join-组合">完成检测：先探后取（state() + join() 组合）</a></li><li><a href="#线程函数的两条纪律-入口形态-来自实战的坑">线程函数的两条纪律 + 入口形态（来自实战的坑）</a></li><li><a href="#反模式-避免踩坑">反模式（避免踩坑）</a></li><li><a href="#总结-两句话">总结：两句话</a></li></ul></aside>
+  <aside class="side"><div class="catnav"><div class="side-title">按分类导航</div><div class="cn-list"><a href="docs.html#c1">入门 · 先读这些<span>14</span></a><a href="docs.html#c2">模块 API 参考<span>21</span></a><a href="docs.html#c3">使用指南<span>12</span></a><a href="docs.html#c4">语言设计与实现<span>12</span></a><a href="docs.html#c5">GUI · 平台<span>15</span></a><a href="docs.html#c6">案例 · 真实项目<span>21</span></a><a href="docs.html#c7">开发台账<span>7</span></a><a href="docs.html#c8">扩展模块（独立包）<span>32</span></a><a href="docs.html#c9">性能 · 排查 · 历史<span>32</span></a></div></div><div class="side-title">本页目录</div><ul><li><a href="#一分钟决策表">一分钟决策表</a></li><li><a href="#threads-os-级并行">threads：OS 级并行</a></li><li><a href="#async-await-单线程协作调度">async/await：单线程协作调度</a></li><ul class="lv3"><li><a href="#真实用法-并发网络客户端-不是-sleep-玩具">真实用法：并发网络客户端（不是 sleep 玩具）</a></li><li><a href="#协作-async-等线程算完的结果">协作：async 等线程算完的结果</a></li></ul><li><a href="#channel-统一通信管道">Channel：统一通信管道</a></li><li><a href="#组合模式-gui-threads-channel-实战范式">组合模式：GUI + threads + Channel（实战范式）</a></li><li><a href="#完成检测-先探后取-state-join-组合">完成检测：先探后取（state() + join() 组合）</a></li><li><a href="#线程函数的两条纪律-入口形态-来自实战的坑">线程函数的两条纪律 + 入口形态（来自实战的坑）</a></li><li><a href="#反模式-避免踩坑">反模式（避免踩坑）</a></li><li><a href="#总结-两句话">总结：两句话</a></li></ul></aside>
 </div>
 <nav class="pager"><a href="单文件打包使用指南.html">← 上一篇</a><a href="布局配方.html">下一篇 →</a></nav>
 <footer>Leno 文档 · <a href="index.html">官网首页</a> ·

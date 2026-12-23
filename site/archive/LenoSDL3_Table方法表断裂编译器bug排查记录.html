@@ -8,6 +8,10 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <title>LenoSDL3 Table 方法表断裂编译器 bug 排查记录 · Leno</title>
+<meta name="description" content="leno_module/LenoSDL3 的 sdl_table.leno 在提交 2c86ea7b（fix(SDL3): 修复 Table 滚动裁剪与表头排序问题）中新增了排序禁用 / 自动数值排序功能后，编译 examples/应用示例/文件管理器/file_manager.leno 报错：">
+<meta property="og:title" content="LenoSDL3 Table 方法表断裂编译器 bug 排查记录 · Leno">
+<meta property="og:description" content="leno_module/LenoSDL3 的 sdl_table.leno 在提交 2c86ea7b（fix(SDL3): 修复 Table 滚动裁剪与表头排序问题）中新增了排序禁用 / 自动数值排序功能后，编译 examples/应用示例/文件管理器/file_manager.leno 报错：">
+<link rel="canonical" href="https://s4.v100.vip:19416/archive/LenoSDL3_Table方法表断裂编译器bug排查记录.html">
 <script src="../assets/theme-init.js"></script>
 <link rel="stylesheet" href="../assets/style.css">
 <script charset="utf-8" src="../assets/doc-titles.js" defer></script>
@@ -274,7 +278,7 @@ file_manager.leno(1154,22): error: [语义错误] 类型 'struct Table' 没有�
 </tbody>
 </table>
 </main>
-  <aside class="side"><div class="catnav"><div class="side-title">按分类导航</div><div class="cn-list"><a href="index.html#docs">入门 · 先读这些<span>14</span></a><a href="index.html#docs">模块 API 参考<span>21</span></a><a href="index.html#docs">使用指南<span>12</span></a><a href="index.html#docs">语言设计与实现<span>12</span></a><a href="index.html#docs">GUI · 平台<span>15</span></a><a href="index.html#docs">案例 · 真实项目<span>21</span></a><a href="index.html#docs">开发台账<span>7</span></a><a href="index.html#docs">扩展模块（独立包）<span>32</span></a><a href="index.html#docs">性能 · 排查 · 历史<span>32</span></a></div></div><div class="side-title">本页目录</div><ul><li><a href="#背景">背景</a></li><li><a href="#结论-根因">结论（根因）</a></li><li><a href="#排查过程-排除法">排查过程（排除法）</a></li><li><a href="#绕过方案">绕过方案</a></li><li><a href="#相关提交">相关提交</a></li><li><a href="#建议">建议</a></li><li><a href="#修复记录-2026-09-01">修复记录（2026-09-01）</a></li><li><a href="#后续加固-2026-09-01-三层防御">后续加固（2026-09-01，三层防御）</a></li><li><a href="#验证结果-2026-09-01-三层加固后">验证结果（2026-09-01，三层加固后）</a></li></ul></aside>
+  <aside class="side"><div class="catnav"><div class="side-title">按分类导航</div><div class="cn-list"><a href="../docs.html#c1">入门 · 先读这些<span>14</span></a><a href="../docs.html#c2">模块 API 参考<span>21</span></a><a href="../docs.html#c3">使用指南<span>12</span></a><a href="../docs.html#c4">语言设计与实现<span>12</span></a><a href="../docs.html#c5">GUI · 平台<span>15</span></a><a href="../docs.html#c6">案例 · 真实项目<span>21</span></a><a href="../docs.html#c7">开发台账<span>7</span></a><a href="../docs.html#c8">扩展模块（独立包）<span>32</span></a><a href="../docs.html#c9">性能 · 排查 · 历史<span>32</span></a></div></div><div class="side-title">本页目录</div><ul><li><a href="#背景">背景</a></li><li><a href="#结论-根因">结论（根因）</a></li><li><a href="#排查过程-排除法">排查过程（排除法）</a></li><li><a href="#绕过方案">绕过方案</a></li><li><a href="#相关提交">相关提交</a></li><li><a href="#建议">建议</a></li><li><a href="#修复记录-2026-09-01">修复记录（2026-09-01）</a></li><li><a href="#后续加固-2026-09-01-三层防御">后续加固（2026-09-01，三层防御）</a></li><li><a href="#验证结果-2026-09-01-三层加固后">验证结果（2026-09-01，三层加固后）</a></li></ul></aside>
 </div>
 <nav class="pager"><a href="../LenoSDL3_Card卡片控件设计文档.html">← 上一篇</a><a href="../LenoSDL3_三个疑难排查复盘.html">下一篇 →</a></nav>
 <footer>Leno 文档 · <a href="../index.html">官网首页</a> ·

@@ -8,6 +8,10 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <title>{title} · {site}</title>
+<meta name="description" content="{desc}">
+<meta property="og:title" content="{title} · {site}">
+<meta property="og:description" content="{desc}">
+<link rel="canonical" href="{canonical}">
 <script src="{base}assets/theme-init.js"></script>
 <link rel="stylesheet" href="{base}assets/style.css">
 <script charset="utf-8" src="{base}assets/doc-titles.js" defer></script>

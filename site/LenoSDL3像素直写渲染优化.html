@@ -8,6 +8,10 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <title>LenoSDL3 像素直写渲染优化 · Leno</title>
+<meta name="description" content="fireworks.leno（烟花动画）用 Leno 实现时， 性能反而比 Python 版慢 ，与"Leno 整体应比 Python 快"的预期相悖。本文记录问题定位、优化方案与最终结果。">
+<meta property="og:title" content="LenoSDL3 像素直写渲染优化 · Leno">
+<meta property="og:description" content="fireworks.leno（烟花动画）用 Leno 实现时， 性能反而比 Python 版慢 ，与"Leno 整体应比 Python 快"的预期相悖。本文记录问题定位、优化方案与最终结果。">
+<link rel="canonical" href="https://s4.v100.vip:19416/LenoSDL3像素直写渲染优化.html">
 <script src="assets/theme-init.js"></script>
 <link rel="stylesheet" href="assets/style.css">
 <script charset="utf-8" src="assets/doc-titles.js" defer></script>
@@ -284,7 +288,7 @@
 <h2 id="记录时间">记录时间</h2>
 <p>2026-08-10</p>
 </main>
-  <aside class="side"><div class="catnav"><div class="side-title">按分类导航</div><div class="cn-list"><a href="index.html#docs">入门 · 先读这些<span>14</span></a><a href="index.html#docs">模块 API 参考<span>21</span></a><a href="index.html#docs">使用指南<span>12</span></a><a href="index.html#docs">语言设计与实现<span>12</span></a><a href="index.html#docs">GUI · 平台<span>15</span></a><a href="index.html#docs">案例 · 真实项目<span>21</span></a><a href="index.html#docs">开发台账<span>7</span></a><a href="index.html#docs">扩展模块（独立包）<span>32</span></a><a href="index.html#docs">性能 · 排查 · 历史<span>32</span></a></div></div><div class="side-title">本页目录</div><ul><li><a href="#背景">背景</a></li><li><a href="#问题定位">问题定位</a></li><li><a href="#优化方案-像素直写-整帧一次上传">优化方案：像素直写 + 整帧一次上传</a></li><li><a href="#关键坑-像素格式字节序">关键坑：像素格式字节序</a></li><li><a href="#性能结果">性能结果</a></li><li><a href="#封装-pixelbuffer-struct">封装：PixelBuffer struct</a></li><li><a href="#案例二-matrix_rain-矩阵字符雨-18-51-fps">案例二：matrix_rain 矩阵字符雨（18 → 51 fps）</a></li><ul class="lv3"><li><a href="#完整的逐步优化历程-每一步的教训">完整的逐步优化历程（每一步的教训）</a></li></ul><li><a href="#对比版本">对比版本</a></li><li><a href="#经验总结">经验总结</a></li><li><a href="#涉及文件">涉及文件</a></li><li><a href="#记录时间">记录时间</a></li></ul></aside>
+  <aside class="side"><div class="catnav"><div class="side-title">按分类导航</div><div class="cn-list"><a href="docs.html#c1">入门 · 先读这些<span>14</span></a><a href="docs.html#c2">模块 API 参考<span>21</span></a><a href="docs.html#c3">使用指南<span>12</span></a><a href="docs.html#c4">语言设计与实现<span>12</span></a><a href="docs.html#c5">GUI · 平台<span>15</span></a><a href="docs.html#c6">案例 · 真实项目<span>21</span></a><a href="docs.html#c7">开发台账<span>7</span></a><a href="docs.html#c8">扩展模块（独立包）<span>32</span></a><a href="docs.html#c9">性能 · 排查 · 历史<span>32</span></a></div></div><div class="side-title">本页目录</div><ul><li><a href="#背景">背景</a></li><li><a href="#问题定位">问题定位</a></li><li><a href="#优化方案-像素直写-整帧一次上传">优化方案：像素直写 + 整帧一次上传</a></li><li><a href="#关键坑-像素格式字节序">关键坑：像素格式字节序</a></li><li><a href="#性能结果">性能结果</a></li><li><a href="#封装-pixelbuffer-struct">封装：PixelBuffer struct</a></li><li><a href="#案例二-matrix_rain-矩阵字符雨-18-51-fps">案例二：matrix_rain 矩阵字符雨（18 → 51 fps）</a></li><ul class="lv3"><li><a href="#完整的逐步优化历程-每一步的教训">完整的逐步优化历程（每一步的教训）</a></li></ul><li><a href="#对比版本">对比版本</a></li><li><a href="#经验总结">经验总结</a></li><li><a href="#涉及文件">涉及文件</a></li><li><a href="#记录时间">记录时间</a></li></ul></aside>
 </div>
 <nav class="pager"><a href="archive/LenoSDL3_裁剪过多导致闪烁排查记录.html">← 上一篇</a><a href="Android正经App路线.html">下一篇 →</a></nav>
 <footer>Leno 文档 · <a href="index.html">官网首页</a> ·

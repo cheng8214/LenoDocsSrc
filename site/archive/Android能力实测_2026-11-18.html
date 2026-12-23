@@ -8,6 +8,10 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <title>Leno 写 Android app：能力实测报告 · Leno</title>
+<meta name="description" content="测试日期：2026-11-18 · 设备：Android 10（API 30）x86_64 模拟器">
+<meta property="og:title" content="Leno 写 Android app：能力实测报告 · Leno">
+<meta property="og:description" content="测试日期：2026-11-18 · 设备：Android 10（API 30）x86_64 模拟器">
+<link rel="canonical" href="https://s4.v100.vip:19416/archive/Android能力实测_2026-11-18.html">
 <script src="../assets/theme-init.js"></script>
 <link rel="stylesheet" href="../assets/style.css">
 <script charset="utf-8" src="../assets/doc-titles.js" defer></script>
@@ -481,7 +485,7 @@ c16_curl          7      0
    因为离线缓存是几乎所有 app 的共同需求。</li>
 </ol>
 </main>
-  <aside class="side"><div class="catnav"><div class="side-title">按分类导航</div><div class="cn-list"><a href="index.html#docs">入门 · 先读这些<span>14</span></a><a href="index.html#docs">模块 API 参考<span>21</span></a><a href="index.html#docs">使用指南<span>12</span></a><a href="index.html#docs">语言设计与实现<span>12</span></a><a href="index.html#docs">GUI · 平台<span>15</span></a><a href="index.html#docs">案例 · 真实项目<span>21</span></a><a href="index.html#docs">开发台账<span>7</span></a><a href="index.html#docs">扩展模块（独立包）<span>32</span></a><a href="index.html#docs">性能 · 排查 · 历史<span>32</span></a></div></div><div class="side-title">本页目录</div><ul><li><a href="#一句话结论">一句话结论</a></li><li><a href="#第一档-实测可用-写-app-的日常">第一档：实测可用（写 app 的日常）</a></li><li><a href="#第二档-有条件可用">第二档：有条件可用</a></li><li><a href="#第三档-现在做不了-按工作量排">第三档：现在做不了（按工作量排）</a></li><li><a href="#本轮顺带修掉的两个运行时缺陷">本轮顺带修掉的两个运行时缺陷</a></li><li><a href="#模块-leno_module-在-android-上的可用性">模块（leno_module/）在 Android 上的可用性</a></li><ul class="lv3"><li><a href="#库文件按平台分目录-2026-11-18-起的布局">库文件按平台分目录（2026-11-18 起的布局）</a></li><li><a href="#为什么-android-运行时加载的是-裸文件名">为什么 Android 运行时加载的是"裸文件名"</a></li></ul><li><a href="#五个模块的-android-产物-2026-11-19-补齐">五个模块的 Android 产物（2026-11-19 补齐）</a></li><ul class="lv3"><li><a href="#各模块的取舍">各模块的取舍</a></li></ul><li><a href="#十一个必须记住的坑-都是实测撞出来的">十一个必须记住的坑（都是实测撞出来的）</a></li><li><a href="#怎么复跑">怎么复跑</a></li><li><a href="#下一步建议">下一步建议</a></li></ul></aside>
+  <aside class="side"><div class="catnav"><div class="side-title">按分类导航</div><div class="cn-list"><a href="../docs.html#c1">入门 · 先读这些<span>14</span></a><a href="../docs.html#c2">模块 API 参考<span>21</span></a><a href="../docs.html#c3">使用指南<span>12</span></a><a href="../docs.html#c4">语言设计与实现<span>12</span></a><a href="../docs.html#c5">GUI · 平台<span>15</span></a><a href="../docs.html#c6">案例 · 真实项目<span>21</span></a><a href="../docs.html#c7">开发台账<span>7</span></a><a href="../docs.html#c8">扩展模块（独立包）<span>32</span></a><a href="../docs.html#c9">性能 · 排查 · 历史<span>32</span></a></div></div><div class="side-title">本页目录</div><ul><li><a href="#一句话结论">一句话结论</a></li><li><a href="#第一档-实测可用-写-app-的日常">第一档：实测可用（写 app 的日常）</a></li><li><a href="#第二档-有条件可用">第二档：有条件可用</a></li><li><a href="#第三档-现在做不了-按工作量排">第三档：现在做不了（按工作量排）</a></li><li><a href="#本轮顺带修掉的两个运行时缺陷">本轮顺带修掉的两个运行时缺陷</a></li><li><a href="#模块-leno_module-在-android-上的可用性">模块（leno_module/）在 Android 上的可用性</a></li><ul class="lv3"><li><a href="#库文件按平台分目录-2026-11-18-起的布局">库文件按平台分目录（2026-11-18 起的布局）</a></li><li><a href="#为什么-android-运行时加载的是-裸文件名">为什么 Android 运行时加载的是"裸文件名"</a></li></ul><li><a href="#五个模块的-android-产物-2026-11-19-补齐">五个模块的 Android 产物（2026-11-19 补齐）</a></li><ul class="lv3"><li><a href="#各模块的取舍">各模块的取舍</a></li></ul><li><a href="#十一个必须记住的坑-都是实测撞出来的">十一个必须记住的坑（都是实测撞出来的）</a></li><li><a href="#怎么复跑">怎么复跑</a></li><li><a href="#下一步建议">下一步建议</a></li></ul></aside>
 </div>
 <nav class="pager"><a href="../Android正经App路线.html">← 上一篇</a><a href="../LenoWeb能力缺口与修复路线.html">下一篇 →</a></nav>
 <footer>Leno 文档 · <a href="../index.html">官网首页</a> ·

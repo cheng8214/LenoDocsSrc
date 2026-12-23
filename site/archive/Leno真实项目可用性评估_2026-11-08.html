@@ -8,6 +8,10 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <title>Leno 真实项目可用性评估 · Leno</title>
+<meta name="description" content="范围：d:\CLeno\Aria、LenoMusic、LenoTrae、LenoWorkBuddy（只读，未修改任何项目代码）；§4.5 另审 build\leno_module 标准库（20 个模块，同样只读）。">
+<meta property="og:title" content="Leno 真实项目可用性评估 · Leno">
+<meta property="og:description" content="范围：d:\CLeno\Aria、LenoMusic、LenoTrae、LenoWorkBuddy（只读，未修改任何项目代码）；§4.5 另审 build\leno_module 标准库（20 个模块，同样只读）。">
+<link rel="canonical" href="https://s4.v100.vip:19416/archive/Leno真实项目可用性评估_2026-11-08.html">
 <script src="../assets/theme-init.js"></script>
 <link rel="stylesheet" href="../assets/style.css">
 <script charset="utf-8" src="../assets/doc-titles.js" defer></script>
@@ -437,7 +441,7 @@
 <hr>
 <h2 id="0-总判断">0. 总判断</h2>
 <p><strong>Leno 已经跨过“能写真实产品”的门槛，但还没跨过“规模化维护”的门槛。</strong></p>
-<p>正面证据是硬的：四个项目都完成打包分发；Aria 24,614 行，里面是一个真正的 HTTP 服务端（线程池 + SQLite + 鉴权 + 管理后台）；LenoMusic 有 17 个可离线运行的测试并产出 Linux 构建；WorkBuddy 有 <code>doctor</code>、离线 stub 和成体系的错误码；LenoTrae 有黄金样例回归。单文件 exe 约 10–12MB，目标机不需要装运行时（<a href="file:///d:/CLeno/LenoWorkBuddy/README.html#L16">WorkBuddy README:16</a>），这条工程链路是通的。</p>
+<p>正面证据是硬的：四个项目都完成打包分发；Aria 24,614 行，里面是一个真正的 HTTP 服务端（线程池 + SQLite + 鉴权 + 管理后台）；LenoMusic 有 17 个可离线运行的测试并产出 Linux 构建；WorkBuddy 有 <code>doctor</code>、离线 stub 和成体系的错误码；LenoTrae 有黄金样例回归。单文件 exe 约 10–12MB，目标机不需要装运行时（<a href="https://gitee.com/cheng8214/LenoWorkBuddy/blob/main/README.md#L16">WorkBuddy README:16</a>），这条工程链路是通的。</p>
 <p><strong>但成本集中在四个“边界”上，而不是语法：</strong></p>
 <ol>
 <li>数据一旦要跨线程、上表格或落盘，类型就蒸发，退回 <code>Array[Array[string]]</code> / <code>Dict</code> + <code>_str</code>；</li>
@@ -522,7 +526,7 @@
 <hr>
 <h2 id="1-哪些代码像-正常语言写出来的">1. 哪些代码像“正常语言写出来的”</h2>
 <h3 id="1-1-结构体-方法-一等函数字段-cards-leno">1.1 结构体 + 方法 + 一等函数字段：<code>cards.leno</code></h3>
-<p><a href="file:///d:/CLeno/Aria/lib/cards.leno#L33-L81">CardSize</a> 是纯数据结构 + 方法，<a href="file:///d:/CLeno/Aria/lib/cards.leno#L85-L97">CardHooks</a> 用函数字段表达可选回调，<a href="file:///d:/CLeno/Aria/lib/cards.leno#L108-L135">song_card</a> 用字典传样式、用闭包挂事件：</p>
+<p><a href="https://gitee.com/cheng8214/Aria/blob/main/lib/cards.leno#L33-L81">CardSize</a> 是纯数据结构 + 方法，<a href="https://gitee.com/cheng8214/Aria/blob/main/lib/cards.leno#L85-L97">CardHooks</a> 用函数字段表达可选回调，<a href="https://gitee.com/cheng8214/Aria/blob/main/lib/cards.leno#L108-L135">song_card</a> 用字典传样式、用闭包挂事件：</p>
 <pre><code class="language-leno">if h.onPlay != null {
     Song s = sg
     c.on_click(func() { h.onPlay(s) })
@@ -530,29 +534,29 @@
 </code></pre>
 <p>这段没有框架味，也不需要“组件基类”。它证明 Leno 的 <code>struct + methods + function values + closure</code> 足以写出可组合的 UI 组件。这是全仓最像“正常语言”的一段。</p>
 <h3 id="1-2-数据即代码-routes-leno">1.2 数据即代码：<code>routes.leno</code></h3>
-<p><a href="file:///d:/CLeno/Aria/server/routes.leno#L23-L72">路由表</a> 直接是一个 <code>Array[Dict]</code>，handler 是函数值，加接口只改一处：</p>
+<p><a href="https://gitee.com/cheng8214/Aria/blob/main/server/routes.leno#L23-L72">路由表</a> 直接是一个 <code>Array[Dict]</code>，handler 是函数值，加接口只改一处：</p>
 <pre><code class="language-leno">{method: &quot;GET&quot;,  path: &quot;/api/square&quot;, handler: rep.api_square, auth: true},   // 广场（需登录）
 </code></pre>
 <p>这类 DSL 写法比手写 <code>if path == ...</code> 好得多，说明语言在“声明式配置 + 闭包”这个方向上是够用的。</p>
 <h3 id="1-3-纯逻辑分层-lenomusic-player-leno">1.3 纯逻辑分层：<code>LenoMusic/player.leno</code></h3>
-<p>它刻意不 import SDL3，只依赖 <code>Music</code> 与 <code>parsing</code>（<a href="file:///d:/CLeno/LenoMusic/player.leno#L1-L30">player.leno:1-30</a>），注释直接写明“纯逻辑 ✓ 能离线单测”。<code>Lrc</code> 用结构体 + 方法组织（<a href="file:///d:/CLeno/LenoMusic/player.leno#L130-L140">130-140</a>）。<strong>这是四个项目里可测试性设计最好的一处</strong>：把“能测的部分”从 UI 里剥出来。</p>
+<p>它刻意不 import SDL3，只依赖 <code>Music</code> 与 <code>parsing</code>（<a href="https://gitee.com/cheng8214/LenoMusic/blob/main/player.leno#L1-L30">player.leno:1-30</a>），注释直接写明“纯逻辑 ✓ 能离线单测”。<code>Lrc</code> 用结构体 + 方法组织（<a href="https://gitee.com/cheng8214/LenoMusic/blob/main/player.leno#L130-L140">130-140</a>）。<strong>这是四个项目里可测试性设计最好的一处</strong>：把“能测的部分”从 UI 里剥出来。</p>
 <h3 id="1-4-any-边界集中处理-wb_core-leno">1.4 <code>any</code> 边界集中处理：<code>wb_core.leno</code></h3>
-<p>把 JSON/环境变量/CLI 的 <code>any</code> 收在一层转换里：<a href="file:///d:/CLeno/LenoWorkBuddy/wb_core.leno#L251-L276">Num</a>、<code>try_float</code>、<code>is_int_str</code>、<a href="file:///d:/CLeno/LenoWorkBuddy/wb_core.leno#L278-L290">as_int/as_str</a>。虽然这是手写 Result，但写法本身干净、可读、可复用。</p>
+<p>把 JSON/环境变量/CLI 的 <code>any</code> 收在一层转换里：<a href="https://gitee.com/cheng8214/LenoWorkBuddy/blob/main/wb_core.leno#L251-L276">Num</a>、<code>try_float</code>、<code>is_int_str</code>、<a href="https://gitee.com/cheng8214/LenoWorkBuddy/blob/main/wb_core.leno#L278-L290">as_int/as_str</a>。虽然这是手写 Result，但写法本身干净、可读、可复用。</p>
 <h3 id="1-5-线程边界-net_workers-leno">1.5 线程边界：<code>net_workers.leno</code></h3>
-<p>后台入口是模块级函数、结果走 <code>Channel</code>、UI 线程 <code>try_receive</code> 轮询（<a href="file:///d:/CLeno/Aria/lib/net_workers.leno#L641-L655">641-655</a>）。在“一个独立 VM + 一个通道 + 主线程收”的模型下，这段是自然的，且被 Aria/LenoMusic 两个项目一致采用。</p>
+<p>后台入口是模块级函数、结果走 <code>Channel</code>、UI 线程 <code>try_receive</code> 轮询（<a href="https://gitee.com/cheng8214/Aria/blob/main/lib/net_workers.leno#L641-L655">641-655</a>）。在“一个独立 VM + 一个通道 + 主线程收”的模型下，这段是自然的，且被 Aria/LenoMusic 两个项目一致采用。</p>
 <h3 id="1-6-标准库的高光-cli-spec">1.6 标准库的高光：<code>cli.spec</code></h3>
-<p><a href="file:///d:/CLeno/LenoMusic/musicdl.leno#L127-L136">musicdl.leno:127-136</a> 用声明式 spec 定义参数，比手写 <code>argv</code> 循环好一个档次。这是“标准库做对了”的证据，也反衬出下方 <code>cli.parse</code> 返回值丢掉类型的遗憾。</p>
+<p><a href="https://gitee.com/cheng8214/LenoMusic/blob/main/musicdl.leno#L127-L136">musicdl.leno:127-136</a> 用声明式 spec 定义参数，比手写 <code>argv</code> 循环好一个档次。这是“标准库做对了”的证据，也反衬出下方 <code>cli.parse</code> 返回值丢掉类型的遗憾。</p>
 <hr>
 <h2 id="2-哪些地方明显在和语言较劲">2. 哪些地方明显在和语言较劲</h2>
 <h3 id="2-1-数据只能住在字符串数组里-最大的样板来源">2.1 数据只能住在字符串数组里（最大的样板来源）</h3>
-<p><a href="file:///d:/CLeno/Aria/lib/downloads.leno#L446-L449">Aria downloads.leno:446-449</a> 自己写明了行协议：</p>
+<p><a href="https://gitee.com/cheng8214/Aria/blob/main/lib/downloads.leno#L446-L449">Aria downloads.leno:446-449</a> 自己写明了行协议：</p>
 <pre><code class="language-leno">// 一行 = [id, 歌名, 歌手, 状态, 说明, 格式, 已下字节, 总字节, 音源]
 // 状态： &quot;0&quot; 排队 / &quot;1&quot; 完成 / &quot;2&quot; 失败 / &quot;3&quot; 已暂停 / &quot;5&quot; 下载中
 // 为什么用行而不是 struct 数组：字段要原地更新（状态 0→1、进度 0→N），字符串行最好改
 </code></pre>
-<p>紧接着是 <code>len()</code> 守卫、下标读写、<code>_int</code>/<code>_str</code> 转换：<a href="file:///d:/CLeno/Aria/lib/downloads.leno#L462-L476">462-476</a>、<a href="file:///d:/CLeno/Aria/lib/downloads.leno#L558-L602">558-602</a>（<code>pause_all</code> / <code>resume_all</code> / <code>toggle_pause</code> 三段同构循环）。落盘时又要换成对象数组：</p>
+<p>紧接着是 <code>len()</code> 守卫、下标读写、<code>_int</code>/<code>_str</code> 转换：<a href="https://gitee.com/cheng8214/Aria/blob/main/lib/downloads.leno#L462-L476">462-476</a>、<a href="https://gitee.com/cheng8214/Aria/blob/main/lib/downloads.leno#L558-L602">558-602</a>（<code>pause_all</code> / <code>resume_all</code> / <code>toggle_pause</code> 三段同构循环）。落盘时又要换成对象数组：</p>
 <blockquote>
-<p><code>存成对象数组而不是行数组：JSON 读回来的是 Array[any]，按行下标取要反复收窄，字段名一改就静默错位</code> —— <a href="file:///d:/CLeno/Aria/lib/downloads.leno#L604-L606">604-606</a></p>
+<p><code>存成对象数组而不是行数组：JSON 读回来的是 Array[any]，按行下标取要反复收窄，字段名一改就静默错位</code> —— <a href="https://gitee.com/cheng8214/Aria/blob/main/lib/downloads.leno#L604-L606">604-606</a></p>
 </blockquote>
 <p><strong>同一份数据在内存、协议、磁盘里有三种形态，转换代码全部手写。</strong> 这不是业务复杂度，是语言缺少“记录 ↔ 序列化”的闭环。</p>
 <blockquote>
@@ -570,36 +574,36 @@ type(jobs[0])                       → Job   ✓ 类型保留
 </blockquote>
 <p>同类证据：</p>
 <ul>
-<li><a href="file:///d:/CLeno/Aria/lib/player_tick.leno#L1663-L1754">parse_recent → parse_feed</a>：<strong>六个</strong>同构的 <code>Array[Array[string]]</code> 映射（五个从 <code>any</code> 收窄，<code>parse_shared</code> 接收 <code>Array[Dict]</code>），每个字段一次 <code>_str(e.get(...))</code>。</li>
-<li><a href="file:///d:/CLeno/LenoMusic/dl_engine.leno#L47-L61">dl_engine.leno:47-61</a>：十个 <code>F_*</code> 常量逐条 re-export，只为跨模块共享列号。</li>
-<li><a href="file:///d:/CLeno/LenoWorkBuddy/wb_gui.leno#L51-L56">wb_gui.leno:51-56</a>：<code>ACCOUNTS</code> 每项 <code>[uid, 展示名, 凭据路径]</code>，每次取值都重复 <code>CUR bounds</code> 检查。</li>
-<li><a href="file:///d:/CLeno/LenoTrae/trae_accounts.leno#L57">trae_accounts.leno:57</a> 用数组当二元组；<a href="file:///d:/CLeno/LenoTrae/trae_history.leno#L67-L71">trae_history.leno:67-71</a> 用字符串记录 + <code>field(rec, idx)</code> 取值。</li>
+<li><a href="https://gitee.com/cheng8214/Aria/blob/main/lib/player_tick.leno#L1663-L1754">parse_recent → parse_feed</a>：<strong>六个</strong>同构的 <code>Array[Array[string]]</code> 映射（五个从 <code>any</code> 收窄，<code>parse_shared</code> 接收 <code>Array[Dict]</code>），每个字段一次 <code>_str(e.get(...))</code>。</li>
+<li><a href="https://gitee.com/cheng8214/LenoMusic/blob/main/dl_engine.leno#L47-L61">dl_engine.leno:47-61</a>：十个 <code>F_*</code> 常量逐条 re-export，只为跨模块共享列号。</li>
+<li><a href="https://gitee.com/cheng8214/LenoWorkBuddy/blob/main/wb_gui.leno#L51-L56">wb_gui.leno:51-56</a>：<code>ACCOUNTS</code> 每项 <code>[uid, 展示名, 凭据路径]</code>，每次取值都重复 <code>CUR bounds</code> 检查。</li>
+<li><a href="https://gitee.com/cheng8214/LenoTrae/blob/main/trae_accounts.leno#L57">trae_accounts.leno:57</a> 用数组当二元组；<a href="https://gitee.com/cheng8214/LenoTrae/blob/main/trae_history.leno#L67-L71">trae_history.leno:67-71</a> 用字符串记录 + <code>field(rec, idx)</code> 取值。</li>
 </ul>
 <p>四项目共 355 处 <code>Array[Array[string]]</code>。<strong>这不是个别项目水平问题，是语言没有更好的默认选择。</strong></p>
 <h3 id="2-2-状态机被拆散-魔法整数-字符串-tag-散落的-if-链">2.2 状态机被拆散：魔法整数 + 字符串 tag + 散落的 if 链</h3>
 <ul>
-<li><code>curNav</code> 用 <code>-12 / -11 / -6 / -3 / -2 / -1</code> 表示不同页面（原始定义见 <a href="file:///d:/CLeno/Aria/lib/player_core.leno#L1797-L1900">player_core.leno:1797 起</a>）；各种 <code>curNav ==</code> 判断共 90 处、跨 10 个文件（其中 <code>curNav == -12</code> 就有 19 次）；<code>page_name</code> 再把整数翻译成标题（<a href="file:///d:/CLeno/Aria/lib/page_lyric.leno#L1039-L1055">page_lyric.leno:1039-1055</a>），页面渲染又写一遍（<a href="file:///d:/CLeno/Aria/lib/page_lyric.leno#L289-L341">289-341</a>）。</li>
-<li>导航重置逻辑被抄了三份：<code>set_nav</code>、<a href="file:///d:/CLeno/Aria/lib/player_core.leno#L1863-L1885">open_last_search</a>、<a href="file:///d:/CLeno/Aria/lib/player_core.leno#L1887-L1905">open_downloads</a> 里的清空列表、清空 <code>netRows</code>、重置按钮样式几乎逐行相同。</li>
-<li>下载状态是字符串码 <code>"0".."5"</code>；下载线程消息是 <code>["start", ...] / ["progress", ...] / ["done", ...] / ["fail", ...]</code>（<a href="file:///d:/CLeno/LenoMusic/dl_flow.leno#L273-L306">dl_flow.leno:273-306</a>）；音源分派是 <code>if src == "netease" ...</code>（<a href="file:///d:/CLeno/LenoMusic/thirdparty.leno#L270-L274">thirdparty.leno:270-274</a>）。</li>
+<li><code>curNav</code> 用 <code>-12 / -11 / -6 / -3 / -2 / -1</code> 表示不同页面（原始定义见 <a href="https://gitee.com/cheng8214/Aria/blob/main/lib/player_core.leno#L1797-L1900">player_core.leno:1797 起</a>）；各种 <code>curNav ==</code> 判断共 90 处、跨 10 个文件（其中 <code>curNav == -12</code> 就有 19 次）；<code>page_name</code> 再把整数翻译成标题（<a href="https://gitee.com/cheng8214/Aria/blob/main/lib/page_lyric.leno#L1039-L1055">page_lyric.leno:1039-1055</a>），页面渲染又写一遍（<a href="https://gitee.com/cheng8214/Aria/blob/main/lib/page_lyric.leno#L289-L341">289-341</a>）。</li>
+<li>导航重置逻辑被抄了三份：<code>set_nav</code>、<a href="https://gitee.com/cheng8214/Aria/blob/main/lib/player_core.leno#L1863-L1885">open_last_search</a>、<a href="https://gitee.com/cheng8214/Aria/blob/main/lib/player_core.leno#L1887-L1905">open_downloads</a> 里的清空列表、清空 <code>netRows</code>、重置按钮样式几乎逐行相同。</li>
+<li>下载状态是字符串码 <code>"0".."5"</code>；下载线程消息是 <code>["start", ...] / ["progress", ...] / ["done", ...] / ["fail", ...]</code>（<a href="https://gitee.com/cheng8214/LenoMusic/blob/main/dl_flow.leno#L273-L306">dl_flow.leno:273-306</a>）；音源分派是 <code>if src == "netease" ...</code>（<a href="https://gitee.com/cheng8214/LenoMusic/blob/main/thirdparty.leno#L270-L274">thirdparty.leno:270-274</a>）。</li>
 </ul>
-<p>语言里的 <code>enum</code> 只能存 int 常量（§3.5 实测可用），不能带载荷、也没有穷尽检查。四项目 <strong>0 使用</strong>有两个原因：<code>curNav</code>、<code>"0".."5"</code> 这类纯状态本可以用 int enum 表达，但没有任何约定或诊断提示这么做（<strong>引导缺口</strong>）；而 <code>Progress(已下, 总长)</code> 这种带载荷消息确实无法表达（<strong>能力缺口</strong>）。结果就是：<strong>状态在 A 处、数据在 B 处，改一处漏一处</strong>——<a href="file:///d:/CLeno/Aria/lib/page_lyric.leno#L95-L95">page_lyric.leno:95</a> 记录了“歌词是《真的爱你》、标题栏却写《美丽的神话》”的真实用户故障，<a href="file:///d:/CLeno/Aria/lib/page_lyric.leno#L295-L300">295</a> 则是标题写死“首页”导致的返工。</p>
+<p>语言里的 <code>enum</code> 只能存 int 常量（§3.5 实测可用），不能带载荷、也没有穷尽检查。四项目 <strong>0 使用</strong>有两个原因：<code>curNav</code>、<code>"0".."5"</code> 这类纯状态本可以用 int enum 表达，但没有任何约定或诊断提示这么做（<strong>引导缺口</strong>）；而 <code>Progress(已下, 总长)</code> 这种带载荷消息确实无法表达（<strong>能力缺口</strong>）。结果就是：<strong>状态在 A 处、数据在 B 处，改一处漏一处</strong>——<a href="https://gitee.com/cheng8214/Aria/blob/main/lib/page_lyric.leno#L95-L95">page_lyric.leno:95</a> 记录了“歌词是《真的爱你》、标题栏却写《美丽的神话》”的真实用户故障，<a href="https://gitee.com/cheng8214/Aria/blob/main/lib/page_lyric.leno#L295-L300">295</a> 则是标题写死“首页”导致的返工。</p>
 <h3 id="2-3-手写分派-重复模式">2.3 手写分派 / 重复模式</h3>
 <ul>
-<li><a href="file:///d:/CLeno/LenoTrae/trae_sign.leno#L69-L90">trae_sign.leno:69-90</a>：手写位置子命令 + 三个别名；<a href="file:///d:/CLeno/LenoWorkBuddy/wb_sign.leno#L254-L260">wb_sign.leno:254-260</a> 手写 <code>args</code> 循环。LenoMusic 则用了 <code>cli</code>——<strong>同一问题四种解法</strong>（见第 4 节）。</li>
-<li><a href="file:///d:/CLeno/LenoMusic/musicdl.leno#L141-L153">musicdl.leno:141-153</a>：<code>cli.parse</code> 返回 <code>Dict&lt;string, any&gt;</code>，紧接着 6 连 <code>as bool/as string</code>。</li>
+<li><a href="https://gitee.com/cheng8214/LenoTrae/blob/main/trae_sign.leno#L69-L90">trae_sign.leno:69-90</a>：手写位置子命令 + 三个别名；<a href="https://gitee.com/cheng8214/LenoWorkBuddy/blob/main/wb_sign.leno#L254-L260">wb_sign.leno:254-260</a> 手写 <code>args</code> 循环。LenoMusic 则用了 <code>cli</code>——<strong>同一问题四种解法</strong>（见第 4 节）。</li>
+<li><a href="https://gitee.com/cheng8214/LenoMusic/blob/main/musicdl.leno#L141-L153">musicdl.leno:141-153</a>：<code>cli.parse</code> 返回 <code>Dict&lt;string, any&gt;</code>，紧接着 6 连 <code>as bool/as string</code>。</li>
 <li>下载队列的三个状态迁移函数（上文）本质是同一张状态转移表的三次手写。</li>
 <li>六类 <code>parse_*</code> 映射（recent / rank / users / shared / shared_songs / feed）是同一模板的六次手写。</li>
-<li><del>排序也只能手写：<code>sort</code> 不支持自定义比较器</del> ✅ <strong>已处理（2026-11-09）</strong>：<code>arr.sort(cmp)</code> 已支持。<a href="file:///d:/CLeno/LenoMusic/player.leno#L269-L300">player.leno:269</a> 与 <a href="file:///d:/CLeno/LenoMusic/search_page.leno#L294-L294">search_page.leno:294</a> 已改成 <code>ord.sort(cmp)</code> / <code>sort()</code>。
-  <strong>保留</strong> <a href="file:///d:/CLeno/LenoMusic/player.leno#L742-L752">player.leno:742</a> 的二分插入（O(log n)，改成全量 sort 是倒退）。</li>
+<li><del>排序也只能手写：<code>sort</code> 不支持自定义比较器</del> ✅ <strong>已处理（2026-11-09）</strong>：<code>arr.sort(cmp)</code> 已支持。<a href="https://gitee.com/cheng8214/LenoMusic/blob/main/player.leno#L269-L300">player.leno:269</a> 与 <a href="https://gitee.com/cheng8214/LenoMusic/blob/main/search_page.leno#L294-L294">search_page.leno:294</a> 已改成 <code>ord.sort(cmp)</code> / <code>sort()</code>。
+  <strong>保留</strong> <a href="https://gitee.com/cheng8214/LenoMusic/blob/main/player.leno#L742-L752">player.leno:742</a> 的二分插入（O(log n)，改成全量 sort 是倒退）。</li>
 </ul>
 <h3 id="2-4-null-与-any-收窄到处透传">2.4 <code>null</code> 与 <code>any</code> 收窄到处透传</h3>
-<p><a href="file:///d:/CLeno/LenoWorkBuddy/wb_tray.leno#L116-L169">tray.leno:116-169</a> 同一个函数族里出现四次 <code>var m = _pm; if m == null { return }</code>；<a href="file:///d:/CLeno/Aria/lib/player_tick.leno#L1680-L1685">parse_rank</a> 是 <code>as Array</code> → <code>as Dict</code> → <code>_str</code> 三层；<a href="file:///d:/CLeno/LenoMusic/musicdl.leno#L141-L153">cli 取值</a> 每个字段一次 <code>as</code>；<a href="file:///d:/CLeno/LenoTrae/trae_history.leno#L109-L113">trae_history.leno:109-113</a> 先 <code>var d = ...</code> 再判空。</p>
+<p><a href="https://gitee.com/cheng8214/LenoWorkBuddy/blob/main/wb_tray.leno#L116-L169">tray.leno:116-169</a> 同一个函数族里出现四次 <code>var m = _pm; if m == null { return }</code>；<a href="https://gitee.com/cheng8214/Aria/blob/main/lib/player_tick.leno#L1680-L1685">parse_rank</a> 是 <code>as Array</code> → <code>as Dict</code> → <code>_str</code> 三层；<a href="https://gitee.com/cheng8214/LenoMusic/blob/main/musicdl.leno#L141-L153">cli 取值</a> 每个字段一次 <code>as</code>；<a href="https://gitee.com/cheng8214/LenoTrae/blob/main/trae_history.leno#L109-L113">trae_history.leno:109-113</a> 先 <code>var d = ...</code> 再判空。</p>
 <p>全仓 665 处 null 判断、310 处 <code>as</code>、约 1,575 处 <code>_str()</code>（口径见表注）。<strong><code>T?</code> 和 <code>any</code> 是两套空安全世界</strong>，每跨一次边界（JSON、env、CLI、线程消息）就要手写一遍“收窄 + 判空 + 默认值”。</p>
 <h3 id="2-5-字符串拼接代替结构化数据">2.5 字符串拼接代替结构化数据</h3>
-<p><a href="file:///d:/CLeno/LenoTrae/trae_sign.leno#L50-L51">trae_sign.leno:50-51</a> 直接拼 JSON：</p>
+<p><a href="https://gitee.com/cheng8214/LenoTrae/blob/main/trae_sign.leno#L50-L51">trae_sign.leno:50-51</a> 直接拼 JSON：</p>
 <pre><code class="language-leno">print(&quot;{\&quot;success\&quot;:&quot; + ok ... + &quot;,\&quot;brand\&quot;:\&quot;&quot; + brand + &quot;\&quot;,\&quot;username\&quot;:\&quot;&quot; + username + &quot;\&quot; ...&quot;)
 </code></pre>
-<p><code>msg</code> / <code>username</code> / <code>brand</code> 都未转义——只要含 <code>"</code> 或换行就是坏 JSON（<a href="file:///d:/CLeno/LenoTrae/trae_sign.leno#L83-L90">87 行</a> 的账号列表同样手拼）。这是“没有结构化序列化”导致的真实正确性风险，不只是难看。</p>
+<p><code>msg</code> / <code>username</code> / <code>brand</code> 都未转义——只要含 <code>"</code> 或换行就是坏 JSON（<a href="https://gitee.com/cheng8214/LenoTrae/blob/main/trae_sign.leno#L83-L90">87 行</a> 的账号列表同样手拼）。这是“没有结构化序列化”导致的真实正确性风险，不只是难看。</p>
 <blockquote>
 <p>✅ <strong>已修（2026-11-09）</strong>：字符串字段改走 <code>jsons.encode</code>。<strong>用 Python 的 <code>json.loads</code> 严格验证</strong>（不靠 Leno 自己的宽容解码器）：
 <code>username="al\"ice"</code> 时旧输出解析 <strong>FAIL</strong>（<code>Expecting ',' delimiter</code>），新输出正常且值能还原。
@@ -607,7 +611,7 @@ type(jobs[0])                       → Job   ✓ 类型保留
 <p>同类问题在 LenoMusic 也有：三份逐字相同的 <code>jsonescape</code>（只转义 <code>"</code> 和 <code>\</code>，<strong>漏了换行/制表符</strong>），
 已全部改用 <code>jsons.encode</code>，三份定义删除。</p>
 </blockquote>
-<p>其他：复合键 <code>"brand|user|field"</code>（<a href="file:///d:/CLeno/LenoTrae/trae_history.leno#L3-L5">trae_history.leno:3</a>）；时长格式化、字节格式化、<code>pad2</code> 4 份；<code>rfind</code> 不存在，只能 <code>find</code> 循环回退（<a href="file:///d:/CLeno/LenoMusic/player.leno#L100-L113">LenoMusic player.leno:100-113</a>）。</p>
+<p>其他：复合键 <code>"brand|user|field"</code>（<a href="https://gitee.com/cheng8214/LenoTrae/blob/main/trae_history.leno#L3-L5">trae_history.leno:3</a>）；时长格式化、字节格式化、<code>pad2</code> 4 份；<code>rfind</code> 不存在，只能 <code>find</code> 循环回退（<a href="https://gitee.com/cheng8214/LenoMusic/blob/main/player.leno#L100-L113">LenoMusic player.leno:100-113</a>）。</p>
 <blockquote>
 <p><strong>复核（2026-11-09）—— 这几条一半是“数错了”，一半是“绕过已有 API”</strong>：</p>
 <table>
@@ -650,21 +654,21 @@ type(jobs[0])                       → Job   ✓ 类型保留
 （P0），后者才要写代码。</p>
 </blockquote>
 <h3 id="2-6-模块-导入税">2.6 模块/导入税</h3>
-<p>作者自己在 <a href="file:///d:/CLeno/Aria/lib/player_tick.leno#L13-L18">player_tick.leno:13-18</a> 写明：</p>
+<p>作者自己在 <a href="https://gitee.com/cheng8214/Aria/blob/main/lib/player_tick.leno#L13-L18">player_tick.leno:13-18</a> 写明：</p>
 <blockquote>
 <p><code>extend</code> 是<strong>模块级</strong>的……B 文件若不 import A 就调不到 fa……这些 import <strong>不能精简</strong>；也不要因为“单文件太大”继续拆——拆得越多这张图越密。</p>
 </blockquote>
-<p>于是：单个文件 <a href="file:///d:/CLeno/Aria/lib/player_tick.leno#L20-L64">45 个 import</a>，<code>row_view</code>/<code>page_widgets</code> 重复 import（<a href="file:///d:/CLeno/Aria/lib/player_tick.leno#L26-L26">26/54</a>、<a href="file:///d:/CLeno/Aria/lib/player_tick.leno#L28-L28">28/59</a>）；全 Aria 615 条 import、161 条 use。<code>use</code> 只导类型，常量和函数仍要限定名或手写 re-export（<a href="file:///d:/CLeno/LenoMusic/dl_engine.leno#L47-L61">dl_engine:47-61</a>）。循环依赖只能靠复制常量解决（<a href="file:///d:/CLeno/Aria/lib/cards.leno#L15-L29">cards.leno:15-29</a> 自述“与主文件同步的常量”）。</p>
+<p>于是：单个文件 <a href="https://gitee.com/cheng8214/Aria/blob/main/lib/player_tick.leno#L20-L64">45 个 import</a>，<code>row_view</code>/<code>page_widgets</code> 重复 import（<a href="https://gitee.com/cheng8214/Aria/blob/main/lib/player_tick.leno#L26-L26">26/54</a>、<a href="https://gitee.com/cheng8214/Aria/blob/main/lib/player_tick.leno#L28-L28">28/59</a>）；全 Aria 615 条 import、161 条 use。<code>use</code> 只导类型，常量和函数仍要限定名或手写 re-export（<a href="https://gitee.com/cheng8214/LenoMusic/blob/main/dl_engine.leno#L47-L61">dl_engine:47-61</a>）。循环依赖只能靠复制常量解决（<a href="https://gitee.com/cheng8214/Aria/blob/main/lib/cards.leno#L15-L29">cards.leno:15-29</a> 自述“与主文件同步的常量”）。</p>
 <h3 id="2-7-vm-硬上限直接改写架构">2.7 VM 硬上限直接改写架构</h3>
-<p><a href="file:///d:/CLeno/Aria/lib/player.leno#L183-L190">player.leno:183-190</a>：</p>
+<p><a href="https://gitee.com/cheng8214/Aria/blob/main/lib/player.leno#L183-L190">player.leno:183-190</a>：</p>
 <blockquote>
 <p><code>OP_GET_FIELD / SET_FIELD</code> 的字段索引最多 256 个成员，而 <code>Player</code> 已经有 250 个 ⇒ 再摊 14 个字段就编不过（实测报“结构体字段数超出 8 位上限”）。</p>
 </blockquote>
-<p>后果是 <code>SquareState</code> 子结构体被逼出来，并且把 <code>loginOpen</code>、<code>updCh</code> 这些<strong>不属于广场的东西</strong>也塞进去，作者自评“语义不完美”（<a href="file:///d:/CLeno/Aria/lib/player.leno#L186-L193">186-193</a>、<a href="file:///d:/CLeno/Aria/lib/player.leno#L359-L364">359-364</a>）。另一边 <a href="file:///d:/CLeno/Aria/lib/player_tick.leno#L1276-L1277">player_tick:1276-1277</a>：<code>on_tick</code> 贴着“单函数寄存器 ≤255”，再添局部变量就报“寄存器号超出 8 位上限”。</p>
+<p>后果是 <code>SquareState</code> 子结构体被逼出来，并且把 <code>loginOpen</code>、<code>updCh</code> 这些<strong>不属于广场的东西</strong>也塞进去，作者自评“语义不完美”（<a href="https://gitee.com/cheng8214/Aria/blob/main/lib/player.leno#L186-L193">186-193</a>、<a href="https://gitee.com/cheng8214/Aria/blob/main/lib/player.leno#L359-L364">359-364</a>）。另一边 <a href="https://gitee.com/cheng8214/Aria/blob/main/lib/player_tick.leno#L1276-L1277">player_tick:1276-1277</a>：<code>on_tick</code> 贴着“单函数寄存器 ≤255”，再添局部变量就报“寄存器号超出 8 位上限”。</p>
 <p><strong>这是四个项目里唯一“再往下写就写不动”的硬墙</strong>，不是风格问题。</p>
 <h3 id="2-8-错误处理-字符串当异常">2.8 错误处理：字符串当异常</h3>
-<p><a href="file:///d:/CLeno/LenoWorkBuddy/wb_envelope.leno#L71-L96">wb_envelope.leno:71-96</a> 有 10 种完全不同的校验失败（该区间共 10 处 <code>throw "INVALID_FORMAT"</code>），调用方无法区分；<a href="file:///d:/CLeno/Aria/lib/account.leno#L189-L210">account.leno:189-210</a> 的 <code>catch e</code> 只做 <code>print(... + _str(e))</code>，错误信息被压成一行日志。三个项目各自造 Result：<code>AuthResult</code>（<a href="file:///d:/CLeno/Aria/lib/account.leno#L44-L54">account.leno:44-54</a>）、<code>Num</code>（<a href="file:///d:/CLeno/LenoWorkBuddy/wb_core.leno#L251-L276">wb_core:251</a>）、<code>parse_uint: [int, bool]</code>（<a href="file:///d:/CLeno/LenoMusic/parsing.leno#L59-L61">parsing.leno:59-61</a>）。</p>
-<p><code>LenoMusic/parsing.leno</code> 的文件头把问题写得最清楚（<a href="file:///d:/CLeno/LenoMusic/parsing.leno#L4-L56">4-56</a>）：<code>_int</code> 失败抛异常、<code>_int_or(null)</code> 返回 0 而不是默认值、<code>as</code> 只认 <code>any</code>、int 是任意精度但 <code>_int_or</code> 走 int64。<strong>三种转换语义互不一致，却没有一个 <code>parseInt</code> 返回 Result。</strong></p>
+<p><a href="https://gitee.com/cheng8214/LenoWorkBuddy/blob/main/wb_envelope.leno#L71-L96">wb_envelope.leno:71-96</a> 有 10 种完全不同的校验失败（该区间共 10 处 <code>throw "INVALID_FORMAT"</code>），调用方无法区分；<a href="https://gitee.com/cheng8214/Aria/blob/main/lib/account.leno#L189-L210">account.leno:189-210</a> 的 <code>catch e</code> 只做 <code>print(... + _str(e))</code>，错误信息被压成一行日志。三个项目各自造 Result：<code>AuthResult</code>（<a href="https://gitee.com/cheng8214/Aria/blob/main/lib/account.leno#L44-L54">account.leno:44-54</a>）、<code>Num</code>（<a href="https://gitee.com/cheng8214/LenoWorkBuddy/blob/main/wb_core.leno#L251-L276">wb_core:251</a>）、<code>parse_uint: [int, bool]</code>（<a href="https://gitee.com/cheng8214/LenoMusic/blob/main/parsing.leno#L59-L61">parsing.leno:59-61</a>）。</p>
+<p><code>LenoMusic/parsing.leno</code> 的文件头把问题写得最清楚（<a href="https://gitee.com/cheng8214/LenoMusic/blob/main/parsing.leno#L4-L56">4-56</a>）：<code>_int</code> 失败抛异常、<code>_int_or(null)</code> 返回 0 而不是默认值、<code>as</code> 只认 <code>any</code>、int 是任意精度但 <code>_int_or</code> 走 int64。<strong>三种转换语义互不一致，却没有一个 <code>parseInt</code> 返回 Result。</strong></p>
 <hr>
 <h2 id="3-抽象能力盘点与实测复核">3. 抽象能力盘点与实测复核</h2>
 <table>
@@ -679,12 +683,12 @@ type(jobs[0])                       → Job   ✓ 类型保留
 <tr>
 <td>函数/闭包</td>
 <td>一等函数字段、闭包捕获、默认参数都在用</td>
-<td><strong>好</strong>；但跨线程闭包捕获 <code>self</code> 会炸，入口必须模块级函数（<a href="file:///d:/CLeno/Aria/lib/net_workers.leno#L4-L7">net_workers:4</a>）</td>
+<td><strong>好</strong>；但跨线程闭包捕获 <code>self</code> 会炸，入口必须模块级函数（<a href="https://gitee.com/cheng8214/Aria/blob/main/lib/net_workers.leno#L4-L7">net_workers:4</a>）</td>
 </tr>
 <tr>
 <td>结构体</td>
 <td>方法、<code>extend</code>、默认值、值语义</td>
-<td><strong>能用但痛</strong>：256 字段上限；数组元素更新常写成“整行取出→改→写回”（<a href="file:///d:/CLeno/Aria/lib/downloads.leno#L562-L569">downloads:562-569</a>）；<code>extend</code> 的 import 税</td>
+<td><strong>能用但痛</strong>：256 字段上限；数组元素更新常写成“整行取出→改→写回”（<a href="https://gitee.com/cheng8214/Aria/blob/main/lib/downloads.leno#L562-L569">downloads:562-569</a>）；<code>extend</code> 的 import 税</td>
 </tr>
 <tr>
 <td>模块/导入</td>
@@ -709,7 +713,7 @@ type(jobs[0])                       → Job   ✓ 类型保留
 <tr>
 <td>接口 <code>face</code></td>
 <td>有 <code>face</code>/<code>impl</code> 语法（教程有说明）</td>
-<td><strong>有能力、0 使用</strong>：跨模块回调用 <code>any</code> + <code>is</code> 模拟（<a href="file:///d:/CLeno/LenoMusic/dl_flow.leno#L99-L103">dl_flow:101</a>）</td>
+<td><strong>有能力、0 使用</strong>：跨模块回调用 <code>any</code> + <code>is</code> 模拟（<a href="https://gitee.com/cheng8214/LenoMusic/blob/main/dl_flow.leno#L99-L103">dl_flow:101</a>）</td>
 </tr>
 <tr>
 <td>集合</td>
@@ -724,11 +728,11 @@ type(jobs[0])                       → Job   ✓ 类型保留
 <tr>
 <td>并发</td>
 <td><code>threads</code> + <code>Channel</code> + 线程局部存储</td>
-<td><strong>能用</strong>：隔离 VM、<code>Ptr</code> 不能跨线程、模块 <code>var</code> 共享无锁 ⇒ 每 worker 重建 app、句柄重开（<a href="file:///d:/CLeno/Aria/server/server.leno#L23-L37">server.leno:23-37</a>）</td>
+<td><strong>能用</strong>：隔离 VM、<code>Ptr</code> 不能跨线程、模块 <code>var</code> 共享无锁 ⇒ 每 worker 重建 app、句柄重开（<a href="https://gitee.com/cheng8214/Aria/blob/main/server/server.leno#L23-L37">server.leno:23-37</a>）</td>
 </tr>
 </tbody>
 </table>
-<p>补一刀：安全库也不完整——<code>LenoCrypto</code> 没有 PBKDF2/argon2，Aria 只能 <code>sha256("v1:"+salt+":"+pass)</code>，作者自己标注“够用但不算理想”（<a href="file:///d:/CLeno/Aria/server/server.leno#L34-L35">server.leno:34-35</a>）。</p>
+<p>补一刀：安全库也不完整——<code>LenoCrypto</code> 没有 PBKDF2/argon2，Aria 只能 <code>sha256("v1:"+salt+":"+pass)</code>，作者自己标注“够用但不算理想”（<a href="https://gitee.com/cheng8214/Aria/blob/main/server/server.leno#L34-L35">server.leno:34-35</a>）。</p>
 <p><strong>“根本没法写”的很少，但“规模一大就写不下去”的很明确：</strong>
 - &gt;256 成员的领域模型（硬编译错误）；
 - 带载荷的消息（只能 <code>any</code>/字符串数组）；
@@ -780,8 +784,8 @@ arr.sort(func(Song x, Song y) { return x.dur - y.dur })  // 按 struct 字段
 <p>契约与 C <code>qsort</code> / Java <code>Comparator</code> 同口径（负数⇒a 前、0⇒等、正数⇒b 前）。取消失败时的原话是
 “期望 0 参”，现已支持 0 或 1 参。</p>
 <blockquote>
-<p>原文说的两处手写已按此处理：<a href="file:///d:/CLeno/LenoMusic/player.leno#L269-L300">player.leno:269 <code>lrc_sort</code></a> 与 Aria <code>lib/lyric.leno</code> 的同名函数都改成了 <code>ord.sort(cmp)</code>。
-<strong>但 <a href="file:///d:/CLeno/LenoMusic/player.leno#L742-L752">player.leno:742 <code>insert_sorted</code></a> 故意保留</strong> —— 它是"往已排序数组插一个"（二分 + 一次移动，O(log n)），改成全量 sort 会退化成 O(n² log n)。
+<p>原文说的两处手写已按此处理：<a href="https://gitee.com/cheng8214/LenoMusic/blob/main/player.leno#L269-L300">player.leno:269 <code>lrc_sort</code></a> 与 Aria <code>lib/lyric.leno</code> 的同名函数都改成了 <code>ord.sort(cmp)</code>。
+<strong>但 <a href="https://gitee.com/cheng8214/LenoMusic/blob/main/player.leno#L742-L752">player.leno:742 <code>insert_sorted</code></a> 故意保留</strong> —— 它是"往已排序数组插一个"（二分 + 一次移动，O(log n)），改成全量 sort 会退化成 O(n² log n)。
 同理 Aria <code>api_report.top_rank</code> 的 Top-N 选择排序（O(n×lim)）也保留。</p>
 </blockquote>
 <p><strong>⑤ 用户泛型 —— 能用</strong></p>
@@ -956,7 +960,7 @@ func max_of[T](T a, T b): T { if a &gt; b { return a } return b }
 </tbody>
 </table>
 <p>线程这一行是<strong>两个使用线程的项目之间唯一一致的</strong>（Aria 与 LenoMusic；另两个项目不用线程）——不是因为有统一文档，而是因为 Channel 的用法足够简单。其余六行都是“每个项目自己发明方言”。补充：六行差异里大部分<strong>不是能力差异</strong>（<code>switch</code>/<code>map</code>/<code>enum</code> 都实测可用，§3.5），而是没有统一惯用法与提示（§3.6）——同一件事本可以有同一个默认写法。</p>
-<p>甚至连“十六进制字面量能不能用”都没有共识：Aria 在卡片样式里直接用 <code>#FFFFFFFF</code>（<a href="file:///d:/CLeno/Aria/lib/cards.leno#L124-L124">cards:124</a>），LenoMusic 却在注释里写“十六进制字面量在这个语言里没把握 ✗ 别赌”并全部改十进制（<a href="file:///d:/CLeno/LenoMusic/player.leno#L26-L26">player.leno:26</a>）。这不是能力缺失，是<strong>文档/示例/惯用法缺位</strong>。</p>
+<p>甚至连“十六进制字面量能不能用”都没有共识：Aria 在卡片样式里直接用 <code>#FFFFFFFF</code>（<a href="https://gitee.com/cheng8214/Aria/blob/main/lib/cards.leno#L124-L124">cards:124</a>），LenoMusic 却在注释里写“十六进制字面量在这个语言里没把握 ✗ 别赌”并全部改十进制（<a href="https://gitee.com/cheng8214/LenoMusic/blob/main/player.leno#L26-L26">player.leno:26</a>）。这不是能力缺失，是<strong>文档/示例/惯用法缺位</strong>。</p>
 <p><strong>结论：语言缺的不是能力，是“官方惯用法”。</strong> 当一个语言让四个团队把同一件事做出四种样子，标准库和示例就该背锅。跨项目复制也印证了这一点：Aria 和 LenoMusic 各自维护一份 <code>kuwo_core</code>；字节格式化 Aria 1 份、LenoMusic 3 份，<code>pad2</code> 则是 LenoMusic 3 份、LenoTrae 1 份（Aria 无）。</p>
 <blockquote>
 <p><strong>本节前提已被 §4.5 修订</strong>：此前的说法暗示"标准库/示例缺位，于是各项目自己重写"。对 <code>build\leno_module</code> 的审计证明<strong>能力层并不缺</strong>——HTTP、JSON、日志、文件遍历都有模块；四个项目也没有重写 HTTP/JSON/日志，而是直接 import 了 LenoWeb 的内部文件 <code>web_net.leno</code>（37 次），绕开公共门面 <code>Web</code>（0 次）。因此"背锅"应精确为：<strong>标准库把已有能力组织成了不可发现、不可默认采用的形态</strong>，而不是没有能力。</p>
@@ -978,12 +982,12 @@ func max_of[T](T a, T b): T { if a &gt; b { return a } return b }
 <tbody>
 <tr>
 <td>命名</td>
-<td>同一文件内 <code>clearBindings</code>（<a href="file:///d:/CLeno/Leno/build/leno_module/LenoSqlite/lib/sqlite3.leno#L81">sqlite3.leno:81</a>）与 <code>bind_int</code>（<a href="file:///d:/CLeno/Leno/build/leno_module/LenoSqlite/lib/sqlite3.leno#L90">90</a>）并存；<code>postJson</code>（<a href="file:///d:/CLeno/Leno/build/leno_module/LenoWeb/lib/Web.leno#L111">Web.leno:111</a>）与 <code>postJSON</code>（<a href="file:///d:/CLeno/Leno/build/leno_module/LenoWeb/lib/Web.leno#L112">112</a>）双份；<code>parseUrl</code>/<code>urlParse</code> 双份</td>
+<td>同一文件内 <code>clearBindings</code>（<a href="https://gitee.com/cheng8214/LenoLang/blob/main/build/leno_module/LenoSqlite/lib/sqlite3.leno#L81">sqlite3.leno:81</a>）与 <code>bind_int</code>（<a href="https://gitee.com/cheng8214/LenoLang/blob/main/build/leno_module/LenoSqlite/lib/sqlite3.leno#L90">90</a>）并存；<code>postJson</code>（<a href="https://gitee.com/cheng8214/LenoLang/blob/main/build/leno_module/LenoWeb/lib/Web.leno#L111">Web.leno:111</a>）与 <code>postJSON</code>（<a href="https://gitee.com/cheng8214/LenoLang/blob/main/build/leno_module/LenoWeb/lib/Web.leno#L112">112</a>）双份；<code>parseUrl</code>/<code>urlParse</code> 双份</td>
 <td>调用不能靠直觉，必须翻头文件</td>
 </tr>
 <tr>
 <td>参数顺序</td>
-<td><code>aes_encrypt_block(plaintext, key)</code>（<a href="file:///d:/CLeno/Leno/build/leno_module/LenoCrypto/lib/Crypto.leno#L52">Crypto.leno:52</a>）vs <code>aes128_cbc_encrypt_bytes(key16, iv16, pt)</code>（<a href="file:///d:/CLeno/Leno/build/leno_module/LenoCrypto/lib/Crypto.leno#L57">57</a>）；<code>createWaveform(f,c,s,t,a,fr)</code>（<a href="file:///d:/CLeno/Leno/build/leno_module/LenoMusic/lib/Music.leno#L76">Music.leno:76</a>）vs <code>createNoise(f,c,t,s,a)</code>（<a href="file:///d:/CLeno/Leno/build/leno_module/LenoMusic/lib/Music.leno#L79">79</a>，s/t 换位）</td>
+<td><code>aes_encrypt_block(plaintext, key)</code>（<a href="https://gitee.com/cheng8214/LenoLang/blob/main/build/leno_module/LenoCrypto/lib/Crypto.leno#L52">Crypto.leno:52</a>）vs <code>aes128_cbc_encrypt_bytes(key16, iv16, pt)</code>（<a href="https://gitee.com/cheng8214/LenoLang/blob/main/build/leno_module/LenoCrypto/lib/Crypto.leno#L57">57</a>）；<code>createWaveform(f,c,s,t,a,fr)</code>（<a href="https://gitee.com/cheng8214/LenoLang/blob/main/build/leno_module/LenoMusic/lib/Music.leno#L76">Music.leno:76</a>）vs <code>createNoise(f,c,t,s,a)</code>（<a href="https://gitee.com/cheng8214/LenoLang/blob/main/build/leno_module/LenoMusic/lib/Music.leno#L79">79</a>，s/t 换位）</td>
 <td>位置参数写反是静默错误</td>
 </tr>
 <tr>
@@ -993,12 +997,12 @@ func max_of[T](T a, T b): T { if a &gt; b { return a } return b }
 </tr>
 <tr>
 <td>空值</td>
-<td>4 类哨兵：<code>null</code>、<code>""</code>、<code>0</code>/<code>0.0</code>、<code>[]</code>；SQLite 把 NULL 压成 0/<code>""</code>（<a href="file:///d:/CLeno/Leno/build/leno_module/LenoSqlite/lib/sqlite3.leno#L208-L230">sqlite3.leno:208-230</a>），Stats 空数组返回 <code>0.0</code>（<a href="file:///d:/CLeno/Leno/build/leno_module/LenoStats/lib/Stats.leno#L37">Stats.leno:37</a>）</td>
+<td>4 类哨兵：<code>null</code>、<code>""</code>、<code>0</code>/<code>0.0</code>、<code>[]</code>；SQLite 把 NULL 压成 0/<code>""</code>（<a href="https://gitee.com/cheng8214/LenoLang/blob/main/build/leno_module/LenoSqlite/lib/sqlite3.leno#L208-L230">sqlite3.leno:208-230</a>），Stats 空数组返回 <code>0.0</code>（<a href="https://gitee.com/cheng8214/LenoLang/blob/main/build/leno_module/LenoStats/lib/Stats.leno#L37">Stats.leno:37</a>）</td>
 <td>调用方无法区分“空”与“零”</td>
 </tr>
 </tbody>
 </table>
-<p>文件头注释还有 3 处与实现相反：<code>Compress.leno</code> 仍写“DEFLATE 压缩下一步”（<a href="file:///d:/CLeno/Leno/build/leno_module/LenoCompress/lib/Compress.leno#L3-L6">L3-6</a>，实际已导出 <code>deflateRaw/gzip/zlib</code>）；<code>Zip.leno</code> 仍写“写 stored”（<a href="file:///d:/CLeno/Leno/build/leno_module/LenoZip/lib/Zip.leno#L22-L23">L22-23</a>，实际 <code>encode(entries, compress=true)</code>）；<code>XLSX.leno</code> 仍写“LenoZip 写的是 stored”（<a href="file:///d:/CLeno/Leno/build/leno_module/LenoXLSX/lib/XLSX.leno#L19">L19</a>）。<strong>这一点上模块注释不可信，与 §3.6 的“文档反向劝退”同源。</strong></p>
+<p>文件头注释还有 3 处与实现相反：<code>Compress.leno</code> 仍写“DEFLATE 压缩下一步”（<a href="https://gitee.com/cheng8214/LenoLang/blob/main/build/leno_module/LenoCompress/lib/Compress.leno#L3-L6">L3-6</a>，实际已导出 <code>deflateRaw/gzip/zlib</code>）；<code>Zip.leno</code> 仍写“写 stored”（<a href="https://gitee.com/cheng8214/LenoLang/blob/main/build/leno_module/LenoZip/lib/Zip.leno#L22-L23">L22-23</a>，实际 <code>encode(entries, compress=true)</code>）；<code>XLSX.leno</code> 仍写“LenoZip 写的是 stored”（<a href="https://gitee.com/cheng8214/LenoLang/blob/main/build/leno_module/LenoXLSX/lib/XLSX.leno#L19">L19</a>）。<strong>这一点上模块注释不可信，与 §3.6 的“文档反向劝退”同源。</strong></p>
 <h3 id="4-5-2-覆盖-薄壳-重绑定-和真正的缺口">4.5.2 覆盖：薄壳、重绑定、和真正的缺口</h3>
 <table>
 <thead>
@@ -1030,7 +1034,7 @@ func max_of[T](T a, T b): T { if a &gt; b { return a } return b }
 </tr>
 </tbody>
 </table>
-<p>缺口集中在“上层契约”而不是“底层能力”：Crypto 无 PBKDF2/argon2（§3 已记）；HTTP 有 46 个函数、0 个结构体（<a href="file:///d:/CLeno/Leno/build/leno_module/LenoHTTP/lib/HTTP.leno#L28-L143">HTTP.leno:28-143</a>），只能 <code>Dict</code> 配 handler；SQLite 无 NULL 语义；没有 <code>Result/Option</code>、<del>没有 comparator sort（§3.5）</del>（✅ 2026-11-09 已补 <code>arr.sort(cmp)</code>）、没有测试框架；WorkBuddy 只能自己写 <code>retry_delays</code>（<a href="file:///d:/CLeno/LenoWorkBuddy/wb_core.leno#L178">wb_core.leno:178</a>）。</p>
+<p>缺口集中在“上层契约”而不是“底层能力”：Crypto 无 PBKDF2/argon2（§3 已记）；HTTP 有 46 个函数、0 个结构体（<a href="https://gitee.com/cheng8214/LenoLang/blob/main/build/leno_module/LenoHTTP/lib/HTTP.leno#L28-L143">HTTP.leno:28-143</a>），只能 <code>Dict</code> 配 handler；SQLite 无 NULL 语义；没有 <code>Result/Option</code>、<del>没有 comparator sort（§3.5）</del>（✅ 2026-11-09 已补 <code>arr.sort(cmp)</code>）、没有测试框架；WorkBuddy 只能自己写 <code>retry_delays</code>（<a href="https://gitee.com/cheng8214/LenoWorkBuddy/blob/main/wb_core.leno#L178">wb_core.leno:178</a>）。</p>
 <blockquote>
 <p><strong>另外，<code>maths</code> 里的一个同类缺口也已补上（2026-11-09）</strong>：有 <code>pow</code>（浮点）、有 <code>mod</code>（int），
 却没有二者的结合 —— <strong>模幂 <code>pow_mod</code></strong>。RSA/DH/LCG 随机数都要它，于是 LenoMusic 手写了一份。
@@ -1038,7 +1042,7 @@ func max_of[T](T a, T b): T { if a &gt; b { return a } return b }
 小模数比手写版快 <strong>8–12 倍</strong>，1024 位 RSA 逐位对齐 Python <code>pow()</code> 金标。</p>
 </blockquote>
 <h3 id="4-5-3-测试与文档-77-的代码不在任何入口内">4.5.3 测试与文档：77% 的代码不在任何入口内</h3>
-<p><code>run_all_tests.leno</code> 只扫 <code>*/test/test_*.leno</code>（<a href="file:///d:/CLeno/Leno/build/leno_module/run_all_tests.leno#L132-L141">L132-141</a>），于是：</p>
+<p><code>run_all_tests.leno</code> 只扫 <code>*/test/test_*.leno</code>（<a href="https://gitee.com/cheng8214/LenoLang/blob/main/build/leno_module/run_all_tests.leno#L132-L141">L132-141</a>），于是：</p>
 <table>
 <thead>
 <tr>
@@ -1086,7 +1090,7 @@ func max_of[T](T a, T b): T { if a &gt; b { return a } return b }
 <code>包名 → import 名</code> 对照（<code>LenoFS</code>→<code>"FS"</code>、<code>LenoSQLite</code>→<code>"sqlite3"</code>、<code>LenoHack</code>→<code>"GameHelper"</code>、
 <code>LenoMusic</code>→<code>"Music"</code> …），并写明“import 名是 <code>lib/</code> 下的入口文件名，不是 <code>[package] name</code>”。
 <strong>20 个 import 名逐个实测通过</strong>（13 个纯 Leno 一起 import，另 7 个需原生库的单独 import）。
-⬜ <code>GameHelper</code> 跨包依赖 <code>w32_*.leno</code> 这件事仍未在清单里说明。文档层的同名冲突更直接：<a href="file:///d:/CLeno/Leno/docs/module_sys.html#L1-L3">module_sys.md:1-3</a> 描述的是内建 <code>sys</code> 全局，不是 <code>import "Sys"</code>；<a href="file:///d:/CLeno/Leno/docs/module_web.html#L7">module_web.md:7</a> 仍写 <code>web_gzip</code> 635 行（历史值），实际已是 28 行转发壳（2026-10-17 收编到 <code>Compress</code>）（<a href="file:///d:/CLeno/Leno/build/leno_module/LenoWeb/lib/web_gzip.leno#L1-L28">web_gzip.leno:1-28</a>）。</p>
+⬜ <code>GameHelper</code> 跨包依赖 <code>w32_*.leno</code> 这件事仍未在清单里说明。文档层的同名冲突更直接：<a href="https://gitee.com/cheng8214/LenoLang/blob/main/docs/module_sys.md#L1-L3">module_sys.md:1-3</a> 描述的是内建 <code>sys</code> 全局，不是 <code>import "Sys"</code>；<a href="https://gitee.com/cheng8214/LenoLang/blob/main/docs/module_web.md#L7">module_web.md:7</a> 仍写 <code>web_gzip</code> 635 行（历史值），实际已是 28 行转发壳（2026-10-17 收编到 <code>Compress</code>）（<a href="https://gitee.com/cheng8214/LenoLang/blob/main/build/leno_module/LenoWeb/lib/web_gzip.leno#L1-L28">web_gzip.leno:1-28</a>）。</p>
 </blockquote>
 <h3 id="4-5-4-交叉验证-不是-各自重写-是-绕开门面">4.5.4 交叉验证：不是“各自重写”，是“绕开门面”</h3>
 <table>
@@ -1151,14 +1155,14 @@ func max_of[T](T a, T b): T { if a &gt; b { return a } return b }
 </tbody>
 </table>
 <p>重复量未逐行统计（待确认），但可指认的重复点如下（<strong>2026-11-09 已处理 3 组，标记在行尾</strong>）：
-<code>hack_log.leno</code>（189 行，非空 158）与 <code>LenoLog</code>（96 行，非空 85）职责重叠，具体重合行数待确认（<a href="file:///d:/CLeno/Leno/build/leno_module/LenoHack/lib/hack_log.leno">hack_log.leno</a>）⬜；
-LenoMusic 里 <code>jsonescape</code> 三份（<a href="file:///d:/CLeno/LenoMusic/qq_core.leno#L75">qq_core:75</a>、<a href="file:///d:/CLeno/LenoMusic/netease_core.leno#L66">netease_core:66</a>、<a href="file:///d:/CLeno/LenoMusic/qq_crypto.leno#L117">qq_crypto:117</a>）✅ <strong>已删（三份都漏转义换行，改用 <code>jsons.encode</code>）</strong>；
-<code>powmod/hex2int/int2hex</code> 两份（<a href="file:///d:/CLeno/LenoMusic/qq_crypto.leno#L45">qq_crypto:45</a> 与 <a href="file:///d:/CLeno/LenoMusic/netease_crypto.leno#L38">netease_crypto:38</a>）✅ <strong>已抽到 <code>crypto_math.leno</code>，<code>powmod</code> 进一步升级为 <code>maths.pow_mod</code></strong>；
-手写 CLI 四处（Aria <a href="file:///d:/CLeno/Aria/server/server.leno#L77">server:77</a>、Trae <a href="file:///d:/CLeno/LenoTrae/trae_sign.leno#L62">trae_sign:62</a>/<a href="file:///d:/CLeno/LenoTrae/trae_gui.leno#L577">trae_gui:577</a>、WB <a href="file:///d:/CLeno/LenoWorkBuddy/wb_sign.leno#L249">wb_sign:249</a>）⬜；
-WorkBuddy 自建 JSON 取值（<a href="file:///d:/CLeno/LenoWorkBuddy/wb_growth.leno#L223">wb_growth:223</a>/<a href="file:///d:/CLeno/LenoWorkBuddy/wb_growth.leno#L342">342</a>）⬜；
+<code>hack_log.leno</code>（189 行，非空 158）与 <code>LenoLog</code>（96 行，非空 85）职责重叠，具体重合行数待确认（<a href="https://gitee.com/cheng8214/LenoLang/blob/main/build/leno_module/LenoHack/lib/hack_log.leno">hack_log.leno</a>）⬜；
+LenoMusic 里 <code>jsonescape</code> 三份（<a href="https://gitee.com/cheng8214/LenoMusic/blob/main/qq_core.leno#L75">qq_core:75</a>、<a href="https://gitee.com/cheng8214/LenoMusic/blob/main/netease_core.leno#L66">netease_core:66</a>、<a href="https://gitee.com/cheng8214/LenoMusic/blob/main/qq_crypto.leno#L117">qq_crypto:117</a>）✅ <strong>已删（三份都漏转义换行，改用 <code>jsons.encode</code>）</strong>；
+<code>powmod/hex2int/int2hex</code> 两份（<a href="https://gitee.com/cheng8214/LenoMusic/blob/main/qq_crypto.leno#L45">qq_crypto:45</a> 与 <a href="https://gitee.com/cheng8214/LenoMusic/blob/main/netease_crypto.leno#L38">netease_crypto:38</a>）✅ <strong>已抽到 <code>crypto_math.leno</code>，<code>powmod</code> 进一步升级为 <code>maths.pow_mod</code></strong>；
+手写 CLI 四处（Aria <a href="https://gitee.com/cheng8214/Aria/blob/main/server/server.leno#L77">server:77</a>、Trae <a href="https://gitee.com/cheng8214/LenoTrae/blob/main/trae_sign.leno#L62">trae_sign:62</a>/<a href="https://gitee.com/cheng8214/LenoTrae/blob/main/trae_gui.leno#L577">trae_gui:577</a>、WB <a href="https://gitee.com/cheng8214/LenoWorkBuddy/blob/main/wb_sign.leno#L249">wb_sign:249</a>）⬜；
+WorkBuddy 自建 JSON 取值（<a href="https://gitee.com/cheng8214/LenoWorkBuddy/blob/main/wb_growth.leno#L223">wb_growth:223</a>/<a href="https://gitee.com/cheng8214/LenoWorkBuddy/blob/main/wb_growth.leno#L342">342</a>）⬜；
 5 处手写排序（§2.3 已列其中 3 处）✅ <strong>已改 3 处，2 处故意保留</strong>；
-<code>web_cdp</code> 的 <code>_removeDir</code> 直接 <code>rmdir /s /q</code>（<a href="file:///d:/CLeno/Leno/build/leno_module/LenoWeb/lib/web_cdp.leno#L849-L861">849-861</a>）⬜。</p>
-<p><strong>这不是“每个项目重写了一遍 HTTP/JSON/日志”</strong>：这些能力都来自 LenoWeb，只是从内部文件名进入。真正的问题是公共门面一次性绑定了 9 个子模块（<a href="file:///d:/CLeno/Leno/build/leno_module/LenoWeb/lib/Web.leno#L6-L14">Web.leno:6-14</a>），而应用通常只需要一两个，于是作者绕开它——这是入口设计问题，不是能力问题。</p>
+<code>web_cdp</code> 的 <code>_removeDir</code> 直接 <code>rmdir /s /q</code>（<a href="https://gitee.com/cheng8214/LenoLang/blob/main/build/leno_module/LenoWeb/lib/web_cdp.leno#L849-L861">849-861</a>）⬜。</p>
+<p><strong>这不是“每个项目重写了一遍 HTTP/JSON/日志”</strong>：这些能力都来自 LenoWeb，只是从内部文件名进入。真正的问题是公共门面一次性绑定了 9 个子模块（<a href="https://gitee.com/cheng8214/LenoLang/blob/main/build/leno_module/LenoWeb/lib/Web.leno#L6-L14">Web.leno:6-14</a>），而应用通常只需要一两个，于是作者绕开它——这是入口设计问题，不是能力问题。</p>
 <h3 id="4-5-5-结论与待确认">4.5.5 结论与待确认</h3>
 <p><strong>判定：标准库是能力层，不是标准形态。</strong> 原因按出现频率排：</p>
 <ol>
@@ -1174,21 +1178,21 @@ WorkBuddy 自建 JSON 取值（<a href="file:///d:/CLeno/LenoWorkBuddy/wb_growth
 <hr>
 <h2 id="5-工程化">5. 工程化</h2>
 <h3 id="5-1-可测试性">5.1 可测试性</h3>
-<p><strong>正面样板是 LenoMusic</strong>：纯逻辑模块不 import SDL3（<a href="file:///d:/CLeno/LenoMusic/player.leno#L1-L8">player.leno:1-8</a>），17 个测试直接 <code>leno test\xxx.leno</code> 跑，不需要窗口；UI 用环境变量注入真实点击、无头截图核对（<a href="file:///d:/CLeno/LenoMusic/README.html#L49-L74">README:49-74</a>），并真的用它复现过用户报的 bug（<a href="file:///d:/CLeno/LenoMusic/README.html#L62-L66">README:62-66</a>）。WorkBuddy 的 <a href="file:///d:/CLeno/LenoWorkBuddy/test/wb_stub.leno">wb_stub</a> + 子进程无头测试也是同类好实践。</p>
-<p><strong>最弱的是 Aria</strong>：70 个文件、24.6k 行，没有 <code>test/</code> 目录，只有 8 个 <code>tools/test_*.leno</code> 探针；它们连真实服务端、覆盖本地 <code>account.json</code>、全文 <code>assert</code> 0 次（只靠 <code>print</code> 人工核对），且 <a href="file:///d:/CLeno/Aria/tools/test_account.leno#L22-L26">test_account.leno:22-26</a> 的注释记录了接口从 3 参改 5 参后曾长期编译不过（2026-11-05 已补成 5 参调用）。<strong>最大的项目测试最薄，这是最值得警惕的信号。</strong></p>
-<p>共性缺口：没有测试框架/断言库，17 个 LenoMusic 测试里有 13 处各自复制的 <code>check</code>/<code>checkf</code> 定义（<code>check</code> 12 处 + <code>checkf</code> 1 处，分布在 12 个文件）（<a href="file:///d:/CLeno/LenoMusic/test/test_lrc_parse.leno#L18-L30">test_lrc_parse.leno:18</a>）；UI 测试只能把环境变量探针<strong>编译进生产代码</strong>（Aria 39 处 <code>_env</code>、36 个 <code>ARIA_*</code>；LenoMusic 20+ 个 <code>D*</code> flag）。另外 window 没有程序化关闭 API，无头测试只能靠定时器 + <code>_exit()</code>（<a href="file:///d:/CLeno/LenoTrae/README.html#L321-L323">LenoTrae README:321-323</a>）。</p>
-<p><strong>标准库自己也没有解决这个问题</strong>：<code>run_all_tests.leno</code> 只扫 <code>*/test/test_*.leno</code>（<a href="file:///d:/CLeno/Leno/build/leno_module/run_all_tests.leno#L132-L141">132-141</a>），<code>--list</code> 实际只能看到 31 个测试 / 15 个模块，README 却写 13 个；LenoWeb 的 19 个测试放在 <code>examples/tests</code>，runner 永远发现不了；77% 的 lib 行数不在任何测试入口内，5 个模块（25%）完全没有测试。断言同样分裂：内建 <code>assert_eq</code> 7 个文件、自写 <code>fail</code>/<code>eqInt</code> 17 个、两者皆无 8 个。</p>
+<p><strong>正面样板是 LenoMusic</strong>：纯逻辑模块不 import SDL3（<a href="https://gitee.com/cheng8214/LenoMusic/blob/main/player.leno#L1-L8">player.leno:1-8</a>），17 个测试直接 <code>leno test\xxx.leno</code> 跑，不需要窗口；UI 用环境变量注入真实点击、无头截图核对（<a href="https://gitee.com/cheng8214/LenoMusic/blob/main/README.md#L49-L74">README:49-74</a>），并真的用它复现过用户报的 bug（<a href="https://gitee.com/cheng8214/LenoMusic/blob/main/README.md#L62-L66">README:62-66</a>）。WorkBuddy 的 <a href="https://gitee.com/cheng8214/LenoWorkBuddy/blob/main/test/wb_stub.leno">wb_stub</a> + 子进程无头测试也是同类好实践。</p>
+<p><strong>最弱的是 Aria</strong>：70 个文件、24.6k 行，没有 <code>test/</code> 目录，只有 8 个 <code>tools/test_*.leno</code> 探针；它们连真实服务端、覆盖本地 <code>account.json</code>、全文 <code>assert</code> 0 次（只靠 <code>print</code> 人工核对），且 <a href="https://gitee.com/cheng8214/Aria/blob/main/tools/test_account.leno#L22-L26">test_account.leno:22-26</a> 的注释记录了接口从 3 参改 5 参后曾长期编译不过（2026-11-05 已补成 5 参调用）。<strong>最大的项目测试最薄，这是最值得警惕的信号。</strong></p>
+<p>共性缺口：没有测试框架/断言库，17 个 LenoMusic 测试里有 13 处各自复制的 <code>check</code>/<code>checkf</code> 定义（<code>check</code> 12 处 + <code>checkf</code> 1 处，分布在 12 个文件）（<a href="https://gitee.com/cheng8214/LenoMusic/blob/main/test/test_lrc_parse.leno#L18-L30">test_lrc_parse.leno:18</a>）；UI 测试只能把环境变量探针<strong>编译进生产代码</strong>（Aria 39 处 <code>_env</code>、36 个 <code>ARIA_*</code>；LenoMusic 20+ 个 <code>D*</code> flag）。另外 window 没有程序化关闭 API，无头测试只能靠定时器 + <code>_exit()</code>（<a href="https://gitee.com/cheng8214/LenoTrae/blob/main/README.md#L321-L323">LenoTrae README:321-323</a>）。</p>
+<p><strong>标准库自己也没有解决这个问题</strong>：<code>run_all_tests.leno</code> 只扫 <code>*/test/test_*.leno</code>（<a href="https://gitee.com/cheng8214/LenoLang/blob/main/build/leno_module/run_all_tests.leno#L132-L141">132-141</a>），<code>--list</code> 实际只能看到 31 个测试 / 15 个模块，README 却写 13 个；LenoWeb 的 19 个测试放在 <code>examples/tests</code>，runner 永远发现不了；77% 的 lib 行数不在任何测试入口内，5 个模块（25%）完全没有测试。断言同样分裂：内建 <code>assert_eq</code> 7 个文件、自写 <code>fail</code>/<code>eqInt</code> 17 个、两者皆无 8 个。</p>
 <blockquote>
 <p>🟡 <strong>复核（2026-11-09）</strong>：测试数 <strong>31 → 48</strong>（其中 LenoWeb 3 → 12）；不可见行数 <strong>77% → 53.9%</strong>；无测试模块 <strong>5 → 1</strong>（只剩 <code>LenoSDL3</code>，需真实窗口）。
 LenoWeb 从 0 → 3 个测试，<strong>补测当天就抓到 <code>parseUrl</code> 的相对路径 bug</strong>（scheme 被整串污染、path 恒为 <code>/</code>，站内链接会让爬虫反复抓首页）。
 ⬜ 断言分裂（无测试框架）、<code>examples/tests</code> 的 19 个旧测试、Aria 无 <code>test/</code> 目录 —— 都未动。</p>
 </blockquote>
 <h3 id="5-2-可调试性">5.2 可调试性</h3>
-<p>GUI 程序看不到 <code>print</code>，于是每个项目都自己造诊断通道：Aria 写文件日志（<a href="file:///d:/CLeno/Aria/lib/player_core.leno#L730-L747">player_core:730-747</a>、<a href="file:///d:/CLeno/Aria/lib/login_win.leno#L28-L33">login_win:28</a>、<a href="file:///d:/CLeno/Aria/lib/avatar_crop.leno#L43-L48">avatar_crop:43</a>），WorkBuddy 写 <code>signin.log</code>（<a href="file:///d:/CLeno/LenoWorkBuddy/wb_core.leno#L377-L382">wb_core:377</a>），LenoTrae 同时用 <code>auto.log</code>（<a href="file:///d:/CLeno/LenoTrae/trae_auto.leno#L266-L268">trae_auto:266</a>）和环境变量开关的控制台诊断（<a href="file:///d:/CLeno/LenoTrae/trae_sign.leno#L183-L187">trae_sign:183-187</a>）。实际调试手段 = 打印/日志 + 环境变量探针 + 截图，没有断点式调试的痕迹。配合 887 行的 <code>on_tick</code>（<a href="file:///d:/CLeno/Aria/lib/player_tick.leno#L1804-L2690">player_tick.leno:1804-2690</a>）和匿名行数据，定位成本很高。</p>
+<p>GUI 程序看不到 <code>print</code>，于是每个项目都自己造诊断通道：Aria 写文件日志（<a href="https://gitee.com/cheng8214/Aria/blob/main/lib/player_core.leno#L730-L747">player_core:730-747</a>、<a href="https://gitee.com/cheng8214/Aria/blob/main/lib/login_win.leno#L28-L33">login_win:28</a>、<a href="https://gitee.com/cheng8214/Aria/blob/main/lib/avatar_crop.leno#L43-L48">avatar_crop:43</a>），WorkBuddy 写 <code>signin.log</code>（<a href="https://gitee.com/cheng8214/LenoWorkBuddy/blob/main/wb_core.leno#L377-L382">wb_core:377</a>），LenoTrae 同时用 <code>auto.log</code>（<a href="https://gitee.com/cheng8214/LenoTrae/blob/main/trae_auto.leno#L266-L268">trae_auto:266</a>）和环境变量开关的控制台诊断（<a href="https://gitee.com/cheng8214/LenoTrae/blob/main/trae_sign.leno#L183-L187">trae_sign:183-187</a>）。实际调试手段 = 打印/日志 + 环境变量探针 + 截图，没有断点式调试的痕迹。配合 887 行的 <code>on_tick</code>（<a href="https://gitee.com/cheng8214/Aria/blob/main/lib/player_tick.leno#L1804-L2690">player_tick.leno:1804-2690</a>）和匿名行数据，定位成本很高。</p>
 <h3 id="5-3-构建与依赖">5.3 构建与依赖</h3>
 <ul>
 <li><code>leno.toml</code> 的 <code>[requires]</code> 只约束随发行包的内置模块，且 <strong>2/4 项目干脆没有</strong>（LenoTrae / WorkBuddy）。</li>
-<li>运行时版本按“日期”选：<a href="file:///d:/CLeno/LenoMusic/README.html#L23-L27">LenoMusic README:23-27</a> 要求“2026-10-21 之后”，否则报 <code>struct Table 没有方法 'source_row'</code>。这类 API 变更一次，所有项目一起坏。</li>
+<li>运行时版本按“日期”选：<a href="https://gitee.com/cheng8214/LenoMusic/blob/main/README.md#L23-L27">LenoMusic README:23-27</a> 要求“2026-10-21 之后”，否则报 <code>struct Table 没有方法 'source_row'</code>。这类 API 变更一次，所有项目一起坏。</li>
 <li>有包管理器，但四项目零第三方依赖；跨项目复用仍靠复制文件。</li>
 </ul>
 <h3 id="5-4-打包-跨平台">5.4 打包 / 跨平台</h3>
@@ -1267,7 +1271,7 @@ LenoWeb 从 0 → 3 个测试，<strong>补测当天就抓到 <code>parseUrl</co
      <code>build\leno_module\README.md</code> 现在列 <strong>20 个模块</strong>并带 <code>包名 → import 名</code> 对照，20 个 import 名逐个实测；
      同时修正了 <code>module_sys.md</code>（内建 <code>sys</code> vs 模块包 <code>LenoSys</code> 的对照表）与 <code>module_web.md</code>
      （删掉 <code>web_gzip</code> 635 行的历史值，改为 28 行转发壳 + “要 gzip 用 <code>import "Compress"</code>”）。</li>
-<li>⬜ <strong>Web 门面拆分</strong>（<strong>未做</strong>）：<code>Web.leno</code> 一次性 import 9 个子模块（<a href="file:///d:/CLeno/Leno/build/leno_module/LenoWeb/lib/Web.leno#L6-L14">6-14</a>），三种错误模型并存、<code>postJson</code>/<code>postJSON</code> 双份。拆出 <code>Web.net</code> / <code>Web.html</code> / <code>Web.crawl</code> 三个公开入口，或至少在 README 标注 <code>web_net.leno</code> 是内部文件、应用不应直接 import（复核：现状仍是 <strong>37 次内部 import 对 0 次门面 import</strong>）。</li>
+<li>⬜ <strong>Web 门面拆分</strong>（<strong>未做</strong>）：<code>Web.leno</code> 一次性 import 9 个子模块（<a href="https://gitee.com/cheng8214/LenoLang/blob/main/build/leno_module/LenoWeb/lib/Web.leno#L6-L14">6-14</a>），三种错误模型并存、<code>postJson</code>/<code>postJSON</code> 双份。拆出 <code>Web.net</code> / <code>Web.html</code> / <code>Web.crawl</code> 三个公开入口，或至少在 README 标注 <code>web_net.leno</code> 是内部文件、应用不应直接 import（复核：现状仍是 <strong>37 次内部 import 对 0 次门面 import</strong>）。</li>
 <li>🟡 <strong>测试入口收编</strong>（<strong>部分</strong>）：新写的 3 个 LenoWeb 测试已直接放 <code>test/</code>，<code>--list</code> 能看到（总测试数 31→<strong>39</strong>）；
      <strong>旧的 19 个仍在 <code>examples/tests</code>，未迁移</strong>。README 的模块数已改成 20（不是 runner 数字）。</li>
 </ul>
@@ -1320,7 +1324,7 @@ LenoWeb 从 0 → 3 个测试，<strong>补测当天就抓到 <code>parseUrl</co
 <strong>验收</strong>：<code>record Song { ... }</code> + <code>jsons.decode(Song, text)</code> + <code>Table</code> 直接吃 <code>Array[Song]</code>；<code>Aria downloads</code> 的队列改成 <code>Array[Job]</code> 后行数应显著下降。</p>
 <h3 id="p2-result-option-严格解析-类型化错误-原">P2 Result / Option + 严格解析 + 类型化错误——原 ③</h3>
 <p><strong>缺什么</strong>：没有标准 <code>Result</code>；<code>_int</code> 失败抛、<code>_int_or</code> 把 <code>null</code> 变 0、<code>as</code> 只认 <code>any</code>。
-<strong>标准库先行（§4.5）</strong>：把现有 8 种错误写法（<code>Dict{ok,err}</code>、<code>bool</code>、<code>int -1</code>、typed <code>Result</code> struct、<code>error</code> 字段、<code>throw</code>、<code>Result[T]</code>、<code>Response.ok()</code>）收敛到 1–2 种；空值 4 类哨兵（<code>null</code> / <code>""</code> / <code>0</code>/<code>0.0</code> / <code>[]</code>）收敛到 <code>T?</code> / <code>Option</code> 一类。SQLite 的 <code>column_int/text</code> 必须先把 NULL 与 0/<code>""</code> 区分开（<a href="file:///d:/CLeno/Leno/build/leno_module/LenoSqlite/lib/sqlite3.leno#L208-L230">sqlite3.leno:208-230</a>），否则上层永远无法判断“查到了空值”。
+<strong>标准库先行（§4.5）</strong>：把现有 8 种错误写法（<code>Dict{ok,err}</code>、<code>bool</code>、<code>int -1</code>、typed <code>Result</code> struct、<code>error</code> 字段、<code>throw</code>、<code>Result[T]</code>、<code>Response.ok()</code>）收敛到 1–2 种；空值 4 类哨兵（<code>null</code> / <code>""</code> / <code>0</code>/<code>0.0</code> / <code>[]</code>）收敛到 <code>T?</code> / <code>Option</code> 一类。SQLite 的 <code>column_int/text</code> 必须先把 NULL 与 0/<code>""</code> 区分开（<a href="https://gitee.com/cheng8214/LenoLang/blob/main/build/leno_module/LenoSqlite/lib/sqlite3.leno#L208-L230">sqlite3.leno:208-230</a>），否则上层永远无法判断“查到了空值”。
 <strong>消掉</strong>：<code>parsing.leno</code> 整文件、<code>wb_core</code> 的 <code>is_int_str/Num</code>、Aria <code>util.to_int</code>、<code>AuthResult</code>、<code>throw "INVALID_FORMAT"</code> 十连、<code>catch e</code> 只打日志、<code>cli/jsons/env</code> 后的 310 处 <code>as</code>。
 <strong>验收</strong>：<code>strings.parseInt(s): Result[int, ParseError]</code>；<code>try { ... } catch (e: AuthError)</code>；<code>cli.parse</code> 返回 typed options 而非 <code>Dict&lt;string, any&gt;</code>。</p>
 <h3 id="p3-宽索引-解除-256-字段-255-局部量-原">P3 宽索引：解除 256 字段 / 255 局部量——原 ④</h3>
@@ -1332,10 +1336,10 @@ LenoWeb 从 0 → 3 个测试，<strong>补测当天就抓到 <code>parseUrl</co
 <li><strong>enum 载荷</strong>：唯一“根本没法写”的状态表达（§3.5 实测 9 条语法错误）。<code>switch</code> 本身能用但<strong>没有穷尽性检查</strong>，两者应一起做：<code>enum JobMsg { Start(id), Progress(done,total), ... }</code> + <code>switch</code> 穷尽性错误。</li>
 <li><strong>比较器 / 稳定排序</strong>：<del><code>sort()</code> 只接受 0 参</del> ⇒ ✅ <strong>已完成（2026-11-09）</strong>。
   <code>arr.sort(cmp)</code> 走稳定归并（相等元素保持原序），回调里改数组不会崩（排序前复制元素）。
-  已消掉 <a href="file:///d:/CLeno/LenoMusic/player.leno#L269-L300">player.leno:269 <code>lrc_sort</code></a>、<a href="file:///d:/CLeno/LenoMusic/search_page.leno#L294-L294">search_page.leno:294</a>、Aria <code>api_notice</code> 的 Top-N 三处；
-  <strong><a href="file:///d:/CLeno/LenoMusic/player.leno#L742-L752">player.leno:742 <code>insert_sorted</code></a> 故意不改</strong>（二分插入 O(log n)，全量 sort 会更慢）。</li>
+  已消掉 <a href="https://gitee.com/cheng8214/LenoMusic/blob/main/player.leno#L269-L300">player.leno:269 <code>lrc_sort</code></a>、<a href="https://gitee.com/cheng8214/LenoMusic/blob/main/search_page.leno#L294-L294">search_page.leno:294</a>、Aria <code>api_notice</code> 的 Top-N 三处；
+  <strong><a href="https://gitee.com/cheng8214/LenoMusic/blob/main/player.leno#L742-L752">player.leno:742 <code>insert_sorted</code></a> 故意不改</strong>（二分插入 O(log n)，全量 sort 会更慢）。</li>
 <li><strong>switch 跳转表</strong>（<code>OP_SWITCH_LOOKUP</code> 空转）是性能问题，不是可用性问题，排在最后。</li>
-<li><strong>库内低成本收尾（§4.5）</strong>：<code>hack_log.leno</code>（非空 158 行）与 <code>LenoLog</code>（非空 85 行）职责重叠（重合量待确认），应并入 ⬜；<code>web_cdp.leno</code> 的 <code>_removeDir</code> 直接 <code>rmdir /s /q</code>（<a href="file:///d:/CLeno/Leno/build/leno_module/LenoWeb/lib/web_cdp.leno#L849-L861">849-861</a>），应改用 <code>FS.rmtree</code> ⬜；<del>比较器落地后，四项目 5 处手写排序可删</del> ✅ <strong>已删 3 处，2 处保留</strong>（<code>insert_sorted</code> 二分插入、<code>top_rank</code> Top-N）。</li>
+<li><strong>库内低成本收尾（§4.5）</strong>：<code>hack_log.leno</code>（非空 158 行）与 <code>LenoLog</code>（非空 85 行）职责重叠（重合量待确认），应并入 ⬜；<code>web_cdp.leno</code> 的 <code>_removeDir</code> 直接 <code>rmdir /s /q</code>（<a href="https://gitee.com/cheng8214/LenoLang/blob/main/build/leno_module/LenoWeb/lib/web_cdp.leno#L849-L861">849-861</a>），应改用 <code>FS.rmtree</code> ⬜；<del>比较器落地后，四项目 5 处手写排序可删</del> ✅ <strong>已删 3 处，2 处保留</strong>（<code>insert_sorted</code> 二分插入、<code>top_rank</code> Top-N）。</li>
 </ul>
 <p>其余低成本收尾（<strong>2026-11-09 复核</strong>）：<del>格式化（时长 / 字节 / 补零）</del> ⇒
 - <strong>补零 ✅ 已做</strong>：<code>pad2</code> 四份统一到 <code>strings.pad_start</code>（注意：中途我误加过等价的 <code>pad_left</code>，
@@ -1389,7 +1393,7 @@ LenoWeb 从 0 → 3 个测试，<strong>补测当天就抓到 <code>parseUrl</co
 <h2 id="7-明确值得肯定的设计">7. 明确值得肯定的设计</h2>
 <ul>
 <li><strong>LenoMusic</strong>：四个项目里工程化最成熟的。纯逻辑与 UI 分离、17 个离线测试、README 把自检命令与已知坑写得可以直接照做、还产出了 Linux 构建。</li>
-<li><strong>Aria 服务端</strong>：线程池 + 每 worker 独立 SQLite 连接 + 线程局部限流 + 声明式路由表，是在“隔离 VM、Ptr 不能跨线程、模块 var 无锁”这套约束下做出的正确设计（<a href="file:///d:/CLeno/Aria/server/server.leno#L23-L37">server.leno:23-37</a>）。</li>
+<li><strong>Aria 服务端</strong>：线程池 + 每 worker 独立 SQLite 连接 + 线程局部限流 + 声明式路由表，是在“隔离 VM、Ptr 不能跨线程、模块 var 无锁”这套约束下做出的正确设计（<a href="https://gitee.com/cheng8214/Aria/blob/main/server/server.leno#L23-L37">server.leno:23-37</a>）。</li>
 <li><strong>WorkBuddy</strong>：<code>doctor</code> 子命令、离线 stub、人话错误码（<code>AUTH_ERROR</code> / <code>HELPER_TIMEOUT</code> / <code>HELPER_PROTOCOL</code>），说明作者在没有 typed error 的情况下仍把错误面做清楚了。</li>
 <li><strong>LenoTrae</strong>：黄金样例回归 + README 的语言注意事项，等于给编译器写了一份真实用户验收清单。</li>
 <li><strong>语言本身的表达力（已实测）</strong>：<code>cards</code> 的 hook 结构、<code>routes</code> 的声明式表、<code>cli.spec</code>、<code>use</code> 类型导入、<code>if x is T =&gt; binding</code>，以及 §3.5 验证通过的 <code>switch</code> / int <code>enum</code> / <code>map·filter·reduce</code> / 用户泛型，都证明核心语法足以写出“像样”的代码。</li>
@@ -1447,7 +1451,7 @@ LenoWeb 从 0 → 3 个测试，<strong>补测当天就抓到 <code>parseUrl</co
 文档写十遍"请用 <code>Web</code>"，只要它比内部文件慢一倍，大家还是会 import 内部文件。
 <strong>能靠文档解决的是"不知道"，解决不了"不好用"。</strong> 这条区分值得记住。</p>
 </main>
-  <aside class="side"><div class="catnav"><div class="side-title">按分类导航</div><div class="cn-list"><a href="index.html#docs">入门 · 先读这些<span>14</span></a><a href="index.html#docs">模块 API 参考<span>21</span></a><a href="index.html#docs">使用指南<span>12</span></a><a href="index.html#docs">语言设计与实现<span>12</span></a><a href="index.html#docs">GUI · 平台<span>15</span></a><a href="index.html#docs">案例 · 真实项目<span>21</span></a><a href="index.html#docs">开发台账<span>7</span></a><a href="index.html#docs">扩展模块（独立包）<span>32</span></a><a href="index.html#docs">性能 · 排查 · 历史<span>32</span></a></div></div><div class="side-title">本页目录</div><ul><li><a href="#处理台账-2026-11-09-复核">处理台账（2026-11-09 复核）</a></li><ul class="lv3"><li><a href="#已处理-共-25-项">✅ 已处理（共 25 项）</a></li><li><a href="#不打算做-1-项-附理由">❌ 不打算做（1 项，附理由）</a></li><li><a href="#未处理-按原报告优先级">⬜ 未处理（按原报告优先级）</a></li><li><a href="#原文已不成立的几条-复核后必须更正">⚠ 原文已不成立的几条（复核后必须更正）</a></li><li><a href="#复核时新发现的两点">🔍 复核时新发现的两点</a></li></ul><li><a href="#0-总判断">0. 总判断</a></li><li><a href="#1-哪些代码像-正常语言写出来的">1. 哪些代码像“正常语言写出来的”</a></li><ul class="lv3"><li><a href="#1-1-结构体-方法-一等函数字段-cards-leno">1.1 结构体 + 方法 + 一等函数字段：cards.leno</a></li><li><a href="#1-2-数据即代码-routes-leno">1.2 数据即代码：routes.leno</a></li><li><a href="#1-3-纯逻辑分层-lenomusic-player-leno">1.3 纯逻辑分层：LenoMusic/player.leno</a></li><li><a href="#1-4-any-边界集中处理-wb_core-leno">1.4 any 边界集中处理：wb_core.leno</a></li><li><a href="#1-5-线程边界-net_workers-leno">1.5 线程边界：net_workers.leno</a></li><li><a href="#1-6-标准库的高光-cli-spec">1.6 标准库的高光：cli.spec</a></li></ul><li><a href="#2-哪些地方明显在和语言较劲">2. 哪些地方明显在和语言较劲</a></li><ul class="lv3"><li><a href="#2-1-数据只能住在字符串数组里-最大的样板来源">2.1 数据只能住在字符串数组里（最大的样板来源）</a></li><li><a href="#2-2-状态机被拆散-魔法整数-字符串-tag-散落的-if-链">2.2 状态机被拆散：魔法整数 + 字符串 tag + 散落的 if 链</a></li><li><a href="#2-3-手写分派-重复模式">2.3 手写分派 / 重复模式</a></li><li><a href="#2-4-null-与-any-收窄到处透传">2.4 null 与 any 收窄到处透传</a></li><li><a href="#2-5-字符串拼接代替结构化数据">2.5 字符串拼接代替结构化数据</a></li><li><a href="#2-6-模块-导入税">2.6 模块/导入税</a></li><li><a href="#2-7-vm-硬上限直接改写架构">2.7 VM 硬上限直接改写架构</a></li><li><a href="#2-8-错误处理-字符串当异常">2.8 错误处理：字符串当异常</a></li></ul><li><a href="#3-抽象能力盘点与实测复核">3. 抽象能力盘点与实测复核</a></li><ul class="lv3"><li><a href="#3-5-用-build-leno-exe-实测-哪些是-没写-哪些是-没有">3.5 用 build\leno.exe 实测：哪些是“没写”，哪些是“没有”</a></li><li><a href="#3-6-生成侧有没有任何机制把作者推向这些形态">3.6 生成侧有没有任何机制把作者推向这些形态</a></li></ul><li><a href="#4-一致性-同一问题-四个项目四种解法">4. 一致性：同一问题，四个项目四种解法</a></li><li><a href="#4-5-标准库-能力层已存在-形态层缺席">4.5 标准库：能力层已存在，形态层缺席</a></li><ul class="lv3"><li><a href="#4-5-1-一致性-8-种错误-4-类空值-2-套命名">4.5.1 一致性：8 种错误、4 类空值、2 套命名</a></li><li><a href="#4-5-2-覆盖-薄壳-重绑定-和真正的缺口">4.5.2 覆盖：薄壳、重绑定、和真正的缺口</a></li><li><a href="#4-5-3-测试与文档-77-的代码不在任何入口内">4.5.3 测试与文档：77% 的代码不在任何入口内</a></li><li><a href="#4-5-4-交叉验证-不是-各自重写-是-绕开门面">4.5.4 交叉验证：不是“各自重写”，是“绕开门面”</a></li><li><a href="#4-5-5-结论与待确认">4.5.5 结论与待确认</a></li></ul><li><a href="#5-工程化">5. 工程化</a></li><ul class="lv3"><li><a href="#5-1-可测试性">5.1 可测试性</a></li><li><a href="#5-2-可调试性">5.2 可调试性</a></li><li><a href="#5-3-构建与依赖">5.3 构建与依赖</a></li><li><a href="#5-4-打包-跨平台">5.4 打包 / 跨平台</a></li></ul><li><a href="#6-修正后的优先级-先补引导-再补真缺口">6. 修正后的优先级：先补引导，再补真缺口</a></li><ul class="lv3"><li><a href="#p0-生成侧引导包-不是语言特性-优先级最高">P0 生成侧引导包（不是语言特性，优先级最高）</a></li><li><a href="#p1-记录类型-自动编解码-json-表格-通道-原-仍是最大行数来源">P1 记录类型 + 自动编解码（JSON / 表格 / 通道）——原 ①，仍是最大行数来源</a></li><li><a href="#p2-result-option-严格解析-类型化错误-原">P2 Result / Option + 严格解析 + 类型化错误——原 ③</a></li><li><a href="#p3-宽索引-解除-256-字段-255-局部量-原">P3 宽索引：解除 256 字段 / 255 局部量——原 ④</a></li><li><a href="#p4-实测确认的真缺口-原-与-的排序部分">P4 实测确认的真缺口——原 ② 与 ⑤ 的排序部分</a></li><li><a href="#不建议优先做">不建议优先做</a></li></ul><li><a href="#7-明确值得肯定的设计">7. 明确值得肯定的设计</a></li><ul class="lv3"><li><a href="#7-1-做完一轮之后的再判断-2026-11-09">7.1 做完一轮之后的再判断（2026-11-09）</a></li></ul></ul></aside>
+  <aside class="side"><div class="catnav"><div class="side-title">按分类导航</div><div class="cn-list"><a href="../docs.html#c1">入门 · 先读这些<span>14</span></a><a href="../docs.html#c2">模块 API 参考<span>21</span></a><a href="../docs.html#c3">使用指南<span>12</span></a><a href="../docs.html#c4">语言设计与实现<span>12</span></a><a href="../docs.html#c5">GUI · 平台<span>15</span></a><a href="../docs.html#c6">案例 · 真实项目<span>21</span></a><a href="../docs.html#c7">开发台账<span>7</span></a><a href="../docs.html#c8">扩展模块（独立包）<span>32</span></a><a href="../docs.html#c9">性能 · 排查 · 历史<span>32</span></a></div></div><div class="side-title">本页目录</div><ul><li><a href="#处理台账-2026-11-09-复核">处理台账（2026-11-09 复核）</a></li><ul class="lv3"><li><a href="#已处理-共-25-项">✅ 已处理（共 25 项）</a></li><li><a href="#不打算做-1-项-附理由">❌ 不打算做（1 项，附理由）</a></li><li><a href="#未处理-按原报告优先级">⬜ 未处理（按原报告优先级）</a></li><li><a href="#原文已不成立的几条-复核后必须更正">⚠ 原文已不成立的几条（复核后必须更正）</a></li><li><a href="#复核时新发现的两点">🔍 复核时新发现的两点</a></li></ul><li><a href="#0-总判断">0. 总判断</a></li><li><a href="#1-哪些代码像-正常语言写出来的">1. 哪些代码像“正常语言写出来的”</a></li><ul class="lv3"><li><a href="#1-1-结构体-方法-一等函数字段-cards-leno">1.1 结构体 + 方法 + 一等函数字段：cards.leno</a></li><li><a href="#1-2-数据即代码-routes-leno">1.2 数据即代码：routes.leno</a></li><li><a href="#1-3-纯逻辑分层-lenomusic-player-leno">1.3 纯逻辑分层：LenoMusic/player.leno</a></li><li><a href="#1-4-any-边界集中处理-wb_core-leno">1.4 any 边界集中处理：wb_core.leno</a></li><li><a href="#1-5-线程边界-net_workers-leno">1.5 线程边界：net_workers.leno</a></li><li><a href="#1-6-标准库的高光-cli-spec">1.6 标准库的高光：cli.spec</a></li></ul><li><a href="#2-哪些地方明显在和语言较劲">2. 哪些地方明显在和语言较劲</a></li><ul class="lv3"><li><a href="#2-1-数据只能住在字符串数组里-最大的样板来源">2.1 数据只能住在字符串数组里（最大的样板来源）</a></li><li><a href="#2-2-状态机被拆散-魔法整数-字符串-tag-散落的-if-链">2.2 状态机被拆散：魔法整数 + 字符串 tag + 散落的 if 链</a></li><li><a href="#2-3-手写分派-重复模式">2.3 手写分派 / 重复模式</a></li><li><a href="#2-4-null-与-any-收窄到处透传">2.4 null 与 any 收窄到处透传</a></li><li><a href="#2-5-字符串拼接代替结构化数据">2.5 字符串拼接代替结构化数据</a></li><li><a href="#2-6-模块-导入税">2.6 模块/导入税</a></li><li><a href="#2-7-vm-硬上限直接改写架构">2.7 VM 硬上限直接改写架构</a></li><li><a href="#2-8-错误处理-字符串当异常">2.8 错误处理：字符串当异常</a></li></ul><li><a href="#3-抽象能力盘点与实测复核">3. 抽象能力盘点与实测复核</a></li><ul class="lv3"><li><a href="#3-5-用-build-leno-exe-实测-哪些是-没写-哪些是-没有">3.5 用 build\leno.exe 实测：哪些是“没写”，哪些是“没有”</a></li><li><a href="#3-6-生成侧有没有任何机制把作者推向这些形态">3.6 生成侧有没有任何机制把作者推向这些形态</a></li></ul><li><a href="#4-一致性-同一问题-四个项目四种解法">4. 一致性：同一问题，四个项目四种解法</a></li><li><a href="#4-5-标准库-能力层已存在-形态层缺席">4.5 标准库：能力层已存在，形态层缺席</a></li><ul class="lv3"><li><a href="#4-5-1-一致性-8-种错误-4-类空值-2-套命名">4.5.1 一致性：8 种错误、4 类空值、2 套命名</a></li><li><a href="#4-5-2-覆盖-薄壳-重绑定-和真正的缺口">4.5.2 覆盖：薄壳、重绑定、和真正的缺口</a></li><li><a href="#4-5-3-测试与文档-77-的代码不在任何入口内">4.5.3 测试与文档：77% 的代码不在任何入口内</a></li><li><a href="#4-5-4-交叉验证-不是-各自重写-是-绕开门面">4.5.4 交叉验证：不是“各自重写”，是“绕开门面”</a></li><li><a href="#4-5-5-结论与待确认">4.5.5 结论与待确认</a></li></ul><li><a href="#5-工程化">5. 工程化</a></li><ul class="lv3"><li><a href="#5-1-可测试性">5.1 可测试性</a></li><li><a href="#5-2-可调试性">5.2 可调试性</a></li><li><a href="#5-3-构建与依赖">5.3 构建与依赖</a></li><li><a href="#5-4-打包-跨平台">5.4 打包 / 跨平台</a></li></ul><li><a href="#6-修正后的优先级-先补引导-再补真缺口">6. 修正后的优先级：先补引导，再补真缺口</a></li><ul class="lv3"><li><a href="#p0-生成侧引导包-不是语言特性-优先级最高">P0 生成侧引导包（不是语言特性，优先级最高）</a></li><li><a href="#p1-记录类型-自动编解码-json-表格-通道-原-仍是最大行数来源">P1 记录类型 + 自动编解码（JSON / 表格 / 通道）——原 ①，仍是最大行数来源</a></li><li><a href="#p2-result-option-严格解析-类型化错误-原">P2 Result / Option + 严格解析 + 类型化错误——原 ③</a></li><li><a href="#p3-宽索引-解除-256-字段-255-局部量-原">P3 宽索引：解除 256 字段 / 255 局部量——原 ④</a></li><li><a href="#p4-实测确认的真缺口-原-与-的排序部分">P4 实测确认的真缺口——原 ② 与 ⑤ 的排序部分</a></li><li><a href="#不建议优先做">不建议优先做</a></li></ul><li><a href="#7-明确值得肯定的设计">7. 明确值得肯定的设计</a></li><ul class="lv3"><li><a href="#7-1-做完一轮之后的再判断-2026-11-09">7.1 做完一轮之后的再判断（2026-11-09）</a></li></ul></ul></aside>
 </div>
 <nav class="pager"><a href="../archive/Leno报错提示改进计划.html">← 上一篇</a><a href="../archive/VM字节码校验与崩溃防护设计方案.html">下一篇 →</a></nav>
 <footer>Leno 文档 · <a href="../index.html">官网首页</a> ·

@@ -8,6 +8,10 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <title>_freeze 使用指南：大对象跨线程零拷贝 · Leno</title>
+<meta name="description" content="适用版本：0.2.4 之后（2026-11-27 起 _freeze / _thaw / _is_frozen / Frozen[T]）">
+<meta property="og:title" content="_freeze 使用指南：大对象跨线程零拷贝 · Leno">
+<meta property="og:description" content="适用版本：0.2.4 之后（2026-11-27 起 _freeze / _thaw / _is_frozen / Frozen[T]）">
+<link rel="canonical" href="https://s4.v100.vip:19416/frozen使用指南.html">
 <script src="assets/theme-init.js"></script>
 <link rel="stylesheet" href="assets/style.css">
 <script charset="utf-8" src="assets/doc-titles.js" defer></script>
@@ -411,7 +415,7 @@ print(&quot;frozen 对象 &quot; + _str(st[&quot;frozen_objs&quot;]) + &quot;，
 <li>修复追踪（TH19）：<code>线程并发能力修复追踪.html</code></li>
 </ul>
 </main>
-  <aside class="side"><div class="catnav"><div class="side-title">按分类导航</div><div class="cn-list"><a href="index.html#docs">入门 · 先读这些<span>14</span></a><a href="index.html#docs">模块 API 参考<span>21</span></a><a href="index.html#docs">使用指南<span>12</span></a><a href="index.html#docs">语言设计与实现<span>12</span></a><a href="index.html#docs">GUI · 平台<span>15</span></a><a href="index.html#docs">案例 · 真实项目<span>21</span></a><a href="index.html#docs">开发台账<span>7</span></a><a href="index.html#docs">扩展模块（独立包）<span>32</span></a><a href="index.html#docs">性能 · 排查 · 历史<span>32</span></a></div></div><div class="side-title">本页目录</div><ul><li><a href="#1-一句话">1. 一句话</a></li><li><a href="#2-最小例子">2. 最小例子</a></li><li><a href="#3-三条语义-记住这三条就够">3. 三条语义（记住这三条就够）</a></li><li><a href="#4-类型怎么写-frozen-t">4. 类型怎么写：Frozen[T</a></li><li><a href="#5-三个典型场景">5. 三个典型场景</a></li><ul class="lv3"><li><a href="#5-1-map-parallel_for-共享只读数据集">5.1 map / parallel_for 共享只读数据集</a></li><li><a href="#5-2-channel-传大块数据">5.2 Channel 传大块数据</a></li><li><a href="#5-3-模块级预计算表">5.3 模块级预计算表</a></li></ul><li><a href="#6-编译期就会拦下来的-不用等运行期">6. 编译期就会拦下来的（不用等运行期）</a></li><li><a href="#7-只能运行期拦的-类型系统看不见的路径">7. 只能运行期拦的（类型系统看不见的路径）</a></li><li><a href="#8-常见错误-怎么改">8. 常见错误 → 怎么改</a></li><li><a href="#9-性能-本机实测-build-leno-exe">9. 性能（本机实测，build\leno.exe）</a></li><li><a href="#10-边界-都是有意为之">10. 边界（都是有意为之）</a></li><li><a href="#11-选择表-frozen-还是普通传值">11. 选择表：frozen 还是普通传值？</a></li><ul class="lv3"><li><a href="#相关文档">相关文档</a></li></ul></ul></aside>
+  <aside class="side"><div class="catnav"><div class="side-title">按分类导航</div><div class="cn-list"><a href="docs.html#c1">入门 · 先读这些<span>14</span></a><a href="docs.html#c2">模块 API 参考<span>21</span></a><a href="docs.html#c3">使用指南<span>12</span></a><a href="docs.html#c4">语言设计与实现<span>12</span></a><a href="docs.html#c5">GUI · 平台<span>15</span></a><a href="docs.html#c6">案例 · 真实项目<span>21</span></a><a href="docs.html#c7">开发台账<span>7</span></a><a href="docs.html#c8">扩展模块（独立包）<span>32</span></a><a href="docs.html#c9">性能 · 排查 · 历史<span>32</span></a></div></div><div class="side-title">本页目录</div><ul><li><a href="#1-一句话">1. 一句话</a></li><li><a href="#2-最小例子">2. 最小例子</a></li><li><a href="#3-三条语义-记住这三条就够">3. 三条语义（记住这三条就够）</a></li><li><a href="#4-类型怎么写-frozen-t">4. 类型怎么写：Frozen[T</a></li><li><a href="#5-三个典型场景">5. 三个典型场景</a></li><ul class="lv3"><li><a href="#5-1-map-parallel_for-共享只读数据集">5.1 map / parallel_for 共享只读数据集</a></li><li><a href="#5-2-channel-传大块数据">5.2 Channel 传大块数据</a></li><li><a href="#5-3-模块级预计算表">5.3 模块级预计算表</a></li></ul><li><a href="#6-编译期就会拦下来的-不用等运行期">6. 编译期就会拦下来的（不用等运行期）</a></li><li><a href="#7-只能运行期拦的-类型系统看不见的路径">7. 只能运行期拦的（类型系统看不见的路径）</a></li><li><a href="#8-常见错误-怎么改">8. 常见错误 → 怎么改</a></li><li><a href="#9-性能-本机实测-build-leno-exe">9. 性能（本机实测，build\leno.exe）</a></li><li><a href="#10-边界-都是有意为之">10. 边界（都是有意为之）</a></li><li><a href="#11-选择表-frozen-还是普通传值">11. 选择表：frozen 还是普通传值？</a></li><ul class="lv3"><li><a href="#相关文档">相关文档</a></li></ul></ul></aside>
 </div>
 <nav class="pager"><a href="包管理与安装使用指南.html">← 上一篇</a><a href="import使用指南.html">下一篇 →</a></nav>
 <footer>Leno 文档 · <a href="index.html">官网首页</a> ·

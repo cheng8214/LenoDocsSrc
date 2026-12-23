@@ -8,6 +8,10 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <title>待修：编译 / 语义问题清单 · Leno</title>
+<meta name="description" content="记录在开发过程中 真实踩到 、但当下不阻塞、留待后续修的语言/编译器问题。">
+<meta property="og:title" content="待修：编译 / 语义问题清单 · Leno">
+<meta property="og:description" content="记录在开发过程中 真实踩到 、但当下不阻塞、留待后续修的语言/编译器问题。">
+<link rel="canonical" href="https://s4.v100.vip:19416/待修_编译与语义问题.html">
 <script src="assets/theme-init.js"></script>
 <link rel="stylesheet" href="assets/style.css">
 <script charset="utf-8" src="assets/doc-titles.js" defer></script>
@@ -176,7 +180,7 @@ hk.onTrack = hk.track_row_like
 （默认实现 = 点在 <code>[x, y, x+w, y+h]</code> 内），宿主的转发逻辑变成：
 "命中才转发、命中则吞掉事件"。</p>
 </main>
-  <aside class="side"><div class="catnav"><div class="side-title">按分类导航</div><div class="cn-list"><a href="index.html#docs">入门 · 先读这些<span>14</span></a><a href="index.html#docs">模块 API 参考<span>21</span></a><a href="index.html#docs">使用指南<span>12</span></a><a href="index.html#docs">语言设计与实现<span>12</span></a><a href="index.html#docs">GUI · 平台<span>15</span></a><a href="index.html#docs">案例 · 真实项目<span>21</span></a><a href="index.html#docs">开发台账<span>7</span></a><a href="index.html#docs">扩展模块（独立包）<span>32</span></a><a href="index.html#docs">性能 · 排查 · 历史<span>32</span></a></div></div><div class="side-title">本页目录</div><ul><li><a href="#1-var-接收可空返回值时-被推断成非可空">1. var 接收可空返回值时，被推断成非可空</a></li><li><a href="#2-全局文本替换类重构没有编译期保护-工程问题-非语言-bug">2. 全局文本替换类重构没有编译期保护（工程问题，非语言 bug）</a></li><li><a href="#3-成员方法不能直接当函数值用">3. 成员方法不能直接当函数值用</a></li><li><a href="#4-截图探针-_shot-有时让-ui-卡住-退出码异常">4. 截图探针（_SHOT）有时让 UI 卡住 / 退出码异常</a></li><li><a href="#5-widget-接口没有命中测试">5. Widget 接口没有命中测试</a></li></ul></aside>
+  <aside class="side"><div class="catnav"><div class="side-title">按分类导航</div><div class="cn-list"><a href="docs.html#c1">入门 · 先读这些<span>14</span></a><a href="docs.html#c2">模块 API 参考<span>21</span></a><a href="docs.html#c3">使用指南<span>12</span></a><a href="docs.html#c4">语言设计与实现<span>12</span></a><a href="docs.html#c5">GUI · 平台<span>15</span></a><a href="docs.html#c6">案例 · 真实项目<span>21</span></a><a href="docs.html#c7">开发台账<span>7</span></a><a href="docs.html#c8">扩展模块（独立包）<span>32</span></a><a href="docs.html#c9">性能 · 排查 · 历史<span>32</span></a></div></div><div class="side-title">本页目录</div><ul><li><a href="#1-var-接收可空返回值时-被推断成非可空">1. var 接收可空返回值时，被推断成非可空</a></li><li><a href="#2-全局文本替换类重构没有编译期保护-工程问题-非语言-bug">2. 全局文本替换类重构没有编译期保护（工程问题，非语言 bug）</a></li><li><a href="#3-成员方法不能直接当函数值用">3. 成员方法不能直接当函数值用</a></li><li><a href="#4-截图探针-_shot-有时让-ui-卡住-退出码异常">4. 截图探针（_SHOT）有时让 UI 卡住 / 退出码异常</a></li><li><a href="#5-widget-接口没有命中测试">5. Widget 接口没有命中测试</a></li></ul></aside>
 </div>
 <nav class="pager"><a href="待修_2026-11-17_实测发现.html">← 上一篇</a><a href="类型可见性与use逃生阀修复追踪.html">下一篇 →</a></nav>
 <footer>Leno 文档 · <a href="index.html">官网首页</a> ·
