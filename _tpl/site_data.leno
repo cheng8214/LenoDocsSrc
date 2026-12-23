@@ -213,9 +213,9 @@ export struct ShowApp {
 }
 
 // Aria 的站内下载（文件在 dl/，由 lenodocs 的 /dlc/ 计次后跳转 /dl/）
-export var ARIA_VERSION = "0.1.8"
-export var ARIA_ZIP = "Aria-v0.1.8-win64.zip"
-export var ARIA_SHA = "eec3ac47ed29718a60d4dbfccdba6736fa7f5ee5db79f7382269777b6db8dcff"
+export var ARIA_VERSION = "0.1.9"
+export var ARIA_ZIP = "Aria-v0.1.9-win64.zip"
+export var ARIA_SHA = "c859dfc315de199ad5128a8620651579b6be4302ea7bc63d9d3e0e406f300681"
 
 export var APPS = [
     new ShowApp(name = "LenoMusic", tag = "桌面 · 音乐",
@@ -240,8 +240,8 @@ export var APPS = [
                 desc = "C 盘清理与空间分析：扫描大文件/缓存目录，分类展示可清理项，支持安全删除与回收站。",
                 repo = "https://gitee.com/cheng8214/LenoCleaner",
                 docs = "案例/LenoCleaner.html",
-                zip = "LenoCleaner-v0.1.0-win64.zip", ver = "0.1.0",
-                sha = "6485ef6ad65d014cbfebfd75ed79a8107ea4dbd4f82380c80695a796e1ad9fc5"),
+                zip = "LenoCleaner-v0.1.1-win64.zip", ver = "0.1.1",
+                sha = "c06f12f0215449943911c5267e7572839d4cfed746b0a0b3bc2b3c2d8888fbda"),
     new ShowApp(name = "LenoTrae", tag = "桌面 · 自动化",
                 desc = "Trae 自动签到：内置浏览器/接口两种签到路径，失败重试与登录态维护。",
                 repo = "https://gitee.com/cheng8214/LenoTrae",

@@ -31,6 +31,8 @@
   <aside class="side">{catnav}<div class="side-title">本页目录</div>{toc}</aside>
 </div>
 <nav class="pager">{prev}{next}</nav>
+<footer>Leno 文档 · <a href="{base}index.html">官网首页</a> ·
+  <a href="https://afdian.com/a/lenolang">捐助 Leno</a></footer>
 <a class="totop" href="#top" title="返回顶部">↑</a>
 <div id="toast" class="toast"></div>
 </body></html>

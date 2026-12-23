@@ -77,7 +77,8 @@ git clone https://github.com/cheng8214/LenoLang.git     # 海外镜像</code></p
   </section>
 
   <div class="footnote">页面由 <code>build_html.leno</code> 生成 · <a href="index.html">返回首页</a> ·
-    <a href="download.html">下载安装包</a></div>
+    <a href="download.html">下载安装包</a> ·
+    <a href="https://afdian.com/a/lenolang">捐助 Leno</a></div>
 </main>
 <a class="totop" href="#top" title="返回顶部">↑</a>
 <div id="toast" class="toast"></div>

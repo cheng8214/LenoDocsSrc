@@ -110,7 +110,8 @@ export func page(string title, string body, CurrentUser u, string active, any me
         + nav_bar(active)
         + "<main class=\"community-wrap\">" + body + "</main>"
         + "<footer class=\"community-footer\"><a href=\"/index.html\">Leno 官网</a> · "
-        + "<a href=\"/docs.html\">文档</a> · <a href=\"/api/reference\">API 检索</a></footer>"
+        + "<a href=\"/docs.html\">文档</a> · <a href=\"/api/reference\">API 检索</a> · "
+        + "<a href=\"https://afdian.com/a/lenolang\">捐助 Leno</a></footer>"
         + "</body></html>"
 }
 

@@ -127,8 +127,20 @@ int len = ffi.call_int(libc, "strlen", "Leno")</code></pre>
     <a class="entry" href="apps.html"><strong>用 Leno 写的软件</strong><span>八个真实项目，含代码量与写法</span></a>
     <a class="entry" href="updates.html"><strong>最近更新</strong><span>仓库提交与版本发布</span></a>
   </section>
+
+  <section class="home-sec">
+    <div class="donate-box">
+      <div>
+        <h2>支持 Leno</h2>
+        <p>Leno 是个人维护的开源项目，编译器、VM、标准库、文档与社区都靠业余时间推进。
+           如果它对你的工作或学习有帮助，欢迎在爱发电上捐助，用于服务器开销与持续开发。</p>
+      </div>
+      <a class="btn primary" href="https://afdian.com/a/lenolang">捐助 Leno →</a>
+    </div>
+  </section>
 </main>
 <footer>用 Leno 写真正能用的软件 · 文档、作品与更新各有独立页面 ·
+  <a href="https://afdian.com/a/lenolang">捐助</a> ·
   <a href="https://gitee.com/cheng8214/LenoLang">gitee</a> /
   <a href="https://github.com/cheng8214/LenoLang">GitHub</a><br>
   本站累计 <span data-pv="total">—</span> 次访问，今日 <span data-pv="today">—</span> 次</footer>

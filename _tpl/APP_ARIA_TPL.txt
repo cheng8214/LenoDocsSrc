@@ -103,7 +103,8 @@
   </section>
 
   <div class="footnote">页面由 <code>build_html.leno</code> 从 <code>_tpl/APP_ARIA_TPL.txt</code> +
-    <code>_tpl/site_data.leno</code> 生成 · <a href="index.html">返回首页</a></div>
+    <code>_tpl/site_data.leno</code> 生成 · <a href="index.html">返回首页</a> ·
+    <a href="https://afdian.com/a/lenolang">捐助 Leno</a></div>
 </main>
 <a class="totop" href="#top" title="返回顶部">↑</a>
 <div id="toast" class="toast"></div>

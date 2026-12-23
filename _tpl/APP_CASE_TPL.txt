@@ -71,7 +71,8 @@
     </section>
 
     <div class="footnote">页面由 <code>build_html.leno</code> 从 <code>{file}</code> + <code>_tpl/APP_CASE_TPL.txt</code> 生成 ·
-      <a href="{base}apps.html">全部作品</a> · <a href="{base}index.html">返回首页</a></div>
+      <a href="{base}apps.html">全部作品</a> · <a href="{base}index.html">返回首页</a> ·
+      <a href="https://afdian.com/a/lenolang">捐助 Leno</a></div>
   </div>
 </main>
 <a class="totop" href="#top" title="返回顶部">↑</a>

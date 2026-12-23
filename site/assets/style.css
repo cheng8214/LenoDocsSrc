@@ -820,3 +820,10 @@ footer [data-pv]{color:var(--muted)}
 .spotlight em{color:var(--tool-dark);font-style:normal;font-size:13px;margin-top:14px}
 @media(max-width:760px){.spotlight{grid-template-columns:1fr}
   .spotlight img{height:150px;border-right:0;border-bottom:1px solid var(--line)}}
+
+/* 首页捐助入口：细边框卡片，不抢主视觉 */
+.donate-box{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;
+  padding:18px 20px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.donate-box h2{margin:0 0 4px;font-size:17px}
+.donate-box p{margin:0;color:var(--mute);font-size:13px;line-height:1.7;max-width:70ch}
+.donate-box .btn{margin:0;white-space:nowrap}

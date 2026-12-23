@@ -30,7 +30,8 @@
 
   <ul class="updates">{updates}</ul>
 </div>
-<footer>更新日志 · 当前版本 v{version}（{date}）<br>
+<footer>更新日志 · 当前版本 v{version}（{date}） ·
+  <a href="https://afdian.com/a/lenolang">捐助 Leno</a><br>
   本站累计 <span data-pv="total">—</span> 次访问</footer>
 <a class="totop" href="#top" title="返回顶部">↑</a>
 <div id="toast" class="toast"></div>
