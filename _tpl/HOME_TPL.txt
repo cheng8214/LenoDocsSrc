@@ -124,7 +124,7 @@ int len = ffi.call_int(libc, "strlen", "Leno")</code></pre>
 
   <section class="entries" aria-label="站点入口">
     <a class="entry" href="docs.html"><strong>文档中心</strong><span>{n} 篇，按九类整理，可全文检索</span></a>
-    <a class="entry" href="apps.html"><strong>用 Leno 写的软件</strong><span>八个真实项目，含代码量与写法</span></a>
+    <a class="entry" href="apps.html"><strong>用 Leno 写的软件</strong><span>十一个真实项目，含代码量与写法</span></a>
     <a class="entry" href="updates.html"><strong>最近更新</strong><span>仓库提交与版本发布</span></a>
   </section>
 
