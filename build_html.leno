@@ -562,6 +562,8 @@ func case_related(string cur_md, string base):string {
     for data.CASES to c {
         if c.file == cur_md { continue }
         if c.file == "案例/_总览.md" { continue }
+        // 九个小游戏各自有独立页面与专门的「游戏画廊」，不混进「其他真实项目」
+        if strings.starts_with(c.file, "案例/游戏-") { continue }
         out.add("<div class=\"app-card\"><div class=\"app-head\"><strong>" + esc_html(c.name)
                 + "</strong><span class=\"app-tag\">" + esc_html(c.tag) + "</span></div>"
                 + "<p class=\"app-desc\">" + c.tagline + "</p>"
@@ -570,6 +572,33 @@ func case_related(string cur_md, string base):string {
                 + "\">看案例</a></div></div>")
     }
     return strings.join(out, "")
+}
+
+// 九个小游戏的画廊：LenoGame 总览页列出 9 个；每个游戏页列出其余 8 个。
+//   卡片 = 实跑截图 + 名称 + 一句话介绍 + 详情页链接（2026-12-23）。
+func game_gallery_html(string cur_md, string base):string {
+    bool is_hub = cur_md == "案例/LenoGame.md"
+    bool is_game = strings.starts_with(cur_md, "案例/游戏-")
+    if not is_hub and not is_game { return "" }
+    Array[string] cards = []
+    for data.CASES to c {
+        if not strings.starts_with(c.file, "案例/游戏-") { continue }
+        if c.file == cur_md { continue }
+        string href = strings.replace(strings.replace(c.file, "案例/", ""), ".md", ".html")
+        cards.add("<article class=\"app-card\"><a class=\"ac-link\" href=\"" + href + "\">"
+                  + "<div class=\"ac-shot\"><img src=\"" + base + c.shot + "\" alt=\""
+                  + esc_html(c.name) + " 运行时界面\" loading=\"lazy\" decoding=\"async\"></div>"
+                  + "<div class=\"ac-body\"><h3>" + esc_html(c.name) + "</h3><p>"
+                  + esc_html(c.tagline) + "</p></div></a>"
+                  + "<div class=\"ac-foot\"><span>" + esc_html(c.tag) + "</span>"
+                  + "<a class=\"app-link\" href=\"" + href + "\">看界面 →</a></div></article>")
+    }
+    string heading = if is_hub then "九个游戏，逐个看" else "其它游戏"
+    string sub = if is_hub then "每个都是本机实跑截图 + 玩法与写法介绍，点卡片看完整一页。"
+                 else "同一个仓库里的其它小游戏，也都是 LenoSDL3 画的。"
+    return "<section class=\"portal-sec\"><h2>" + heading + "</h2>"
+           + "<p class=\"sec-sub\">" + sub + "</p>"
+           + "<div class=\"app-grid game-gallery\">" + strings.join(cards, "") + "</div></section>"
 }
 
 // 文档元信息：每个 md 的最后提交日期。一次 git 调用取全量，避免 149 次进程开销。
@@ -1220,13 +1249,14 @@ main() {
             Array[string] ckeys = ["site", "base", "tools", "nav", "doc", "name", "tag",
                                    "tagline", "lead", "files", "lines", "hero_tags", "links",
                                    "shot_html", "highlights", "takeaways", "body", "related", "file",
-                                   "tutorialbar"]
+                                   "tutorialbar", "game_gallery"]
             Array[string] cvals = [data.SITE_TITLE, base, T_TOOLS, global_nav(cats, rel, base),
                                    strings.replace(rel, ".md", ".html"), c.name, c.tag,
                                    c.tagline, c.lead, _str(c.files), _str(c.lines),
                                    case_hero_tags(c), case_links(c, base), case_shot(c, base),
                                    case_highlights(c), case_takeaways(c), body,
-                                   case_related(rel, base), rel, tutorialbar(base, "作品")]
+                                   case_related(rel, base), rel, tutorialbar(base, "作品"),
+                                   game_gallery_html(rel, base)]
             files.write(out_path, fill(T_CASE, ckeys, cvals))
         } else if rel == "案例/_总览.md" {
             // 案例索引页：保留文档三栏（内容就是表格+说明），但归到「案例」板块：

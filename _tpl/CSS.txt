@@ -828,6 +828,10 @@ footer [data-pv]{color:var(--muted)}
 .donate-box p{margin:0;color:var(--mute);font-size:13px;line-height:1.7;max-width:70ch}
 .donate-box .btn{margin:0;white-space:nowrap}
 
+/* 游戏画廊与竖屏游戏截图（2026-12-23）：不拉伸、不裁切，完整展示界面 */
+.case-shot img{max-width:100%;max-height:520px;width:auto;margin:0 auto;object-fit:contain}
+.game-gallery .ac-shot img{object-fit:contain;object-position:center;background:var(--code-bg)}
+
 /* 应用下载页：主界面截图（与 repo-card 间隔，截图卡片样式复用 .case-shot） */
 .app-shot{margin-top:18px}
 .app-shot:empty{display:none}

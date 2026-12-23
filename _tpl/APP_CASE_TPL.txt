@@ -63,6 +63,8 @@
       <div class="content case-doc">{body}</div>
     </details>
 
+    {game_gallery}
+
     <!-- ============ 相关案例 ============ -->
     <section class="portal-sec">
       <h2>其他真实项目</h2>
