@@ -102,7 +102,9 @@ export func valid_email(string email): string {
 }
 
 export func dummy_verify() {    // 账号不存在时也执行一次 PBKDF2，降低通过响应时间枚举账号的概率。
-    try { crypto.verify_password("not-the-password", "pbkdf2-sha256$100000$00000000000000000000000000000000$0000000000000000000000000000000000000000000000000000000000000000") } catch e { print("[auth] dummy verify 失败：" + _str(e) + "\n") }
+    try { crypto.verify_password("not-the-password", 
+        "pbkdf2-sha256$100000$00000000000000000000000000000000$0000000000000000000000000000000000000000000000000000000000000000") } 
+        catch e { print("[auth] dummy verify 失败：" + _str(e) + "\n") }
 }
 
 // key_hash 由调用方传入（通常是 IP 的 SHA-256，不保存原始 IP）。
