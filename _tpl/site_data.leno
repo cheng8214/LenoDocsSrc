@@ -383,7 +383,7 @@ export var APPS = [
                 repo = "https://gitee.com/cheng8214/LenoMusic",
                 docs = "案例/LenoMusic.html",
                 zip = "LenoMusic-v0.2.11-win64.zip", ver = "0.2.11",
-                sha = "108a666bab0499fdaf69fb30a005adaf18e8a13135a62c1f52a1e48b928d2768",
+                sha = "c7597a20b602804579ce3d01d2d438089a749642bd992790c565a22a5401fd95",
                 lin_zip = "LenoMusic-v0.2.11-linux-x64.tar.gz", lin_ver = "0.2.11",
                 lin_sha = "958a4a7bfd5d5bd1dc287084ab6cd6bb708b2be4f4aa2dcc1f5564b101b4d979"),
     new ShowApp(name = "LenoGame", tag = "桌面 · 游戏",
