@@ -35,19 +35,19 @@
     <h1>下载 Leno</h1>
     <p class="sec-sub">当前提供 <strong>v0.5.2</strong>（2026-12-26）· if 尾置类型绑定 + LenoSDL3 Wayland 高 DPI + LenoIDE 工具链更新。
        文件由本站直接提供，不跳转第三方；gitee / GitHub 只作镜像与历史版本入口。</p>
-    <table class="dl-table"><thead><tr><th>平台</th><th>文件</th><th>大小</th><th>下载</th></tr></thead><tbody><tr><td class="dl-size">Windows x64</td><td><code>LenoLang-v0.5.2-win64.zip</code><span class="dl-kind">免安装压缩包</span><span class="dl-sha">SHA256 1fd647d84a471aa76049769f5b558734f0424c2287e816d98b051503f8253bde</span></td><td class="dl-size">28.4 MB</td><td><a class="btn primary" href="/dlc/LenoLang-v0.5.2-win64.zip">下载</a><span class="dl-count" data-dl="LenoLang-v0.5.2-win64.zip">—</span></td></tr></tbody></table>
+    <table class="dl-table"><thead><tr><th>平台</th><th>文件</th><th>大小</th><th>下载</th></tr></thead><tbody><tr><td class="dl-size">Windows x64</td><td><code>LenoLang-v0.5.2-win64.zip</code><span class="dl-kind">免安装压缩包</span><span class="dl-sha">SHA256 2133fa755917b4b7068e42efc9fc4c19872fde0aae604a0be109a1dc41d9ee75</span></td><td class="dl-size">28.4 MB</td><td><a class="btn primary" href="/dlc/LenoLang-v0.5.2-win64.zip">下载</a><span class="dl-count" data-dl="LenoLang-v0.5.2-win64.zip">—</span></td></tr></tbody></table>
   </section>
 
   <section class="portal-sec">
     <h2>压缩包里有什么</h2>
     <p class="sec-sub">清单由构建时读取下载包的 zip 目录生成（不重新解压），与上面的文件一一对应；
        根文件逐个列出，目录可展开看下一层。</p>
-    <div class="dl-tree"><div class="dl-tree-head"><code>LenoLang-v0.5.2-win64.zip</code><span class="sz">252 个文件 · 解压后 64.5 MB</span></div><ul class="dl-ul"><li><code>README.txt</code><span class="sz">218 B</span></li><li><code>RELEASE_NOTES.md</code><span class="sz">3.1 KB</span></li><li><code>VERSION</code><span class="sz">6 B</span></li><li><details><summary><code>ide/</code> 249 个文件<span class="sz">64.5 MB</span></summary><ul class="dl-sub"><li>直属文件 1 个<span class="sz">11.7 MB</span></li><li><code>leno/</code> 246 个文件<span class="sz">48.2 MB</span></li><li><code>lsp/</code> 2 个文件<span class="sz">4.6 MB</span></li></ul></details></li></ul></div>
+    <div class="dl-tree"><div class="dl-tree-head"><code>LenoLang-v0.5.2-win64.zip</code><span class="sz">252 个文件 · 解压后 64.5 MB</span></div><ul class="dl-ul"><li><code>README.txt</code><span class="sz">218 B</span></li><li><code>RELEASE_NOTES.md</code><span class="sz">3.3 KB</span></li><li><code>VERSION</code><span class="sz">6 B</span></li><li><details><summary><code>ide/</code> 249 个文件<span class="sz">64.5 MB</span></summary><ul class="dl-sub"><li>直属文件 1 个<span class="sz">11.7 MB</span></li><li><code>leno/</code> 246 个文件<span class="sz">48.2 MB</span></li><li><code>lsp/</code> 2 个文件<span class="sz">4.6 MB</span></li></ul></details></li></ul></div>
   </section>
 
   <section class="portal-sec">
     <h2>这一版有什么</h2>
-    <ul class="dl-notes"><li>★ 语言：支持 if 尾置类型绑定 `if cond and x is Type =&gt; v`（and 链末尾写 =&gt; v，绑定最右的 is 检查）</li><li>LenoSDL3：Wayland 高 DPI 启用 HIGH_PIXEL_DENSITY + 修正 SDL_GetWindowDisplayScale 绑定，区分坐标密度/渲染密度</li><li>LenoSDL3：无边框窗口 Wayland 拖动/缩放改用 SDL_SetWindowHitTest；焦点链按窗口隔离；弹层/控件销毁契约统一</li><li>LenoWeb：重编内置 libcurl（mbedTLS 线程支持）修复多音源并发 TLS 崩溃；LenoMusic：writeTag 保留专辑</li><li>LenoIDE：同步 0.5.2 工具链与 LSP 重新打包（ide.exe + leno/ + lsp/），包管理面板接入 lenopm</li><li>字节码与模块缓存版本未变（v3.2.47 / v64）—— 旧 .lenb 仍可直接跑；-p 打包产物请重打</li></ul>
+    <ul class="dl-notes"><li>★ 语言：支持 if 尾置类型绑定 `if cond and x is Type =&gt; v`（and 链末尾写 =&gt; v，绑定最右的 is 检查）</li><li>LenoSDL3：Wayland 高 DPI 启用 HIGH_PIXEL_DENSITY + 修正 SDL_GetWindowDisplayScale 绑定，区分坐标密度/渲染密度</li><li>LenoSDL3：无边框窗口 Wayland 拖动/缩放改用 SDL_SetWindowHitTest；焦点链按窗口隔离；弹层/控件销毁契约统一</li><li>LenoWeb：重编内置 libcurl（mbedTLS 线程支持）修复多音源并发 TLS 崩溃；LenoMusic：writeTag 保留专辑、miniaudio 修复 7.1 立体声上混（issue #19）</li><li>LenoIDE：同步 0.5.2 工具链与 LSP 重新打包（ide.exe + leno/ + lsp/），包管理面板接入 lenopm</li><li>字节码与模块缓存版本未变（v3.2.47 / v64）—— 旧 .lenb 仍可直接跑；-p 打包产物请重打</li></ul>
     <p class="sec-sub">完整说明见 <a href="https://gitee.com/cheng8214/LenoLang/releases">gitee Releases</a>
        或 <a href="https://github.com/cheng8214/LenoLang/releases">GitHub Releases</a>；
        逐条提交记录见 <a href="updates.html">更新记录</a>。</p>
