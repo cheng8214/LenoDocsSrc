@@ -379,13 +379,13 @@ export var ARIA_SHA = "324e71476ada04c96f184cae87f4506b332020fa0555947ce42a7d7e5
 
 export var APPS = [
     new ShowApp(name = "LenoMusic", tag = "桌面 · 音乐",
-                desc = "音乐搜索 / 试听 / 下载：酷我 / 网易云 / 酷狗 / QQ / 音乐库五源解析，封面与歌词下载/内嵌，高分屏自适应，FFT 频谱。",
+                desc = "音乐搜索 / 试听 / 下载：酷我 / 网易云 / 酷狗 / QQ / 音乐库五源解析，封面与歌词下载/内嵌（不丢专辑），高分屏自适应，系统托盘，FFT 频谱。",
                 repo = "https://gitee.com/cheng8214/LenoMusic",
                 docs = "案例/LenoMusic.html",
-                zip = "LenoMusic-v0.2.11-win64.zip", ver = "0.2.11",
-                sha = "c7597a20b602804579ce3d01d2d438089a749642bd992790c565a22a5401fd95",
-                lin_zip = "LenoMusic-v0.2.11-linux-x64.tar.gz", lin_ver = "0.2.11",
-                lin_sha = "958a4a7bfd5d5bd1dc287084ab6cd6bb708b2be4f4aa2dcc1f5564b101b4d979"),
+                zip = "LenoMusic-v0.2.12-win64.zip", ver = "0.2.12",
+                sha = "8f33fa864eb67c22c5dd7b0ea2ceeba8ca8e3fdc0aa37504cc495638104a1022",
+                lin_zip = "LenoMusic-v0.2.12-linux-x64.tar.gz", lin_ver = "0.2.12",
+                lin_sha = "53ce378b8dd6ad8b762ded15d3d58750ee9b42fe88a2a4e29237b4b1b87a5d49"),
     new ShowApp(name = "LenoGame", tag = "桌面 · 游戏",
                 desc = "9 个用 LenoSDL3 写的图形小游戏（超级玛丽、飞机大战等），键盘/碰撞/精灵图全在语言层。",
                 repo = "https://gitee.com/cheng8214/LenoGame",
