@@ -16,22 +16,21 @@ export struct DlFile {
     string sha256 = ""    // 小写十六进制；"" = 不显示校验值
 }
 
-export var VERSION = "0.5.2"
-export var DATE = "2026-12-26"
-export var TITLE = "if 尾置类型绑定 + LenoSDL3 Wayland 高 DPI + LenoIDE 工具链更新"
+export var VERSION = "0.5.3"
+export var DATE = "2026-12-27"
+export var TITLE = "交叉打包 --pack-target（Windows→Linux）+ 高 DPI 图集修复 + 中文路径修复"
 
 // 这一版的关键点（下载页与首页都用它；写 4~6 条就够，细节留给 Releases 页）
 export var NOTES = [
-    "★ 语言：支持 if 尾置类型绑定 `if cond and x is Type => v`（and 链末尾写 => v，绑定最右的 is 检查）",
-    "LenoSDL3：Wayland 高 DPI 启用 HIGH_PIXEL_DENSITY + 修正 SDL_GetWindowDisplayScale 绑定，区分坐标密度/渲染密度",
-    "LenoSDL3：无边框窗口 Wayland 拖动/缩放改用 SDL_SetWindowHitTest；焦点链按窗口隔离；弹层/控件销毁契约统一",
-    "LenoWeb：重编内置 libcurl（mbedTLS 线程支持）修复多音源并发 TLS 崩溃；LenoMusic：writeTag 保留专辑、miniaudio 修复 7.1 立体声上混（issue #19）",
-    "LenoIDE：同步 0.5.2 工具链与 LSP 重新打包（ide.exe + leno/ + lsp/），包管理面板接入 lenopm",
-    "字节码与模块缓存版本未变（v3.2.47 / v64）—— 旧 .lenb 仍可直接跑；-p 打包产物请重打",
+    "★ 交叉打包：`leno -p --pack-target=linux-x64` 在 Windows 直接产 Linux ELF（反向 Linux→Windows 同理）；LenoIDE 打包选项支持选择 Windows / Linux，macOS / arm64 接口预留",
+    "LenoSDL3：修文字图集 alpha²（高 DPI 白字发灰发虚）；图集按 renderer 隔离、物理像素吸附 + 2px 字形间隔；新增 setAppId/setAppName 与 [pack] app_id",
+    "编译器：模块路径绝对化改走宽字符 _wfullpath/_wfopen，修非中文 ACP 下中文路径 import 报「找不到模块文件」并级联 any 假错误",
+    "LenoMusic：Windows/Linux miniaudio 重建（issue #19 立体声不上混）；LenoIDE 补齐 Linux 工具链（leno / leno_vm / lenopm / lsp）与右键文件管理器",
+    "字节码与模块缓存版本未变（v3.2.47 / v64）—— 旧 .lenb 仍可直接跑；-p 打包产物请用 0.5.3 重打",
 ]
 
 export var FILES = [
-    new DlFile(os = "Windows x64", name = "LenoLang-v0.5.2-win64.zip",
+    new DlFile(os = "Windows x64", name = "LenoLang-v0.5.3-win64.zip",
                kind = "免安装压缩包",
-               sha256 = "2133fa755917b4b7068e42efc9fc4c19872fde0aae604a0be109a1dc41d9ee75"),
+               sha256 = "8d47182fc68fe1d4603c27415ea12160a3c0a09f066715e77df46ef6c1fb3684"),
 ]
