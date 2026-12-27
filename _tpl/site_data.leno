@@ -376,6 +376,9 @@ export struct ShowApp {
 export var ARIA_VERSION = "0.1.13"
 export var ARIA_ZIP = "Aria-v0.1.13-win64.zip"
 export var ARIA_SHA = "6528a2c2fbcaa5b419efb56e05c67bbb51457ebe3e3f63b35c8174da53e61f16"
+export var ARIA_LIN_VERSION = "0.1.13"
+export var ARIA_LIN_ZIP = "Aria-v0.1.13-linux-x64.tar.gz"
+export var ARIA_LIN_SHA = "635283e1e592a297332255a37f5e6ed4e4dec9a88f546f364e707e3fb3553256"
 
 export var APPS = [
     new ShowApp(name = "LenoMusic", tag = "桌面 · 音乐",
@@ -395,7 +398,8 @@ export var APPS = [
                 repo = "https://gitee.com/cheng8214/Aria",
                 docs = "案例/Aria.html",
                 page = "aria.html",
-                zip = ARIA_ZIP, ver = ARIA_VERSION, sha = ARIA_SHA),
+                zip = ARIA_ZIP, ver = ARIA_VERSION, sha = ARIA_SHA,
+                lin_zip = ARIA_LIN_ZIP, lin_ver = ARIA_LIN_VERSION, lin_sha = ARIA_LIN_SHA),
     new ShowApp(name = "LenoCleaner", tag = "桌面 · 系统工具",
                 desc = "C 盘清理与空间分析：扫描大文件/缓存目录，分类展示可清理项，支持安全删除与回收站。",
                 repo = "https://gitee.com/cheng8214/LenoCleaner",

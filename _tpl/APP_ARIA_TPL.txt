@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<meta name="description" content="Aria —— 用 Leno 编写的桌面音乐播放器：搜索试听下载、歌单广场、逐字桌面歌词、自定义背景。Windows 单文件分发。">
+<meta name="description" content="Aria —— 用 Leno 编写的桌面音乐播放器：搜索试听下载、歌单广场、逐字桌面歌词、自定义背景。Windows / Linux 单文件分发。">
 <link rel="icon" href="{base}favicon.png" type="image/png">
 <meta property="og:image" content="{base}assets/og-image.png">
 <meta property="og:image:width" content="1200">
@@ -26,10 +26,10 @@
 {tutorialbar}
 <main class="home">
   <section class="portal-sec">
-    <div class="ph-tags"><span>桌面 · Windows</span><span>单文件分发</span><span>客户端 + 服务端都是 Leno</span></div>
+    <div class="ph-tags"><span>桌面 · Windows / Linux</span><span>单文件分发</span><span>客户端 + 服务端都是 Leno</span></div>
     <h1>Aria · 桌面音乐播放器</h1>
-    <p class="sec-sub">用 <strong>Leno</strong> 编写的桌面音乐播放器，Windows 单文件分发（<code>aria.exe</code>），
-       解压即用、无需安装运行时。</p>
+    <p class="sec-sub">用 <strong>Leno</strong> 编写的桌面音乐播放器，Windows / Linux 单文件分发（Windows 为 <code>aria.exe</code>，
+       Linux 解压 tar.gz 得 <code>aria</code>），解压即用、无需安装运行时。</p>
     <p class="app-intro">支持搜索 / 试听 / 下载、本地与在线歌单、歌单广场与评论、消息通知、逐字桌面歌词、
        头像昵称资料；内置粉色主题、自定义背景与蒙版，窗口可自由缩放。<b>客户端与服务端都是 Leno 代码，Apache-2.0 开源。</b></p>
 
@@ -43,6 +43,17 @@
         <span class="dl-count" data-dl="{aria_zip}">—</span>
       </div>
       <span class="dl-sha">SHA256 {aria_sha}</span>
+    </div>
+
+    <div class="repo-card" style="max-width:620px;margin-top:14px">
+      <div class="repo-head"><strong>Aria v{aria_lin_version}</strong>
+        <span class="repo-tag">Linux x64 · {aria_lin_size}</span></div>
+      <code class="repo-url">{aria_lin_zip}（tar.gz，解压得到 aria，首次运行前 chmod +x aria）</code>
+      <div class="repo-links">
+        <a class="btn primary" href="/dlc/{aria_lin_zip}">下载 Linux 版</a>
+        <span class="dl-count" data-dl="{aria_lin_zip}">—</span>
+      </div>
+      <span class="dl-sha">SHA256 {aria_lin_sha}</span>
     </div>
   </section>
 

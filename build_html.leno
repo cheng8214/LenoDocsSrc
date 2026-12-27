@@ -1473,9 +1473,13 @@ main() {
 
     // Aria 详情/下载页（站内下载包 + 下载次数）
     if T_ARIA != "" {
-        Array[string] akeys = ["site", "tools", "aria_version", "aria_zip", "aria_size", "aria_sha", "tutorialbar", "base"]
+        Array[string] akeys = ["site", "tools", "aria_version", "aria_zip", "aria_size", "aria_sha",
+                               "aria_lin_version", "aria_lin_zip", "aria_lin_size", "aria_lin_sha",
+                               "tutorialbar", "base"]
         Array[string] avals = [data.SITE_TITLE, T_TOOLS, data.ARIA_VERSION, data.ARIA_ZIP,
-                               dl_size_text(data.ARIA_ZIP), data.ARIA_SHA, tutorialbar("", "作品"), ""]
+                               dl_size_text(data.ARIA_ZIP), data.ARIA_SHA,
+                               data.ARIA_LIN_VERSION, data.ARIA_LIN_ZIP, dl_size_text(data.ARIA_LIN_ZIP),
+                               data.ARIA_LIN_SHA, tutorialbar("", "作品"), ""]
         files.write(dirs.join(OUT, "aria.html"), fill(T_ARIA, akeys, avals))
     } else {
         print("⚠ 缺少模板：APP_ARIA_TPL.txt（没有生成 Aria 页）\n")
