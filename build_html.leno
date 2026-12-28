@@ -1411,6 +1411,11 @@ main() {
                     dlcount = "<span class=\"dl-count\" data-dl=\"" + a.zip + "\">—</span>"
                     dlbtn = "<a class=\"btn small\" href=\"/dlc/" + a.zip + "\">下载</a>"
                 }
+                // ★ 2026-12-28：有 Linux 站内包时卡片也给出入口（不再只在详情页看得到 ✓）
+                if a.lin_zip != "" {
+                    dlcount = dlcount + "<span class=\"dl-count\" data-dl=\"" + a.lin_zip + "\">—</span>"
+                    dlbtn = dlbtn + "<a class=\"btn small\" href=\"/dlc/" + a.lin_zip + "\">Linux 版</a>"
+                }
 
                 // 整张卡片可点进详情：图片/标题/介绍都包在同一个 <a> 里；
                 //   下载按钮放在 <a> 外面，避免嵌套可点元素（点按钮只下载，不进详情）
