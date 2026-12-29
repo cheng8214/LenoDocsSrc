@@ -1504,6 +1504,10 @@ main() {
                 if a.repo != "" {
                     lk = lk + "<li>源码：<a href=\"" + a.repo + "\">" + esc_html(a.repo) + "</a></li>"
                 }
+                if a.mac != "" {
+                    lk = lk + "<li>macOS 社区原生客户端（Intel / Apple Silicon）：<a href=\""
+                         + a.mac + "\">" + esc_html(a.mac) + "</a></li>"
+                }
                 // Linux 版（可选）：第 2 张下载卡
                 var lcard = ""
                 if a.lin_zip != "" {
