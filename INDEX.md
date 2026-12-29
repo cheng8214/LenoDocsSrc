@@ -1279,6 +1279,7 @@
 | [module_threads_api.md](module_threads_api.md) | 线程 / Channel（命名带 `_api`，历史遗留） |
 | [module_web.md](module_web.md) | **LenoWeb**（HTTP / HTML / 字符集 / **gzip 解压** / 爬虫 / 无头浏览器）；2026-10-14 首份文档 |
 | [module_reflect.md](module_reflect.md) | **运行期只读反射**（字段名 / 声明类型 / 方法名；覆盖 struct 与 cstruct；不做 set 与 enum 值反查）；2026-11-24 新增 |
+| [module_modules.md](module_modules.md) | **动态模块加载**：`leno -m` 模块包（`.lenm`）+ `modules.load_bytes/load_file/verify/call/get/has/exports/abi`；2026-12-30 新增 |
 
 ## 三、GUI / LenoSDL3
 
