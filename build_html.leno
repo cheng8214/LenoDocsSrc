@@ -191,6 +191,12 @@ func dl_notes():string {
     return strings.join(items, "")
 }
 
+func dl_thanks():string {
+    Array[string] items = []
+    for dl.THANKS to n { items.add("<li>" + n + "</li>") }
+    return strings.join(items, "")
+}
+
 // ============================================================================
 // 「压缩包里有什么」：清单从下载包的 zip 中央目录**现读**（Zip.list，不解压）
 // ----------------------------------------------------------------------------
@@ -1458,9 +1464,9 @@ main() {
 
     // 下载页（站内自托管：文件在 `<仓>/dl/`，由 lenodocs.leno 以 `/dl/` 提供）
     if T_DL != "" {
-        Array[string] dkeys = ["site", "version", "date", "title", "tools", "files", "notes", "manifest", "tutorialbar", "base"]
+        Array[string] dkeys = ["site", "version", "date", "title", "tools", "files", "notes", "thanks", "manifest", "tutorialbar", "base"]
         Array[string] dvals = [data.SITE_TITLE, dl.VERSION, dl.DATE, esc_html(dl.TITLE), T_TOOLS,
-                               dl_files_table(), dl_notes(), dl_manifest(), tutorialbar("", "下载"), ""]
+                               dl_files_table(), dl_notes(), dl_thanks(), dl_manifest(), tutorialbar("", "下载"), ""]
         files.write(dirs.join(OUT, "download.html"), fill(T_DL, dkeys, dvals))
     } else {
         print("⚠ 缺少模板：DOWNLOAD_TPL.txt（没有生成下载页）\n")

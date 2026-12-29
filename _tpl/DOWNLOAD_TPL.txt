@@ -49,6 +49,12 @@
   </section>
 
   <section class="portal-sec">
+    <h2>致谢</h2>
+    <p class="sec-sub">LenoLang 的成长离不开社区贡献者（不分先后）：</p>
+    <ul class="dl-notes">{thanks}</ul>
+  </section>
+
+  <section class="portal-sec">
     <h2>安装</h2>
     <ol class="dl-steps">
       <li>解压到任意目录（例：<code>D:\leno</code>）—— 目录里应有 <code>leno.exe</code> 和模块目录。</li>
