@@ -42,6 +42,7 @@
     </div>
     <div class="app-shot">{app_shot}</div>
     {app_linux}
+    {app_mac}
   </section>
 
   <section class="portal-sec">

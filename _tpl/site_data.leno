@@ -371,6 +371,12 @@ export struct ShowApp {
     string lin_sha = ""
     string lin_ver = ""   // Linux 包的版本（可能与 Windows 不同，如实标注）
     string mac = ""       // macOS 社区原生客户端仓库链接（"" = 没有）
+    // macOS 站内下载包（dl/ 下文件名；来自社区原生客户端，分 ARM / Intel 两包）
+    string mac_arm_zip = ""
+    string mac_arm_sha = ""
+    string mac_intel_zip = ""
+    string mac_intel_sha = ""
+    string mac_ver = ""
 }
 
 // Aria 的站内下载（文件在 dl/，由 lenodocs 的 /dlc/ 计次后跳转 /dl/）
@@ -383,14 +389,17 @@ export var ARIA_LIN_SHA = "635283e1e592a297332255a37f5e6ed4e4dec9a88f546f364e707
 
 export var APPS = [
     new ShowApp(name = "LenoMusic", tag = "桌面 · 音乐",
-                desc = "音乐搜索 / 试听 / 下载：酷我 / 网易云 / 酷狗 / QQ / 音乐库五源解析，封面与歌词下载/内嵌（不丢专辑），设置分页、打字即搜开关、版本更新提示，高分屏自适应，系统托盘，FFT 频谱。",
+                desc = "音乐搜索 / 试听 / 下载：酷我 / 网易云 / 酷狗 / QQ / 音乐库五源解析，黑夜模式、歌单批量导入、音乐库查重 / 升级 / 整理、封面与歌词内嵌、中文输入法组词修复、设置分页、系统托盘、FFT 频谱。",
                 repo = "https://gitee.com/cheng8214/LenoMusic",
                 docs = "案例/LenoMusic.html",
                 zip = "LenoMusic-v0.2.15-win64.zip", ver = "0.2.15",
                 sha = "ec313921a3a6ab7d1771de11fd2c25d99519e9cc22fa8e53b8db4ead2cb8a57a",
                 lin_zip = "LenoMusic-v0.2.15-linux-x64.tar.gz", lin_ver = "0.2.15",
                 lin_sha = "2553e3df904f7dd3d52e5d09592952a22dea35ff2a85f246993fcef576c952ca",
-                mac = "https://github.com/skywong-55/LenoMusic-for-Mac"),
+                mac = "https://github.com/skywong-55/LenoMusic-for-Mac",
+                mac_arm_zip = "LenoMusic-ARM.dmg", mac_arm_sha = "3b0dbb247dd087c0991f76650a4a52a83ce6fc5f4c1b3c5347b6322887e5f757",
+                mac_intel_zip = "LenoMusic-Intel.dmg", mac_intel_sha = "e0df10fbb4f885e737d7289fe6cf9f34ca3e5bf2478293db812b298dd7189b90",
+                mac_ver = "社区原生版 v0.2.10-mac.1"),
     new ShowApp(name = "LenoGame", tag = "桌面 · 游戏",
                 desc = "9 个用 LenoSDL3 写的图形小游戏（超级玛丽、飞机大战等），键盘/碰撞/精灵图全在语言层。",
                 repo = "https://gitee.com/cheng8214/LenoGame",
