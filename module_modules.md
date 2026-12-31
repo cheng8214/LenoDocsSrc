@@ -65,6 +65,12 @@ leno -m --module-version=1.2.3 path/to/module.leno   # 写入版本号（modules
   （`return` / `OP_TAIL_CALL` / `OP_THROW` / 无条件跳转 `OP_JMP`、`OP_FIN_GOTO`），
   否则 `verify` / 加载直接拒绝（把末尾 `return` 改掉的损坏包不会再通过校验后在执行时越过
   chunk 末尾）。正常 `-m` 产物不受影响。
+- **函数元数据校验（2026-12-31）**：反序列化时校验 `arity ≤ 255`，且 `param_count` /
+  `ret_type_count` / `pgn_count` / `pgeneric_count` 与 `arity`、`return_count` 自洽
+  （不匹配即拒载）；`has_try` / `is_ctor` / `is_async` 只接受 0/1。防止畸变包让
+  `modules.meta`、GC 释放或调用路径按错长度遍历数组（实测 1 字节变异把 arity 改成 14 亿、
+  把普通函数标成 async 均被拒）。运行期对非法操作数类型（如移位运算遇到非 int/bigint）
+  一律报可捕获的运行期错误而不是崩溃。
 - **失败路径安全**：坏包 / 初始化抛错 / 实参不符一律抛可 `try/catch` 的明确错误，
   不崩进程、不污染缓存；模块 `init_chunk` 里的异常正常回传到 `load_*` 调用方的 catch，
   不会越过宿主边界破坏调用方的帧。反序列化中途失败留下的半成品对象会安全交由 GC 回收；

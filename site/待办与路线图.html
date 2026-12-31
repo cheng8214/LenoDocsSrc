@@ -9264,6 +9264,10 @@ enum C { c1(int n) c2(int n) }    switch z { case C.c1(n) {…} }     → ✅ �
 反序列化失败路径双释放/半成品字段被 GC 读取、初始化期间模块未入 GC 根、模块 init 异常越过宿主边界
 破坏调用方帧、帧槽残留悬空 Value 污染模块 globals（<code>--gc-stress</code> 下约 50% 复现 <code>[GC-VERIFY]</code>，修后 8/8 通过）；
 全量断言 710/710。
+- 2026-12-31 压测第三轮修复（依赖/struct/原生模块 fixture 全偏移 6672 + 随机 2000 次变异、API 边界 40 项）：
+函数元数据自洽校验（arity/param_count/ret_type_count/pgn_count，布尔标记 0/1 才合法）、<code>modules.meta</code>
+安全拼接（防 512 缓冲截断下溢）、移位运算（SHL/SHR/USHR）非 int/bigint 操作数改抛运行期错误；
+<code>leno.exe</code> 在 <code>--gc-stress</code> 下异步警告遗留消除；全量断言 710/710。
 - LenoMusic 已在用：音源仓 <code>LenoMusicSources</code> → <code>sources.bin</code>（<code>.lenm</code> + AES 轻加密），进程内加载。</p>
 <p><strong>以后要做的（按优先级，不是现在做）</strong>：</p>
 <ol>
