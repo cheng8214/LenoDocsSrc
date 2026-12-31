@@ -11,13 +11,15 @@ import modules
 
 ```text
 leno -m path/to/module.leno
+leno -m --module-version=1.2.3 path/to/module.leno   # 写入版本号（modules.version 读回）
 ```
 
 - 与 `import` 走同一条模块编译路径（模块模式语义分析 + `codegen_module`），依赖模块递归内联进同一个包；
-- 输出 `<module>.lenm`，文件头为 `LENM` + 版本三元组（包格式 / 字节码/序列化版本 / 模块 ABI），
-  后接一个完整 `ObjModule` 序列化体（globals / exports / native_imports / init_chunk / export_mappings）；
+- 输出 `<module>.lenm`，文件头为 `LENM` + 版本三元组（包格式 / 字节码/序列化版本 / 模块 ABI）
+  + **版本字符串**（v2 起），后接一个完整 `ObjModule` 序列化体（globals / exports / native_imports / init_chunk / export_mappings）；
 - 包内模块的 `source_path` 自动加 `bundle://<id>/` 命名空间，避免与宿主同名模块/类型冲突；
 - **旧 `.lenm` 与运行时版本不一致时会拒载**（fail-closed），升级 LenoLang 后需重新 `-m`。
+  包格式 v2（2026-12-31）加了 header 版本字符串 ⇒ v1 的 `.lenm` 需用新编译器重编。
 
 ## API 总表
 
@@ -30,7 +32,8 @@ leno -m path/to/module.leno
 | `modules.get(mod, name)` | `(any, string) -> any` | 读导出常量/变量/函数值；不存在给 `null` |
 | `modules.has(mod, name)` | `(any, string) -> bool` | 是否导出且值非空（会确保模块已初始化） |
 | `modules.exports(mod)` | `(any) -> Array[string]` | 导出名列表（已初始化后的非空导出） |
-| `modules.meta(mod)` | `(any) -> Dict[string,any]` | 导出签名 manifest：`{name: 模块名, exports: [签名串…]}`。函数导出形如 `add(int, int): int`，值导出形如 `ANSWER = int`（供 IDE / 静态检查 / 未来 `load_pkg` 用） |
+| `modules.meta(mod)` | `(any) -> Dict[string,any]` | 导出签名 manifest：`{name, version, exports: [签名串…]}`。函数导出形如 `add(int, int): int`，值导出形如 `ANSWER = int`（供 IDE / 静态检查 / 未来 `load_pkg` 用） |
+| `modules.version(mod)` | `(any) -> string` | `.lenm` header 里的版本字符串（`-m --module-version=X` 写入）；旧包 / 未传版本给 `""` |
 | `modules.unload(mod)` | `(any) -> bool` | 从缓存移除并解除 GC 根引用；之后同字节再 load 会重新反序列化（全新模块、状态重置）。命中返回 `true`，未命中返回 `false` |
 | `modules.abi()` | `() -> int` | 当前运行时的模块 ABI 版本（`LENO_MODULE_ABI_VERSION`，当前 1） |
 

@@ -43,13 +43,17 @@
 </code></pre>
 <h2 id="生成模块包-编译器侧">生成模块包（编译器侧）</h2>
 <pre><code class="language-text">leno -m path/to/module.leno
+leno -m --module-version=1.2.3 path/to/module.leno   # 写入版本号（modules.version 读回）
 </code></pre>
 <ul>
 <li>与 <code>import</code> 走同一条模块编译路径（模块模式语义分析 + <code>codegen_module</code>），依赖模块递归内联进同一个包；</li>
-<li>输出 <code>&lt;module&gt;.lenm</code>，文件头为 <code>LENM</code> + 版本三元组（包格式 / 字节码/序列化版本 / 模块 ABI），
-  后接一个完整 <code>ObjModule</code> 序列化体（globals / exports / native_imports / init_chunk / export_mappings）；</li>
+<li>输出 <code>&lt;module&gt;.lenm</code>，文件头为 <code>LENM</code> + 版本三元组（包格式 / 字节码/序列化版本 / 模块 ABI）<ul>
+<li><strong>版本字符串</strong>（v2 起），后接一个完整 <code>ObjModule</code> 序列化体（globals / exports / native_imports / init_chunk / export_mappings）；</li>
+</ul>
+</li>
 <li>包内模块的 <code>source_path</code> 自动加 <code>bundle://&lt;id&gt;/</code> 命名空间，避免与宿主同名模块/类型冲突；</li>
-<li><strong>旧 <code>.lenm</code> 与运行时版本不一致时会拒载</strong>（fail-closed），升级 LenoLang 后需重新 <code>-m</code>。</li>
+<li><strong>旧 <code>.lenm</code> 与运行时版本不一致时会拒载</strong>（fail-closed），升级 LenoLang 后需重新 <code>-m</code>。
+  包格式 v2（2026-12-31）加了 header 版本字符串 ⇒ v1 的 <code>.lenm</code> 需用新编译器重编。</li>
 </ul>
 <h2 id="api-总表">API 总表</h2>
 <table>
@@ -99,7 +103,12 @@
 <tr>
 <td><code>modules.meta(mod)</code></td>
 <td><code>(any) -&gt; Dict[string,any]</code></td>
-<td>导出签名 manifest：<code>{name: 模块名, exports: [签名串…]}</code>。函数导出形如 <code>add(int, int): int</code>，值导出形如 <code>ANSWER = int</code>（供 IDE / 静态检查 / 未来 <code>load_pkg</code> 用）</td>
+<td>导出签名 manifest：<code>{name, version, exports: [签名串…]}</code>。函数导出形如 <code>add(int, int): int</code>，值导出形如 <code>ANSWER = int</code>（供 IDE / 静态检查 / 未来 <code>load_pkg</code> 用）</td>
+</tr>
+<tr>
+<td><code>modules.version(mod)</code></td>
+<td><code>(any) -&gt; string</code></td>
+<td><code>.lenm</code> header 里的版本字符串（<code>-m --module-version=X</code> 写入）；旧包 / 未传版本给 <code>""</code></td>
 </tr>
 <tr>
 <td><code>modules.unload(mod)</code></td>
