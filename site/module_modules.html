@@ -76,6 +76,11 @@ leno -m --module-version=1.2.3 path/to/module.leno   # 写入版本号（modules
 <td>从磁盘 <code>.lenm</code> 文件加载并初始化，返回模块句柄。<strong>必须在主线程调用</strong></td>
 </tr>
 <tr>
+<td><code>modules.load_pkg(name, dir, version_req)</code></td>
+<td><code>(string, string, string) -&gt; any</code></td>
+<td>在 <code>dir</code> 里按 <code>&lt;name&gt;@&lt;version&gt;.lenm</code> 挑版本加载（见下方「load_pkg」节）。<strong>必须在主线程调用</strong></td>
+</tr>
+<tr>
 <td><code>modules.verify(data)</code></td>
 <td><code>(string) -&gt; bool</code></td>
 <td>只校验格式/版本/字节码，不注册进 <code>loaded_modules</code>、不执行初始化</td>
@@ -146,6 +151,20 @@ leno -m --module-version=1.2.3 path/to/module.leno   # 写入版本号（modules
   return_types</code> 只存 <code>TypeKind</code>，完整类型文本在编译期 AST 侧。要完整类型文本需另存 manifest（见
   <code>待办与路线图.md</code> 的「导出接口元数据」待办）。</li>
 </ul>
+<h2 id="load_pkg-按包名-版本在目录里选-lenm">load_pkg：按包名 + 版本在目录里选 <code>.lenm</code></h2>
+<p>把多个版本命名为 <code>&lt;name&gt;@&lt;version&gt;.lenm</code> 放在同一个目录，运行时按版本要求挑一个加载：</p>
+<pre><code class="language-leno">var m = modules.load_pkg(&quot;sources&quot;, &quot;/path/to/pkgs&quot;, &quot;&quot;)         // 最新
+var m = modules.load_pkg(&quot;sources&quot;, &quot;/path/to/pkgs&quot;, &quot;1.2.3&quot;)    // 精确
+var m = modules.load_pkg(&quot;sources&quot;, &quot;/path/to/pkgs&quot;, &quot;&gt;=1.2.0&quot;)  // 最低
+</code></pre>
+<ul>
+<li>文件命名 <code>&lt;name&gt;@&lt;version&gt;.lenm</code>（如 <code>sources@1.2.3.lenm</code>），<code>version</code> 取 <code>@</code> 与 <code>.lenm</code> 之间。</li>
+<li><code>version_req</code>：<code>""</code> / <code>"*"</code> = 最新；<code>"1.2.3"</code> = 精确；<code>"&gt;=1.2.3"</code> = 不低于。版本比较是<strong>数字点分</strong>
+  （<code>1.10 &gt; 1.9</code>），预发布后缀（<code>-alpha</code>）不参与数值比较。</li>
+<li>加载后会核对 <code>modules.meta(mod).name</code> == 包名、<code>modules.version(mod)</code> == 文件名版本，任一不符即抛错
+  （fail-closed，防文件名/内容错配）。</li>
+<li>找不到包 / 无匹配版本 / header 版本与文件名不符，都抛<strong>可 <code>try/catch</code> 的明确错误</strong>。</li>
+</ul>
 <h2 id="示例">示例</h2>
 <pre><code class="language-leno">import modules
 import files
@@ -161,9 +180,11 @@ main() {
 <p>回归用例：<code>assert/test_modules_load.leno</code>（编译 / verify / 坏包拒绝 / 缓存 / 依赖内联 / 原生模块 /
 struct / 模块全局 / 工作线程调用 / 未导出项报错）、<code>test_modules_gc.leno</code>（句柄丢弃 + GC 重载 /
 20 包不串号 / unload）、<code>test_modules_isolate.leno</code>（跨 bundle 同名 struct 隔离 / 反序 / 并发）、
-<code>test_modules_edge.leno</code>（实参数/类型校验 / 导出 throw 后状态 / init 失败 / 非句柄参数）。</p>
+<code>test_modules_edge.leno</code>（实参数/类型校验 / 导出 throw 后状态 / init 失败 / 非句柄参数）、
+<code>test_modules_pkg.leno</code>（load_pkg 版本选择 / 数字序 / 无匹配 / 名/版本不符）、
+<code>test_modules_pkg_stress.leno</code>（多版本选择 + 100 次缓存命中 + unload 循环）。</p>
 </main>
-  <aside class="side"><div class="catnav"><div class="side-title">按分类导航</div><div class="cn-list"><a href="docs.html#c1">入门 · 先读这些<span>14</span></a><a href="docs.html#c2">模块 API 参考<span>22</span></a><a href="docs.html#c3">使用指南<span>12</span></a><a href="docs.html#c4">语言设计与实现<span>12</span></a><a href="docs.html#c5">GUI · 平台<span>15</span></a><a href="docs.html#c6">案例 · 真实项目<span>21</span></a><a href="docs.html#c7">开发台账<span>7</span></a><a href="docs.html#c8">扩展模块（独立包）<span>32</span></a><a href="docs.html#c9">性能 · 排查 · 历史<span>32</span></a></div></div><div class="side-title">本页目录</div><ul><li><a href="#生成模块包-编译器侧">生成模块包（编译器侧）</a></li><li><a href="#api-总表">API 总表</a></li><li><a href="#约束与语义">约束与语义</a></li><li><a href="#示例">示例</a></li></ul></aside>
+  <aside class="side"><div class="catnav"><div class="side-title">按分类导航</div><div class="cn-list"><a href="docs.html#c1">入门 · 先读这些<span>14</span></a><a href="docs.html#c2">模块 API 参考<span>22</span></a><a href="docs.html#c3">使用指南<span>12</span></a><a href="docs.html#c4">语言设计与实现<span>12</span></a><a href="docs.html#c5">GUI · 平台<span>15</span></a><a href="docs.html#c6">案例 · 真实项目<span>21</span></a><a href="docs.html#c7">开发台账<span>7</span></a><a href="docs.html#c8">扩展模块（独立包）<span>32</span></a><a href="docs.html#c9">性能 · 排查 · 历史<span>32</span></a></div></div><div class="side-title">本页目录</div><ul><li><a href="#生成模块包-编译器侧">生成模块包（编译器侧）</a></li><li><a href="#api-总表">API 总表</a></li><li><a href="#约束与语义">约束与语义</a></li><li><a href="#load_pkg-按包名-版本在目录里选-lenm">load_pkg：按包名 + 版本在目录里选 .lenm</a></li><li><a href="#示例">示例</a></li></ul></aside>
 </div>
 <nav class="pager"><a href="module_maths.html">← 上一篇</a><a href="module_rands.html">下一篇 →</a></nav>
 <footer>Leno 文档 · <a href="index.html">官网首页</a> ·

@@ -27,6 +27,7 @@ leno -m --module-version=1.2.3 path/to/module.leno   # 写入版本号（modules
 |---|---|---|
 | `modules.load_bytes(data)` | `(string) -> any` | 从内存字节反序列化模块包并初始化，返回模块句柄。**必须在主线程调用**（见下方约束） |
 | `modules.load_file(path)` | `(string) -> any` | 从磁盘 `.lenm` 文件加载并初始化，返回模块句柄。**必须在主线程调用** |
+| `modules.load_pkg(name, dir, version_req)` | `(string, string, string) -> any` | 在 `dir` 里按 `<name>@<version>.lenm` 挑版本加载（见下方「load_pkg」节）。**必须在主线程调用** |
 | `modules.verify(data)` | `(string) -> bool` | 只校验格式/版本/字节码，不注册进 `loaded_modules`、不执行初始化 |
 | `modules.call(mod, name, args)` | `(any, string, Array[any]) -> any` | 调用导出函数；成功返回其返回值，失败抛错（可 `try/catch`）；可在工作线程调用。**运行期校验实参数量与标量类型**（见约束） |
 | `modules.get(mod, name)` | `(any, string) -> any` | 读导出常量/变量/函数值；不存在给 `null` |
@@ -61,6 +62,23 @@ leno -m --module-version=1.2.3 path/to/module.leno   # 写入版本号（modules
   return_types` 只存 `TypeKind`，完整类型文本在编译期 AST 侧。要完整类型文本需另存 manifest（见
   `待办与路线图.md` 的「导出接口元数据」待办）。
 
+## load_pkg：按包名 + 版本在目录里选 `.lenm`
+
+把多个版本命名为 `<name>@<version>.lenm` 放在同一个目录，运行时按版本要求挑一个加载：
+
+```leno
+var m = modules.load_pkg("sources", "/path/to/pkgs", "")         // 最新
+var m = modules.load_pkg("sources", "/path/to/pkgs", "1.2.3")    // 精确
+var m = modules.load_pkg("sources", "/path/to/pkgs", ">=1.2.0")  // 最低
+```
+
+- 文件命名 `<name>@<version>.lenm`（如 `sources@1.2.3.lenm`），`version` 取 `@` 与 `.lenm` 之间。
+- `version_req`：`""` / `"*"` = 最新；`"1.2.3"` = 精确；`">=1.2.3"` = 不低于。版本比较是**数字点分**
+  （`1.10 > 1.9`），预发布后缀（`-alpha`）不参与数值比较。
+- 加载后会核对 `modules.meta(mod).name` == 包名、`modules.version(mod)` == 文件名版本，任一不符即抛错
+  （fail-closed，防文件名/内容错配）。
+- 找不到包 / 无匹配版本 / header 版本与文件名不符，都抛**可 `try/catch` 的明确错误**。
+
 ## 示例
 
 ```leno
@@ -79,4 +97,6 @@ main() {
 回归用例：`assert/test_modules_load.leno`（编译 / verify / 坏包拒绝 / 缓存 / 依赖内联 / 原生模块 /
 struct / 模块全局 / 工作线程调用 / 未导出项报错）、`test_modules_gc.leno`（句柄丢弃 + GC 重载 /
 20 包不串号 / unload）、`test_modules_isolate.leno`（跨 bundle 同名 struct 隔离 / 反序 / 并发）、
-`test_modules_edge.leno`（实参数/类型校验 / 导出 throw 后状态 / init 失败 / 非句柄参数）。
+`test_modules_edge.leno`（实参数/类型校验 / 导出 throw 后状态 / init 失败 / 非句柄参数）、
+`test_modules_pkg.leno`（load_pkg 版本选择 / 数字序 / 无匹配 / 名/版本不符）、
+`test_modules_pkg_stress.leno`（多版本选择 + 100 次缓存命中 + unload 循环）。
