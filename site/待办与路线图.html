@@ -9260,6 +9260,10 @@ enum C { c1(int n) c2(int n) }    switch z { case C.c1(n) {…} }     → ✅ �
 - 2026-12-31 压测修复：跨 bundle 同名模块串台（bundle-local 模块表）、缓存 GC 悬空指针（<code>modules_mark_bundles</code>）、
 缓存上限 16 静默失效（动态扩容）、动态 <code>call</code> 无实参校验（arity + 标量类型校验）、新增 <code>unload</code> 解除根引用；
 回归补 <code>test_modules_gc / isolate / edge</code>（详见 <code>module_modules.md</code>）。
+- 2026-12-31 压测第二轮修复：<code>load_pkg</code> 非数字版本段死循环、畸变 <code>.lenm</code> 末条非终止指令过校验后越界执行、
+反序列化失败路径双释放/半成品字段被 GC 读取、初始化期间模块未入 GC 根、模块 init 异常越过宿主边界
+破坏调用方帧、帧槽残留悬空 Value 污染模块 globals（<code>--gc-stress</code> 下约 50% 复现 <code>[GC-VERIFY]</code>，修后 8/8 通过）；
+全量断言 710/710。
 - LenoMusic 已在用：音源仓 <code>LenoMusicSources</code> → <code>sources.bin</code>（<code>.lenm</code> + AES 轻加密），进程内加载。</p>
 <p><strong>以后要做的（按优先级，不是现在做）</strong>：</p>
 <ol>

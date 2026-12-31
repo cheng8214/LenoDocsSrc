@@ -150,6 +150,14 @@ leno -m --module-version=1.2.3 path/to/module.leno   # 写入版本号（modules
   <code>struct</code> …），不带聚合细节（如 <code>Array[int]</code> 只显示 <code>array</code>）——因为运行期 <code>ObjFunction.param_types /
   return_types</code> 只存 <code>TypeKind</code>，完整类型文本在编译期 AST 侧。要完整类型文本需另存 manifest（见
   <code>待办与路线图.md</code> 的「导出接口元数据」待办）。</li>
+<li><strong>字节码校验（2026-12-31 起更严）</strong>：每个 chunk 的最后一条指令必须是终止类
+  （<code>return</code> / <code>OP_TAIL_CALL</code> / <code>OP_THROW</code> / 无条件跳转 <code>OP_JMP</code>、<code>OP_FIN_GOTO</code>），
+  否则 <code>verify</code> / 加载直接拒绝（把末尾 <code>return</code> 改掉的损坏包不会再通过校验后在执行时越过
+  chunk 末尾）。正常 <code>-m</code> 产物不受影响。</li>
+<li><strong>失败路径安全</strong>：坏包 / 初始化抛错 / 实参不符一律抛可 <code>try/catch</code> 的明确错误，
+  不崩进程、不污染缓存；模块 <code>init_chunk</code> 里的异常正常回传到 <code>load_*</code> 调用方的 catch，
+  不会越过宿主边界破坏调用方的帧。反序列化中途失败留下的半成品对象会安全交由 GC 回收；
+  首次初始化期间模块自身受 GC 根保护（<code>init</code> 里的分配触发 GC 不会回收自己）。</li>
 </ul>
 <h2 id="load_pkg-按包名-版本在目录里选-lenm">load_pkg：按包名 + 版本在目录里选 <code>.lenm</code></h2>
 <p>把多个版本命名为 <code>&lt;name&gt;@&lt;version&gt;.lenm</code> 放在同一个目录，运行时按版本要求挑一个加载：</p>
@@ -164,6 +172,9 @@ var m = modules.load_pkg(&quot;sources&quot;, &quot;/path/to/pkgs&quot;, &quot;&
 <li>加载后会核对 <code>modules.meta(mod).name</code> == 包名、<code>modules.version(mod)</code> == 文件名版本，任一不符即抛错
   （fail-closed，防文件名/内容错配）。</li>
 <li>找不到包 / 无匹配版本 / header 版本与文件名不符，都抛<strong>可 <code>try/catch</code> 的明确错误</strong>。</li>
+<li>版本比较是<strong>数字点分</strong>的，预发布后缀 <code>-alpha</code> 不参与数值比较（<code>1.0-beta == 1.0</code>）。
+  版本串含其它非数字字符时（如文件名 <code>pkg@1.a.lenm</code>）按剩余串字典序定序、不再死循环；
+  数字段过大时饱和到 1e14（避免溢出）。</li>
 </ul>
 <h2 id="示例">示例</h2>
 <pre><code class="language-leno">import modules

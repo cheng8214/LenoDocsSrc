@@ -61,6 +61,14 @@ leno -m --module-version=1.2.3 path/to/module.leno   # 写入版本号（modules
   `struct` …），不带聚合细节（如 `Array[int]` 只显示 `array`）——因为运行期 `ObjFunction.param_types /
   return_types` 只存 `TypeKind`，完整类型文本在编译期 AST 侧。要完整类型文本需另存 manifest（见
   `待办与路线图.md` 的「导出接口元数据」待办）。
+- **字节码校验（2026-12-31 起更严）**：每个 chunk 的最后一条指令必须是终止类
+  （`return` / `OP_TAIL_CALL` / `OP_THROW` / 无条件跳转 `OP_JMP`、`OP_FIN_GOTO`），
+  否则 `verify` / 加载直接拒绝（把末尾 `return` 改掉的损坏包不会再通过校验后在执行时越过
+  chunk 末尾）。正常 `-m` 产物不受影响。
+- **失败路径安全**：坏包 / 初始化抛错 / 实参不符一律抛可 `try/catch` 的明确错误，
+  不崩进程、不污染缓存；模块 `init_chunk` 里的异常正常回传到 `load_*` 调用方的 catch，
+  不会越过宿主边界破坏调用方的帧。反序列化中途失败留下的半成品对象会安全交由 GC 回收；
+  首次初始化期间模块自身受 GC 根保护（`init` 里的分配触发 GC 不会回收自己）。
 
 ## load_pkg：按包名 + 版本在目录里选 `.lenm`
 
@@ -78,6 +86,9 @@ var m = modules.load_pkg("sources", "/path/to/pkgs", ">=1.2.0")  // 最低
 - 加载后会核对 `modules.meta(mod).name` == 包名、`modules.version(mod)` == 文件名版本，任一不符即抛错
   （fail-closed，防文件名/内容错配）。
 - 找不到包 / 无匹配版本 / header 版本与文件名不符，都抛**可 `try/catch` 的明确错误**。
+- 版本比较是**数字点分**的，预发布后缀 `-alpha` 不参与数值比较（`1.0-beta == 1.0`）。
+  版本串含其它非数字字符时（如文件名 `pkg@1.a.lenm`）按剩余串字典序定序、不再死循环；
+  数字段过大时饱和到 1e14（避免溢出）。
 
 ## 示例
 
