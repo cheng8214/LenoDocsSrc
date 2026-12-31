@@ -26,24 +26,32 @@ leno -m path/to/module.leno
 | `modules.load_bytes(data)` | `(string) -> any` | 从内存字节反序列化模块包并初始化，返回模块句柄。**必须在主线程调用**（见下方约束） |
 | `modules.load_file(path)` | `(string) -> any` | 从磁盘 `.lenm` 文件加载并初始化，返回模块句柄。**必须在主线程调用** |
 | `modules.verify(data)` | `(string) -> bool` | 只校验格式/版本/字节码，不注册进 `loaded_modules`、不执行初始化 |
-| `modules.call(mod, name, args)` | `(any, string, Array[any]) -> any` | 调用导出函数；成功返回其返回值，失败抛错（可 `try/catch`）；可在工作线程调用 |
+| `modules.call(mod, name, args)` | `(any, string, Array[any]) -> any` | 调用导出函数；成功返回其返回值，失败抛错（可 `try/catch`）；可在工作线程调用。**运行期校验实参数量与标量类型**（见约束） |
 | `modules.get(mod, name)` | `(any, string) -> any` | 读导出常量/变量/函数值；不存在给 `null` |
 | `modules.has(mod, name)` | `(any, string) -> bool` | 是否导出且值非空（会确保模块已初始化） |
 | `modules.exports(mod)` | `(any) -> Array[string]` | 导出名列表（已初始化后的非空导出） |
+| `modules.unload(mod)` | `(any) -> bool` | 从缓存移除并解除 GC 根引用；之后同字节再 load 会重新反序列化（全新模块、状态重置）。命中返回 `true`，未命中返回 `false` |
 | `modules.abi()` | `() -> int` | 当前运行时的模块 ABI 版本（`LENO_MODULE_ABI_VERSION`，当前 1） |
 
 ## 约束与语义
 
 - **加载/初始化只能在主线程**：模块 `init_chunk` 走 `vm_run_chunk`（内部使用全局 VM）。
-  加载完成后，`modules.call` 可在任意线程调用（模块函数/全局按 Leno 既有共享口径工作）。
+  加载完成后，`modules.call` 可在任意线程调用。
+- **实参校验**：`modules.call` 是运行期调用边界（编译期查不到），会对 Leno 函数导出做
+  **精确 arity 校验**（实参数量 ≠ 形参数量即抛错）和**标量类型校验**（int/float/bool/string/
+  bigint/array/dict；与 `call()` 的隐式转换同口径）。第三参数必须是 `Array[any]`，传 `null`/非数组抛错。
+- **线程安全契约**：模块**全局变量**是同一份共享可变状态，`modules.call` 本身不加锁——
+  多线程并发调同一个「会写全局变量」的导出存在数据竞争。约定导出函数应是**纯函数或只读全局**；
+  确需跨线程共享可变状态，请在模块内自行用 `Atomic` / 锁保护。
 - **模块句柄不要经 `threads.start` 参数传递**（跨线程值白名单不含 `OBJ_MODULE`）；
   需要跨线程使用时把句柄存进某个**模块级全局**（模块全局各线程共享），线程内经 getter 读取。
 - **缓存**：同一份字节按 FNV-1a 64 哈希缓存，重复 `load_bytes`/`load_file` 返回同一个已初始化模块
-  （模块级状态不会重置）。
+  （模块级状态不会重置）。缓存里的模块被 GC 标成根 ⇒ 只要不 `unload`、进程不结束就一直在；
+  长驻进程热更新要释放旧版本请显式 `modules.unload(mod)`。
 - **同名类型隔离**：模块包内的 struct/enum/face/cstruct 若与宿主同名，两份**共存**（不覆盖宿主、
   不报跨模块同名冲突）；运行期类型查找按 `owner` 限定优先，各用各的定义。
-- **异常**：`load_*` 遇到坏包/版本不符/ABI 不符抛错；`call` 调未导出项或函数内部抛错均正常冒泡，
-  可被 `try/catch` 捕获，捕获后 VM 状态正常。
+- **异常**：`load_*` 遇到坏包/版本不符/ABI 不符抛错；`call` 调未导出项、实参不匹配或函数内部抛错
+  均正常冒泡，可被 `try/catch` 捕获，捕获后 VM 状态正常。
 
 ## 示例
 
@@ -61,4 +69,6 @@ main() {
 ```
 
 回归用例：`assert/test_modules_load.leno`（编译 / verify / 坏包拒绝 / 缓存 / 依赖内联 / 原生模块 /
-struct / 模块全局 / 工作线程调用 / 未导出项报错）。
+struct / 模块全局 / 工作线程调用 / 未导出项报错）、`test_modules_gc.leno`（句柄丢弃 + GC 重载 /
+20 包不串号 / unload）、`test_modules_isolate.leno`（跨 bundle 同名 struct 隔离 / 反序 / 并发）、
+`test_modules_edge.leno`（实参数/类型校验 / 导出 throw 后状态 / init 失败 / 非句柄参数）。
