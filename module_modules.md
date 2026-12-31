@@ -30,6 +30,7 @@ leno -m path/to/module.leno
 | `modules.get(mod, name)` | `(any, string) -> any` | 读导出常量/变量/函数值；不存在给 `null` |
 | `modules.has(mod, name)` | `(any, string) -> bool` | 是否导出且值非空（会确保模块已初始化） |
 | `modules.exports(mod)` | `(any) -> Array[string]` | 导出名列表（已初始化后的非空导出） |
+| `modules.meta(mod)` | `(any) -> Dict[string,any]` | 导出签名 manifest：`{name: 模块名, exports: [签名串…]}`。函数导出形如 `add(int, int): int`，值导出形如 `ANSWER = int`（供 IDE / 静态检查 / 未来 `load_pkg` 用） |
 | `modules.unload(mod)` | `(any) -> bool` | 从缓存移除并解除 GC 根引用；之后同字节再 load 会重新反序列化（全新模块、状态重置）。命中返回 `true`，未命中返回 `false` |
 | `modules.abi()` | `() -> int` | 当前运行时的模块 ABI 版本（`LENO_MODULE_ABI_VERSION`，当前 1） |
 
@@ -52,6 +53,10 @@ leno -m path/to/module.leno
   不报跨模块同名冲突）；运行期类型查找按 `owner` 限定优先，各用各的定义。
 - **异常**：`load_*` 遇到坏包/版本不符/ABI 不符抛错；`call` 调未导出项、实参不匹配或函数内部抛错
   均正常冒泡，可被 `try/catch` 捕获，捕获后 VM 状态正常。
+- **签名 manifest 的粒度（`modules.meta`）**：签名里的类型是**顶层 kind**（`int` / `string` / `array` /
+  `struct` …），不带聚合细节（如 `Array[int]` 只显示 `array`）——因为运行期 `ObjFunction.param_types /
+  return_types` 只存 `TypeKind`，完整类型文本在编译期 AST 侧。要完整类型文本需另存 manifest（见
+  `待办与路线图.md` 的「导出接口元数据」待办）。
 
 ## 示例
 

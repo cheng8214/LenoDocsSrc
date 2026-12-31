@@ -97,6 +97,11 @@
 <td>导出名列表（已初始化后的非空导出）</td>
 </tr>
 <tr>
+<td><code>modules.meta(mod)</code></td>
+<td><code>(any) -&gt; Dict[string,any]</code></td>
+<td>导出签名 manifest：<code>{name: 模块名, exports: [签名串…]}</code>。函数导出形如 <code>add(int, int): int</code>，值导出形如 <code>ANSWER = int</code>（供 IDE / 静态检查 / 未来 <code>load_pkg</code> 用）</td>
+</tr>
+<tr>
 <td><code>modules.unload(mod)</code></td>
 <td><code>(any) -&gt; bool</code></td>
 <td>从缓存移除并解除 GC 根引用；之后同字节再 load 会重新反序列化（全新模块、状态重置）。命中返回 <code>true</code>，未命中返回 <code>false</code></td>
@@ -127,6 +132,10 @@
   不报跨模块同名冲突）；运行期类型查找按 <code>owner</code> 限定优先，各用各的定义。</li>
 <li><strong>异常</strong>：<code>load_*</code> 遇到坏包/版本不符/ABI 不符抛错；<code>call</code> 调未导出项、实参不匹配或函数内部抛错
   均正常冒泡，可被 <code>try/catch</code> 捕获，捕获后 VM 状态正常。</li>
+<li><strong>签名 manifest 的粒度（<code>modules.meta</code>）</strong>：签名里的类型是<strong>顶层 kind</strong>（<code>int</code> / <code>string</code> / <code>array</code> /
+  <code>struct</code> …），不带聚合细节（如 <code>Array[int]</code> 只显示 <code>array</code>）——因为运行期 <code>ObjFunction.param_types /
+  return_types</code> 只存 <code>TypeKind</code>，完整类型文本在编译期 AST 侧。要完整类型文本需另存 manifest（见
+  <code>待办与路线图.md</code> 的「导出接口元数据」待办）。</li>
 </ul>
 <h2 id="示例">示例</h2>
 <pre><code class="language-leno">import modules
