@@ -33,10 +33,10 @@ export func csrf_field(CurrentUser u): string {
 //   博客已下线（2026-12-12：只留论坛，/blog* 302 到 /forum，RSS 改由 /forum/rss.xml 提供）。
 //   active 取值：home/apps/docs/api/forum/download。
 export func nav_bar(string active): string {
-    Array[string] names = ["首页", "作品", "文档", "API", "论坛", "下载"]
+    Array[string] names = ["首页", "作品", "文档", "API", "论坛", "包", "下载"]
     Array[string] hrefs = ["/index.html", "/apps.html", "/docs.html", "/api/reference",
-                           "/forum", "/download.html"]
-    Array[string] keys = ["home", "apps", "docs", "api", "forum", "download"]
+                           "/forum", "/packages", "/download.html"]
+    Array[string] keys = ["home", "apps", "docs", "api", "forum", "packages", "download"]
     Array[string] out = ["<nav class=\"tutorialbar\" aria-label=\"站点导航\"><div class=\"tb-inner\">"]
     var i = 0
     while i < names.len() {

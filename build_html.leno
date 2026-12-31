@@ -366,9 +366,9 @@ func tutorialbar(string base, string cur):string {
     //   资源中心（与「作品」「下载」重叠）不占导航位：入口在作品页底部与个人中心；
     //   源码页与更新记录同样不占位：入口在下载页「其它方式」/「这一版有什么」，首页另有门户卡；
     //   博客已下线（2026-12-12：只留论坛）。
-    Array[string] names = ["首页", "作品", "文档", "API", "论坛", "下载"]
+    Array[string] names = ["首页", "作品", "文档", "API", "论坛", "包", "下载"]
     Array[string] hrefs = ["index.html", "apps.html", "docs.html",
-                           "api/reference", "forum", "download.html"]
+                           "api/reference", "forum", "packages", "download.html"]
     var i = 0
     while i < names.len() {
         var cls = ""

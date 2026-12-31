@@ -248,6 +248,23 @@ A Leno package
 
 `info` 会列出每个版本的大小、sha256、发布时间与描述；被撤回的版本标记 `[已撤回]`。
 
+### 4.1 官网包页面与下载量（2026-12-31 新增）
+
+官网也可以直接浏览包、看下载量：
+
+- **包广场 `/packages`**：搜索包名/描述，可切换排序（最近更新 / 按下载量 / 按名称）；每项显示最新版本、作者、总下载次数、更新时间。
+- **包详情 `/packages/<包名>`**：描述、作者、许可证、更新时间，安装命令（`lenopm install <包名>`），总下载 / 今日 / 近 7 天，以及全部版本（版本号、大小、各版本下载量、发布时间、`已撤回` 标记）。
+- **我的包 `/me/packages`**（登录后）：只列出你发布的包，以及每个包和各版本的**总下载 / 今日 / 近 7 天**；用户主页 `/u/<id>` 也会公开显示"发布的包"。
+- **接口**：`GET /api/pm/mine`（`Authorization: Bearer <token>`，也接受网页登录 Cookie）返回
+  `{ok, user_id, username, role, packages:[{name, updated_at, download_count, today_downloads, week_downloads, versions:[{version, yanked, download_count, today_downloads, week_downloads, ...}]}]}`；
+  `/api/pm/search` 与 `/api/pm/packages/<name>` 也带 `download_count` / `today_downloads` / `week_downloads`，`/api/pm/search?sort=downloads` 可按下载量排序。
+
+**下载量怎么算**：
+
+- 只有 `GET` 下载归档才计数（`HEAD` 探测不计）；
+- 能识别客户端 IP 时（反代开启信任并带 `X-Forwarded-For`），**同 IP + 包 + 版本 + 同一天只记 1 次**，自己反复 `install` 不会把数字刷上去；看不到客户端 IP 时不去重（避免反代后全站被压成每天 1 次）；
+- 每次计数同时写入按天统计（今日 / 近 7 天）；2026-12-31 之前的历史计数只计入总量（`download_count`）。
+
 ---
 
 ## 5. 安装并在代码里使用

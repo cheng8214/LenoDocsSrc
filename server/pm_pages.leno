@@ -1,0 +1,201 @@
+// pm_pages.leno —— 官网包仓库页面（/packages、/packages/<name>、/me/packages）（2026-12-31）
+//   服务端渲染（与 accounts.me_page / profile.profile_page 同风格）；数据逻辑复用 pm.leno。
+//   包详情/列表的下载量：总下载（download_count）+ 今日 / 近 7 天（pm_download_daily）。
+import strings
+import times
+import "HTTP" as http
+import "db.leno" as store
+import "auth.leno" as auth
+import "views.leno" as ui
+import "site_config.leno" as cfgmod
+import "pm.leno" as pm
+use store.Database
+use auth.CurrentUser
+use cfgmod.SiteConfig
+
+func safe_url(string s): string {
+    string t = strings.trim(s)
+    if strings.starts_with(strings.to_lower(t), "http://") or strings.starts_with(strings.to_lower(t), "https://") {
+        return t
+    }
+    return ""
+}
+
+func is_true(any v): bool {
+    return v == true
+}
+
+func pkg_list_html(Array[Dict] pkgs): string {
+    if pkgs.len() == 0 { return "" }
+    Array[string] out = []
+    for pkgs to p {
+        string nm = store.str_field(p, "name", "")
+        string desc = store.str_field(p, "description", "")
+        string lv = store.str_field(p, "latest_version", "")
+        string lic = store.str_field(p, "license", "")
+        string owner = store.str_field(p, "owner", "")
+        int oid = store.int_field(p, "owner_id", 0)
+        int dl = store.int_field(p, "download_count", 0)
+        int up = store.int_field(p, "updated_at", 0)
+        string meta = "最新 v" + http.esc(lv)
+            + " · 下载 " + _str(dl) + " 次"
+            + (if lic != "" then " · " + http.esc(lic) else "")
+            + (if owner != "" then " · 作者 <a href=\"/u/" + _str(oid) + "\">" + http.esc(owner) + "</a>" else "")
+            + " · 更新 " + ui.fmt_time(up)
+        out.add("<li><a class=\"pf-row-title\" href=\"/packages/" + http.esc(nm) + "\">" + http.esc(nm) + "</a>"
+            + (if desc != "" then "<p class=\"pf-row-text\">" + http.esc(desc) + "</p>" else "")
+            + "<span class=\"pf-row-meta\">" + meta + "</span></li>")
+    }
+    return "<ul class=\"pf-list\">" + strings.join(out, "") + "</ul>"
+}
+
+// GET /packages —— 包列表（搜索 + 排序：最近更新 / 下载量 / 名称）
+export func packages_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    string q = strings.trim(http.query(req, "q", ""))
+    string sort = strings.to_lower(strings.trim(http.query(req, "sort", "updated")))
+    if sort != "downloads" and sort != "name" { sort = "updated" }
+    Array[Dict] pkgs = pm.list_packages(db, q, sort, 100)
+    string opt_updated = if sort == "updated" then " selected" else ""
+    string opt_dl = if sort == "downloads" then " selected" else ""
+    string opt_name = if sort == "name" then " selected" else ""
+    string form = "<form method=\"get\" action=\"/packages\" class=\"bbs-filter\">"
+        + "<input type=\"search\" name=\"q\" value=\"" + http.esc(q) + "\" placeholder=\"搜索包名 / 描述…\">"
+        + "<select name=\"sort\">"
+        + "<option value=\"updated\"" + opt_updated + ">最近更新</option>"
+        + "<option value=\"downloads\"" + opt_dl + ">按下载量</option>"
+        + "<option value=\"name\"" + opt_name + ">按名称</option>"
+        + "</select>"
+        + "<button class=\"community-btn primary\" type=\"submit\">搜索</button></form>"
+    string list_html = pkg_list_html(pkgs)
+    if list_html == "" {
+        list_html = "<p class=\"community-muted\">"
+            + (if q != "" then "没有匹配 “" + http.esc(q) + "” 的包。" else "还没有包发布。")
+            + "</p>"
+    }
+    string body = "<h1>包仓库</h1>"
+        + "<p class=\"community-muted\">用 <code>lenopm publish</code> 发布，<code>lenopm install &lt;包名&gt;</code> 安装；"
+        + "详情见 <a href=\"/lenopm包管理实战教程.html\">lenopm 包管理实战教程</a>。</p>"
+        + form + "<section class=\"community-card\">" + list_html + "</section>"
+    return http.html(ui.page("包仓库", body, u, "packages"))
+}
+
+// 版本列表（详情页 / 我的包共用）；mine=true 时版本行带各版本下载量
+func versions_html(Array[Dict] vers, bool mine): string {
+    if vers.len() == 0 { return "" }
+    Array[string] out = []
+    for vers to vr {
+        string ver = store.str_field(vr, "version", "")
+        bool yanked = is_true(vr.get("yanked", false))
+        int dl = store.int_field(vr, "download_count", 0)
+        int td = store.int_field(vr, "today_downloads", 0)
+        int wk = store.int_field(vr, "week_downloads", 0)
+        int cr = store.int_field(vr, "created_at", 0)
+        int sz = store.int_field(vr, "size_bytes", 0)
+        string meta = "下载 " + _str(dl) + " 次"
+        if mine {
+            meta += "（今日 " + _str(td) + " · 近 7 天 " + _str(wk) + "）"
+        }
+        if sz > 0 { meta += " · " + strings.fmt_size(sz) }
+        meta += " · 发布 " + ui.fmt_time(cr)
+        if yanked { meta += " · <span class=\"status-badge\">已撤回</span>" }
+        out.add("<li><span class=\"pf-row-title\">" + http.esc(ver) + "</span>"
+            + " <span class=\"pf-row-meta\">" + meta + "</span></li>")
+    }
+    return "<ul class=\"pf-list\">" + strings.join(out, "") + "</ul>"
+}
+
+// GET /packages/<name> —— 包详情
+export func package_page(Dict req, Database db, CurrentUser u, SiteConfig cfg, string name): Dict {
+    Dict p = pm.package_full(db, name)
+    if p.len() == 0 { return ui.not_found(u, "包") }
+    string nm = store.str_field(p, "name", "")
+    string desc = store.str_field(p, "description", "")
+    string lic = store.str_field(p, "license", "")
+    string home = safe_url(store.str_field(p, "homepage", ""))
+    string kw = store.str_field(p, "keywords", "")
+    string owner = store.str_field(p, "owner", "")
+    int oid = store.int_field(p, "owner_id", 0)
+    string lv = store.str_field(p, "latest_version", "")
+    int total = store.int_field(p, "download_count", 0)
+    int today = store.int_field(p, "today_downloads", 0)
+    int week = store.int_field(p, "week_downloads", 0)
+    int up = store.int_field(p, "updated_at", 0)
+    Array[Dict] vers = []
+    var vlist = p.get("versions") as Array
+    if vlist != null {
+        for vlist to vr {
+            var row = vr as Dict
+            if row == null { continue }
+            vers.add(row)
+        }
+    }
+    string owner_html = ""
+    if owner != "" { owner_html = "<a href=\"/u/" + _str(oid) + "\">" + http.esc(owner) + "</a>" }
+    string body = "<p class=\"community-muted\"><a href=\"/packages\">← 包仓库</a></p>"
+        + "<h1>" + http.esc(nm) + "</h1>"
+        + (if desc != "" then "<p>" + http.esc(desc) + "</p>" else "")
+        + "<section class=\"community-card\">"
+        + "<p class=\"pf-row-meta\">最新版本 <strong>v" + http.esc(lv) + "</strong>"
+        + (if owner_html != "" then " · 作者 " + owner_html else "")
+        + (if lic != "" then " · " + http.esc(lic) else "")
+        + " · 更新 " + ui.fmt_time(up) + "</p>"
+        + "<p>总下载 <strong>" + _str(total) + "</strong> 次"
+        + (if total > 0 then " · 今日 " + _str(today) + " · 近 7 天 " + _str(week) else "") + "</p>"
+        + "<p>安装：<code>lenopm install " + http.esc(nm) + "</code></p>"
+        + (if home != "" then "<p>主页：<a href=\"" + http.esc(home) + "\" rel=\"nofollow\">" + http.esc(home) + "</a></p>" else "")
+        + (if kw != "" then "<p class=\"community-muted\">关键词：" + http.esc(kw) + "</p>" else "")
+        + "</section>"
+        + "<section class=\"community-card\"><h2>版本（" + _str(vers.len()) + "）</h2>"
+        + (if vers.len() == 0 then "<p class=\"community-muted\">暂无版本。</p>" else versions_html(vers, false))
+        + "</section>"
+        + "<p class=\"community-muted\">所有者可以在本机用 <code>lenopm yank " + http.esc(nm) + "@&lt;版本&gt;</code> 撤回版本。</p>"
+    return http.html(ui.page(nm + " · 包", body, u, "packages"))
+}
+
+// GET /me/packages —— 我发布的包（登录后可见自己的包 + 总/今日/近7天下载量）
+export func my_packages_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): Dict {
+    if u.id == 0 { return ui.redirect_see_other("/login") }
+    Array[Dict] pkgs = pm.mine_data(db, u.id)
+    Array[string] cards = []
+    for pkgs to p {
+        string nm = store.str_field(p, "name", "")
+        string desc = store.str_field(p, "description", "")
+        string lv = store.str_field(p, "latest_version", "")
+        int total = store.int_field(p, "download_count", 0)
+        int today = store.int_field(p, "today_downloads", 0)
+        int week = store.int_field(p, "week_downloads", 0)
+        int up = store.int_field(p, "updated_at", 0)
+        Array[Dict] vers = []
+        var vlist = p.get("versions") as Array
+        if vlist != null {
+            for vlist to vr {
+                var row = vr as Dict
+                if row == null { continue }
+                vers.add(row)
+            }
+        }
+        string vhtml = versions_html(vers, true)
+        if vhtml == "" { vhtml = "<p class=\"community-muted\">暂无版本。</p>" }
+        cards.add("<section class=\"community-card\">"
+            + "<h2><a href=\"/packages/" + http.esc(nm) + "\">" + http.esc(nm) + "</a>"
+            + " <span class=\"community-muted\">v" + http.esc(lv) + "</span></h2>"
+            + (if desc != "" then "<p class=\"community-muted\">" + http.esc(desc) + "</p>" else "")
+            + "<p>总下载 <strong>" + _str(total) + "</strong> 次 · 今日 " + _str(today)
+            + " · 近 7 天 " + _str(week) + " · 更新 " + ui.fmt_time(up) + "</p>"
+            + vhtml + "</section>")
+    }
+    string list_html = ""
+    if cards.len() == 0 {
+        list_html = "<section class=\"community-card\"><p class=\"community-muted\">"
+            + "你还没有发布过包。可以用 <code>leno --init mypkg</code> 建骨架 → <code>lenopm publish</code> 发布，"
+            + "详见 <a href=\"/lenopm包管理实战教程.html\">lenopm 包管理实战教程</a>。</p></section>"
+    } else {
+        list_html = strings.join(cards, "")
+    }
+    string body = "<p class=\"community-muted\"><a href=\"/me\">← 个人中心</a> · <a href=\"/packages\">包仓库</a></p>"
+        + "<h1>我发布的包</h1>"
+        + "<p class=\"community-muted\">共 " + _str(pkgs.len()) + " 个包。下载量按 <strong>IP + 包 + 版本 + 天</strong> 去重（同一天多次安装只算一次），"
+        + "全部包总量还包含 2026-12-31 之前的历史计数。</p>"
+        + list_html
+    return http.html(ui.page("我发布的包", body, u, "packages"))
+}

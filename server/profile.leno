@@ -184,10 +184,41 @@ export func profile_page(Dict req, Database db, CurrentUser u, SiteConfig cfg): 
     string panel = "<p class=\"community-muted\">这里还没有内容。</p>"
     if pane.len() > 0 { panel = "<ul class=\"pf-list\">" + strings.join(pane, "") + "</ul>" }
 
+    // 发布的包（2026-12-31）：公开显示该用户已发布的包（按下载量排序，最多 10 个）
+    string pkgs_html = ""
+    try {
+        Array[Dict] prows = store.query(db,
+            "SELECT name,description,latest_version,download_count,updated_at FROM pm_packages"
+            + " WHERE owner_id=? ORDER BY download_count DESC, name ASC LIMIT 10", [uid])
+        if prows.len() == 0 {
+            pkgs_html = "<section class=\"community-card\"><h2>发布的包</h2>"
+                + "<p class=\"community-muted\">还没有发布包。</p></section>"
+        } else {
+            Array[string] lis = []
+            for prows to pr {
+                string pn = store.str_field(pr, "name", "")
+                string pv = store.str_field(pr, "latest_version", "")
+                int pdl = store.int_field(pr, "download_count", 0)
+                int pup = store.int_field(pr, "updated_at", 0)
+                string pd = store.str_field(pr, "description", "")
+                lis.add("<li><a class=\"pf-row-title\" href=\"/packages/" + http.esc(pn) + "\">" + http.esc(pn) + "</a>"
+                    + (if pd != "" then "<p class=\"pf-row-text\">" + http.esc(pd) + "</p>" else "")
+                    + "<span class=\"pf-row-meta\">v" + http.esc(pv) + " · 下载 " + _str(pdl)
+                    + " 次 · 更新 " + ui.fmt_time(pup) + "</span></li>")
+            }
+            pkgs_html = "<section class=\"community-card\"><h2>发布的包</h2>"
+                + "<ul class=\"pf-list\">" + strings.join(lis, "") + "</ul>"
+                + "<p class=\"community-muted\"><a href=\"/packages\">查看全部包 →</a></p></section>"
+        }
+    } catch e {
+        pkgs_html = ""
+    }
+
     string body = (if http.query(req, "saved", "") != "" then ui.ok_box("资料已保存。") else "")
         + head + stats
         + "<nav class=\"fh-tabs pf-tabs\">" + t1 + t2 + t3 + "</nav>"
         + "<section class=\"community-card\">" + panel + "</section>"
+        + pkgs_html
     return http.html(ui.page(name + " 的主页", body, u, "forum"))
 }
 

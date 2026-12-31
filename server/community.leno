@@ -13,6 +13,7 @@ import "profile.leno" as profile
 import "media.leno" as media
 import "site_config.leno" as cfgmod
 import "pm.leno" as pm
+import "pm_pages.leno" as pm_pages
 use store.Database
 use auth.CurrentUser
 use cfgmod.SiteConfig
@@ -37,6 +38,8 @@ export func handles(string path): bool {
     return path == "/api/me"
         // 包管理注册表 API：与社区共用会话/限流/SQLite；入口在 server/pm.leno
         or path == "/api/pm" or strings.starts_with(path, "/api/pm/")
+        // 包仓库页面（2026-12-31）：/packages、/packages/<name>、/me/packages
+        or path == "/packages" or strings.starts_with(path, "/packages/")
         // 博客已下线：仍要接住旧链接，统一 302 到论坛（不能落到静态 404）
         or path == "/blog" or strings.starts_with(path, "/blog/")
         or path == "/forum" or strings.starts_with(path, "/forum/")
@@ -80,6 +83,7 @@ export func dispatch(Dict req, Database db, CurrentUser u, SiteConfig cfg, strin
     }
     if path == "/me" and m == "GET" { return accounts.me_page(req, db, u, cfg) }
     if path == "/me/topics" and m == "GET" { return forum.my_topics_page(req, db, u, cfg) }
+    if path == "/me/packages" and m == "GET" { return pm_pages.my_packages_page(req, db, u, cfg) }
     if path == "/account/password" and m == "POST" { return accounts.password_post(req, db, u, cfg) }
     if path == "/account/notifications/read" and m == "POST" { return accounts.notices_read(req, db, u, cfg) }
     if path == "/api/me" and m == "GET" {
@@ -213,6 +217,14 @@ export func dispatch(Dict req, Database db, CurrentUser u, SiteConfig cfg, strin
             if m == "GET" { return forum.edit_page(req, db, u, cfg) }
             if m == "POST" { return forum.edit_post(req, db, u, cfg) }
         }
+    }
+
+    // 包仓库页面（2026-12-31）
+    if path == "/packages" and m == "GET" { return pm_pages.packages_page(req, db, u, cfg) }
+    if strings.starts_with(path, "/packages/") and m == "GET" {
+        Array[string] ps = strings.split(path, "/")
+        if seg(ps, 3) != "" { return not_found(u) }
+        return pm_pages.package_page(req, db, u, cfg, seg(ps, 2))
     }
 
     // 资源中心

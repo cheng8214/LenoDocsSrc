@@ -24,12 +24,16 @@
 //   POST /api/pm/login                       {username,password} → {token}
 //   POST /api/pm/logout                      撤销当前 token
 //   GET  /api/pm/whoami                      token 对应用户
+//   GET  /api/pm/mine                        我发布的包（含各版本下载量与今日/近 7 天）——2026-12-31
 //   POST /api/pm/publish                     multipart（含 archive 文件 + 元数据字段）
 //   POST /api/pm/yank                        {name,version} 撤回某个版本
+//   官网页面（server/pm_pages.leno）：/packages、/packages/<name>、/me/packages
 import strings
 import dirs
 import files
 import jsons
+import times
+import threads
 import "Crypto" as crypto
 import "HTTP" as http
 import "db.leno" as store
@@ -212,24 +216,54 @@ export func handle_ping(Dict req): Dict {
     return http.json({ok: true, service: "leno-pm", version: PM_API_VERSION})
 }
 
-export func handle_search(Dict req, Database db): Dict {
-    string q = strings.trim(http.query(req, "q", ""))
-    int limit = http.queryInt(req, "limit", 20)
+// 每线程首次用到下载统计表时建一次（CREATE TABLE IF NOT EXISTS，幂等）
+func ensure_stats(Database db) {
+    var ready = threads.local_get("pm.stats.ready", null)
+    if ready != null { return }
+    store.ensure_pm_stats(db)
+    threads.local_set("pm.stats.ready", 1)
+}
+
+// 近 N 天（含今天）的下载次数（来自 pm_download_daily；表还没建/查不到时返回 0）
+func downloads_since(Database db, int pid, string version, int days): int {
+    if days < 1 { days = 1 }
+    try {
+        string since = times.format(times.now() - (days - 1) * 86400, "%Y-%m-%d")
+        if version == "" {
+            return store.scalar(db,
+                "SELECT COALESCE(SUM(count),0) AS n FROM pm_download_daily WHERE package_id=? AND day>=?",
+                [pid, since])
+        }
+        return store.scalar(db,
+            "SELECT COALESCE(SUM(count),0) AS n FROM pm_download_daily WHERE package_id=? AND version=? AND day>=?",
+            [pid, version, since])
+    } catch e { return 0 }
+}
+
+// 列表排序白名单（用户传的 sort 不直接进 SQL）
+func order_sql(string sort): string {
+    string s = strings.to_lower(strings.trim(sort))
+    if s == "downloads" or s == "download" { return "ORDER BY p.download_count DESC, p.name ASC" }
+    if s == "name" { return "ORDER BY p.name ASC" }
+    return "ORDER BY p.updated_at DESC, p.name ASC"
+}
+
+// 包列表（供 API 与官网 /packages 页面共用）。sort: updated（默认）/ downloads / name
+export func list_packages(Database db, string q, string sort, int limit): Array[Dict] {
     if limit < 1 { limit = 1 }
     if limit > 100 { limit = 100 }
+    string cols = "SELECT p.name AS name, p.description AS description, p.latest_version AS latest_version,"
+        + " p.license AS license, p.download_count AS download_count, p.updated_at AS updated_at,"
+        + " p.owner_id AS owner_id, u.username AS owner"
+        + " FROM pm_packages p LEFT JOIN users u ON u.id=p.owner_id"
     Array[Dict] rows = []
     if q == "" {
-        rows = store.query(db,
-            "SELECT p.name,p.description,p.latest_version,p.license,p.download_count,p.updated_at,"
-            + "u.username AS owner FROM pm_packages p LEFT JOIN users u ON u.id=p.owner_id"
-            + " ORDER BY p.updated_at DESC, p.name ASC LIMIT ?", [limit])
+        rows = store.query(db, cols + " " + order_sql(sort) + " LIMIT ?", [limit])
     } else {
         string pat = "%" + like_escape(q) + "%"
         rows = store.query(db,
-            "SELECT p.name,p.description,p.latest_version,p.license,p.download_count,p.updated_at,"
-            + "u.username AS owner FROM pm_packages p LEFT JOIN users u ON u.id=p.owner_id"
-            + " WHERE (p.name LIKE ? ESCAPE '!' OR p.description LIKE ? ESCAPE '!')"
-            + " ORDER BY p.updated_at DESC, p.name ASC LIMIT ?", [pat, pat, limit])
+            cols + " WHERE (p.name LIKE ? ESCAPE '!' OR p.description LIKE ? ESCAPE '!') "
+            + order_sql(sort) + " LIMIT ?", [pat, pat, limit])
     }
     Array[Dict] items = []
     for rows to r {
@@ -239,12 +273,20 @@ export func handle_search(Dict req, Database db): Dict {
             latest_version: store.str_field(r, "latest_version", ""),
             license: store.str_field(r, "license", ""),
             owner: store.str_field(r, "owner", ""),
+            owner_id: store.int_field(r, "owner_id", 0),
             download_count: store.int_field(r, "download_count", 0),
             updated_at: store.int_field(r, "updated_at", 0)
         }
         items.add(item)
     }
-    return http.json({ok: true, packages: items})
+    return items
+}
+
+export func handle_search(Dict req, Database db): Dict {
+    string q = strings.trim(http.query(req, "q", ""))
+    int limit = http.queryInt(req, "limit", 20)
+    string sort = http.query(req, "sort", "updated")
+    return http.json({ok: true, packages: list_packages(db, q, sort, limit)})
 }
 
 func version_json(Dict r): Dict {
@@ -281,6 +323,8 @@ export func handle_package(Dict req, Database db, string name, string version): 
     }
     Array[Dict] vers = []
     for rows to r { vers.add(version_json(r)) }
+    ensure_stats(db)
+    int pid = store.int_field(p, "id", 0)
     return http.json({
         ok: true,
         name: store.str_field(p, "name", ""),
@@ -289,12 +333,114 @@ export func handle_package(Dict req, Database db, string name, string version): 
         homepage: store.str_field(p, "homepage", ""),
         keywords: store.str_field(p, "keywords", ""),
         owner: store.str_field(p, "owner", ""),
+        owner_id: store.int_field(p, "owner_id", 0),
         latest_version: store.str_field(p, "latest_version", ""),
         download_count: store.int_field(p, "download_count", 0),
+        today_downloads: downloads_since(db, pid, "", 1),
+        week_downloads: downloads_since(db, pid, "", 7),
         created_at: store.int_field(p, "created_at", 0),
         updated_at: store.int_field(p, "updated_at", 0),
         versions: vers
     })
+}
+
+// 包详情（含今日/近 7 天下载与全部版本）——供官网 /packages/<name> 页面用；不存在返回 {}
+export func package_full(Database db, string name): Dict {
+    if not valid_name(name) { return {} }
+    Dict p = store.one(db,
+        "SELECT p.*, u.username AS owner FROM pm_packages p"
+        + " LEFT JOIN users u ON u.id=p.owner_id WHERE p.name=?", [name])
+    if p.len() == 0 { return {} }
+    int pid = store.int_field(p, "id", 0)
+    Array[Dict] rows = store.query(db,
+        "SELECT version,description,authors,leno_version,dependencies,sha256,size_bytes,"
+        + "download_count,yanked,created_at FROM pm_versions WHERE package_id=?"
+        + " ORDER BY created_at DESC, id DESC", [pid])
+    Array[Dict] vers = []
+    for rows to r { vers.add(version_json(r)) }
+    ensure_stats(db)
+    return {
+        id: pid,
+        name: store.str_field(p, "name", ""),
+        description: store.str_field(p, "description", ""),
+        license: store.str_field(p, "license", ""),
+        homepage: store.str_field(p, "homepage", ""),
+        keywords: store.str_field(p, "keywords", ""),
+        owner: store.str_field(p, "owner", ""),
+        owner_id: store.int_field(p, "owner_id", 0),
+        latest_version: store.str_field(p, "latest_version", ""),
+        download_count: store.int_field(p, "download_count", 0),
+        today_downloads: downloads_since(db, pid, "", 1),
+        week_downloads: downloads_since(db, pid, "", 7),
+        created_at: store.int_field(p, "created_at", 0),
+        updated_at: store.int_field(p, "updated_at", 0),
+        versions: vers
+    }
+}
+
+// 某用户发布的全部包（官网 /me/packages 与 /api/pm/mine 共用）
+export func mine_data(Database db, int uid): Array[Dict] {
+    Array[Dict] out = []
+    if uid <= 0 { return out }
+    ensure_stats(db)
+    Array[Dict] pkgs = store.query(db,
+        "SELECT id,name,description,license,latest_version,download_count,created_at,updated_at"
+        + " FROM pm_packages WHERE owner_id=? ORDER BY updated_at DESC, name ASC", [uid])
+    for pkgs to p {
+        int pid = store.int_field(p, "id", 0)
+        Array[Dict] rows = store.query(db,
+            "SELECT version,download_count,yanked,created_at,size_bytes FROM pm_versions"
+            + " WHERE package_id=? ORDER BY created_at DESC, id DESC", [pid])
+        Array[Dict] vers = []
+        for rows to r {
+            string ver = store.str_field(r, "version", "")
+            Dict[string, any] v = {
+                version: ver,
+                download_count: store.int_field(r, "download_count", 0),
+                today_downloads: downloads_since(db, pid, ver, 1),
+                week_downloads: downloads_since(db, pid, ver, 7),
+                yanked: store.int_field(r, "yanked", 0) > 0,
+                created_at: store.int_field(r, "created_at", 0),
+                size_bytes: store.int_field(r, "size_bytes", 0)
+            }
+            vers.add(v)
+        }
+        Dict[string, any] item = {
+            id: pid,
+            name: store.str_field(p, "name", ""),
+            description: store.str_field(p, "description", ""),
+            license: store.str_field(p, "license", ""),
+            latest_version: store.str_field(p, "latest_version", ""),
+            download_count: store.int_field(p, "download_count", 0),
+            today_downloads: downloads_since(db, pid, "", 1),
+            week_downloads: downloads_since(db, pid, "", 7),
+            created_at: store.int_field(p, "created_at", 0),
+            updated_at: store.int_field(p, "updated_at", 0),
+            versions: vers
+        }
+        out.add(item)
+    }
+    return out
+}
+
+// GET /api/pm/mine —— 我发布的包（Bearer token 优先；也接受网页会话 Cookie）
+export func handle_mine(Dict req, Database db, CurrentUser u): Dict {
+    int uid = 0
+    string username = ""
+    string role = "user"
+    Dict tu = user_from_token(db, bearer_token(req))
+    if tu.len() > 0 {
+        uid = store.int_field(tu, "id", 0)
+        username = store.str_field(tu, "username", "")
+        role = store.str_field(tu, "role", "user")
+    } else if u.id > 0 {
+        uid = u.id
+        username = u.username
+        role = u.role
+    }
+    if uid == 0 { return err_json(401, "未登录或 token 无效") }
+    return http.json({ok: true, user_id: uid, username: username, role: role,
+                      packages: mine_data(db, uid)})
 }
 
 export func handle_download(Dict req, Database db, SiteConfig cfg, string name, string version): Dict {
@@ -310,10 +456,44 @@ export func handle_download(Dict req, Database db, SiteConfig cfg, string name, 
     string path = store.str_field(r, "file_path", "")
     if path == "" or not files.exists(path) { return err_json(404, "归档文件缺失，请联系管理员") }
     string data = _str(files.read(path))
-    store.exec(db, "UPDATE pm_versions SET download_count=download_count+1 WHERE id=?",
-        [store.int_field(r, "vid", 0)])
-    store.exec(db, "UPDATE pm_packages SET download_count=download_count+1 WHERE id=?",
-        [store.int_field(r, "pid", 0)])
+    // ★ 2026-12-31 下载计数口径（原来每次 GET/HEAD 都 +1，自己装两遍数字就涨）：
+    //   ① 只有 GET 计数（HEAD 是探测，不计）；
+    //   ② 能识别客户端 IP 时：同 IP + 包 + 版本 + 天 只记 1 次（pm_download_seen 去重）；
+    //      看不到客户端时**不去重**（否则反代后全站共用一个 IP，会被压成"每天 1 次"）；
+    //   ③ 每次真实计数顺带累加 pm_download_daily（今日/近 7 天展示数据）。
+    string m = strings.to_upper(_str(req.get("method", "GET")))
+    if m == "GET" {
+        int pid = store.int_field(r, "pid", 0)
+        int vid = store.int_field(r, "vid", 0)
+        ensure_stats(db)
+        string day = times.format(times.now(), "%Y-%m-%d")
+        bool count_it = true
+        var addr = auth.client_addr(req, cfg.trust_proxy, cfg.trusted_ip_header)
+        if addr["known"] as bool {
+            string iph = auth.client_ip_hash(req, cfg.trust_proxy, cfg.trusted_ip_header)
+            int seen = store.scalar(db,
+                "SELECT count(*) AS n FROM pm_download_seen"
+                + " WHERE package_id=? AND version=? AND day=? AND ip_hash=?",
+                [pid, version, day, iph])
+            if seen > 0 {
+                count_it = false
+            } else {
+                store.exec(db,
+                    "INSERT OR IGNORE INTO pm_download_seen(package_id,version,day,ip_hash) VALUES (?,?,?,?)",
+                    [pid, version, day, iph])
+            }
+        }
+        if count_it {
+            store.exec(db, "UPDATE pm_versions SET download_count=download_count+1 WHERE id=?", [vid])
+            store.exec(db, "UPDATE pm_packages SET download_count=download_count+1 WHERE id=?", [pid])
+            store.exec(db,
+                "INSERT OR IGNORE INTO pm_download_daily(package_id,version,day,count) VALUES (?,?,?,0)",
+                [pid, version, day])
+            store.exec(db,
+                "UPDATE pm_download_daily SET count=count+1 WHERE package_id=? AND version=? AND day=?",
+                [pid, version, day])
+        }
+    }
     Dict res = http.bytes(data, "application/gzip")
     Dict hs = {
         "Cache-Control": "no-cache",
@@ -569,6 +749,9 @@ export func dispatch(Dict req, Database db, CurrentUser u, SiteConfig cfg, strin
     }
     if path == "/api/pm/whoami" and m == "GET" {
         return handle_whoami(req, db)
+    }
+    if path == "/api/pm/mine" and m == "GET" {
+        return handle_mine(req, db, u)
     }
     if path == "/api/pm/publish" and m == "POST" {
         return handle_publish(req, db, cfg, ip_hash)

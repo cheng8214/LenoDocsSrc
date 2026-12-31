@@ -431,6 +431,28 @@ func migration_v8(Database db) {
     exec(db, "CREATE INDEX idx_pm_versions_pkg ON pm_versions(package_id, created_at)", [])
 }
 
+// 包下载统计表（2026-12-31）——**不升 SCHEMA_VERSION**：
+//   · 这两张表对旧程序完全无害（旧 exe 根本不读它们）；
+//   · 不升版本号是为了**可回滚**（migrate 遇到库版本 > 程序支持的版本会拒绝启动，
+//     一旦升到 9 就再也回不到旧 exe 了）。
+//   · 用 CREATE TABLE IF NOT EXISTS，由 pm.leno 在每线程首次用到时调一次。
+//   pm_download_daily：按天 × 包 × 版本累加（今日/近 7 天下载展示）；
+//   pm_download_seen ：同 IP + 包 + 版本 + 天 去重（避免自己重复 install 把数字刷上去）。
+export func ensure_pm_stats(Database db) {
+    exec(db, "CREATE TABLE IF NOT EXISTS pm_download_daily ("
+        + "package_id INTEGER NOT NULL,"
+        + "version TEXT NOT NULL,"
+        + "day TEXT NOT NULL,"
+        + "count INTEGER NOT NULL DEFAULT 0,"
+        + "PRIMARY KEY (package_id, version, day))", [])
+    exec(db, "CREATE TABLE IF NOT EXISTS pm_download_seen ("
+        + "package_id INTEGER NOT NULL,"
+        + "version TEXT NOT NULL,"
+        + "day TEXT NOT NULL,"
+        + "ip_hash TEXT NOT NULL,"
+        + "PRIMARY KEY (package_id, version, day, ip_hash))", [])
+}
+
 export func migrate(Database db): int {
     exec(db, "CREATE TABLE IF NOT EXISTS schema_migrations ("
         + "version INTEGER PRIMARY KEY, applied_at INTEGER NOT NULL, checksum TEXT NOT NULL DEFAULT '')", [])
