@@ -116,6 +116,42 @@ main() {
 }
 ```
 
+### `threads.select_channels(channels[, timeoutMs])` —— 多通道等待（★ 2027-01-01）
+
+同时等一组 Channel，**哪个先有数据就取哪个**：返回 `[该通道下标, 值]`（`Array[any]`），
+超时返回 `null`。用于"网络数据 + 控制消息"混在同一事件循环里的场景
+（事件循环这边用 `sockets.select`，那边用 `select_channels`）。
+
+**参数:**
+- `channels` (Array[Channel]): 要等待的通道列表（不能为空，元素必须是 Channel）
+- `timeoutMs` (int, 可选): 最多等多少毫秒；**不传或 <= 0 = 无限等待**
+
+**示例:**
+```leno
+import threads
+
+main() {
+    var ctrl = threads.channel(8)     // 控制消息
+    var data = threads.channel(8)     // 数据消息
+
+    // 等任意一个先到
+    var r = threads.select_channels([ctrl, data], 5000)
+    if r is Array {
+        var idx = _int(r[0])
+        var v = r[1]
+        print("通道 " + _str(idx) + " 先到: " + _str(v))
+    } else {
+        print("超时")
+    }
+}
+```
+
+**实现口径（先"能用"，以后再斟酌）：**
+- 轮询实现（1ms 步进 `try_receive`）：通道没有跨通道等待原语，先给够用的版本；
+  等待的通道很多（几百+）时建议把数据面收敛到更少的通道，或等它进事件循环；
+- ⚠ `try_receive` 用 null 表示"空" ⇒ 通道里传来的 `null` 值会被当成"还没数据"跳过
+  （要传 null 的场景请包一层，如传字符串 `"null"` 或一个标记 struct）。
+
 ### `threads.current_id()`
 
 当前 OS 线程 id（`int`）。**只用于诊断/日志**（分清是哪条 worker 打的行）——OS 会复用线程 id，

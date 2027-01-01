@@ -155,6 +155,11 @@ Socket udp = sockets.udp_bind("0.0.0.0", 9999)
 > ② POSIX 下 `fd >= FD_SETSIZE`（默认 1024）的 socket 会被**跳过**（`fd_set` 是位图，
 >    直接按 fd 数值定位）—— 进程打开的文件描述符很多时请留意，必要时提高 `FD_SETSIZE`。
 
+> **TLS 感知（2027-01-01）**：已用 `tls` 包过的 socket，其 SSL 解密缓冲里还有未取走的
+> 字节时（内核 fd 上暂时没有新字节），select 会**直接判为可读**，不再傻等内核 fd ——
+> 此前这种连接会让 select 一直不醒（要用 `tls.pending(sock)` 手动兜底）。
+> 详见 [module_tls.html](module_tls.html) 的「与 select 配合」一节。
+
 ```leno
 var ready = sockets.select(clients, 100)
 var i = 0
@@ -202,14 +207,17 @@ var addr_h  = sockets.ntohl(addr_be)     // 网络序 -> 主机序 (32位)
 
 实例方法通过 `sock.xxx()` 调用，操作具体的 Socket 连接。
 
-### `sock.send(data)`
+### `sock.send(data[, timeoutMs])`
 
 通过 TCP 连接发送数据。
 
 **参数**:
 - `data` (string): 要发送的数据
+- `timeoutMs` (int, 可选, 2027-01-01): 本次调用的显式超时（毫秒）。遇到发送缓冲满时
+  用 select 等可写到截止时刻，超时返回 `false`；**不传或 <= 0** 维持原行为
+  （阻塞 socket 永等、非阻塞 socket 有限自旋重试）
 
-**返回**: `bool` - 是否发送成功（**整段**写入成功才算 true）
+**返回**: `bool` - 是否发送成功（**整段**写入成功才算 true；显式超时到点返回 false）
 
 ```leno
 Socket conn = sockets.connect("127.0.0.1", 8080)
@@ -226,12 +234,16 @@ if conn != null {
 
 ---
 
-### `sock.recv(max_bytes)`
+### `sock.recv(max_bytes[, timeoutMs])`
 
 从 TCP 连接接收数据。
 
 **参数**:
 - `max_bytes` (int): 最大接收字节数（最大 65536）
+- `timeoutMs` (int, 可选, 2027-01-01): 本次调用的显式超时（毫秒）。先 select 等可读到
+  截止时刻，到点没数据返回 `null`（`sock.error()` 给超时码）；**不传或 <= 0** 维持原行为
+  （阻塞 socket 听 `set_timeout` 的 SO_RCVTIMEO、非阻塞 socket 立即返回 null）。
+  显式超时返回后 socket **仍可继续使用**（已测）。
 
 **返回**: 
 - 成功: 接收到的字符串数据
@@ -443,6 +455,11 @@ conn.close()
 - `max_bytes` (int): 最大接收字节数（最大 65536）
 
 **返回**: `Future` - 在 async 函数中 `await sock.arecv(1024)` 的结果为 `string|null`
+
+> **TLS socket 支持（2027-01-01）**：已用 `tls.client / tls.server` 包过的 socket
+> 也可以 `arecv`（事件循环里走 SSL_read 推进；解密缓冲里有数据会立即完成）。
+> 2026-12-31 首版曾对此直接报错，现已支持 —— 配合 `tls.aclient / tls.aserver`
+> 可以写纯 async 的 TLS 服务，见 [module_tls.html](module_tls.html)。
 
 > ⚠ **误用会抛错（2026-11-14 起）**：不在 `async` 函数里调用、或对**监听 socket** /
 > **未连接 socket** 调用 `arecv`，都会直接报错。此前监听 socket 那条会静默返回 `null`
@@ -1296,8 +1313,8 @@ sock.send("")  // 返回 true，但不发送任何 TCP 数据
 
 | 方法 | 参数 | 返回 | 说明 |
 |------|------|------|------|
-| `sock.send(data)` | string | bool | TCP 发送 |
-| `sock.recv(max)` | int | string\|null | TCP 接收 |
+| `sock.send(data[, timeoutMs])` | string, int? | bool | TCP 发送（2027-01-01：可选 per-call 超时） |
+| `sock.recv(max[, timeoutMs])` | int, int? | string\|null | TCP 接收（2027-01-01：可选 per-call 超时） |
 | `sock.close()` | - | null | 关闭连接 |
 | `sock.accept()` | - | Socket\|null | 接受连接（服务器，阻塞） |
 | `sock.sendto(data, addr, port)` | string, string, int | bool | UDP 发送 |

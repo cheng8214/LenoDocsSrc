@@ -16,10 +16,13 @@ leno -m --module-version=1.2.3 path/to/module.leno   # 写入版本号（modules
 
 - 与 `import` 走同一条模块编译路径（模块模式语义分析 + `codegen_module`），依赖模块递归内联进同一个包；
 - 输出 `<module>.lenm`，文件头为 `LENM` + 版本三元组（包格式 / 字节码/序列化版本 / 模块 ABI）
-  + **版本字符串**（v2 起），后接一个完整 `ObjModule` 序列化体（globals / exports / native_imports / init_chunk / export_mappings）；
+  + **body 校验和**（v3 起，2027-01-01）+ **版本字符串**（v2 起），后接一个完整 `ObjModule` 序列化体（globals / exports / native_imports / init_chunk / export_mappings）；
 - 包内模块的 `source_path` 自动加 `bundle://<id>/` 命名空间，避免与宿主同名模块/类型冲突；
 - **旧 `.lenm` 与运行时版本不一致时会拒载**（fail-closed），升级 LenoLang 后需重新 `-m`。
-  包格式 v2（2026-12-31）加了 header 版本字符串 ⇒ v1 的 `.lenm` 需用新编译器重编。
+  包格式 v3（2027-01-01）在 header 加了 **8 字节 FNV-1a64 body 校验和**（覆盖版本串 + body 全部字节），
+  截断 / 磁盘损坏 / 中间字节翻转的包在 `verify` / 任何加载入口都会被拒
+  （报「模块包校验和不符」）—— 压测发现无校验和时这类损坏能被静默接受 ✗。
+  包格式 v2（2026-12-31）加了 header 版本字符串 ⇒ **v1 / v2 的 `.lenm` 都需用新编译器重编**（fail-closed）。
 
 ## API 总表
 
@@ -35,7 +38,7 @@ leno -m --module-version=1.2.3 path/to/module.leno   # 写入版本号（modules
 | `modules.exports(mod)` | `(any) -> Array[string]` | 导出名列表（已初始化后的非空导出） |
 | `modules.meta(mod)` | `(any) -> Dict[string,any]` | 导出签名 manifest：`{name, version, exports: [签名串…]}`。函数导出形如 `add(int, int): int`，值导出形如 `ANSWER = int`（供 IDE / 静态检查 / 未来 `load_pkg` 用） |
 | `modules.version(mod)` | `(any) -> string` | `.lenm` header 里的版本字符串（`-m --module-version=X` 写入）；旧包 / 未传版本给 `""` |
-| `modules.unload(mod)` | `(any) -> bool` | 从缓存移除并解除 GC 根引用；之后同字节再 load 会重新反序列化（全新模块、状态重置）。命中返回 `true`，未命中返回 `false` |
+| `modules.unload(mod)` | `(any) -> bool` | 从缓存移除并解除 GC 根引用；之后同字节再 load 会重新反序列化（全新模块、状态重置）。命中返回 `true`，未命中返回 `false`。卸载前会先调用模块的 `_unload()` 钩子（见下） |
 | `modules.abi()` | `() -> int` | 当前运行时的模块 ABI 版本（`LENO_MODULE_ABI_VERSION`，当前 1） |
 
 ## 约束与语义
@@ -61,6 +64,22 @@ leno -m --module-version=1.2.3 path/to/module.leno   # 写入版本号（modules
   `struct` …），不带聚合细节（如 `Array[int]` 只显示 `array`）——因为运行期 `ObjFunction.param_types /
   return_types` 只存 `TypeKind`，完整类型文本在编译期 AST 侧。要完整类型文本需另存 manifest（见
   `待办与路线图.md` 的「导出接口元数据」待办）。
+### 卸载钩子 `_unload`（★ 2027-01-01）
+
+模块导出了 `_unload()` 时，`modules.unload(mod)` 会**先调用它**再做缓存移除：
+
+```leno
+// 插件里：清理 listener / 线程 / 临时文件
+export func _unload() {
+    listener.close()
+    files.delete(dirs.join(_tmpdir(), "my_plugin_state.json"))
+}
+```
+
+- 钩子抛错**不阻断卸载**（异常会被清掉继续）：坏插件的清理失败不能卡死宿主的资源回收；
+- 反过来，钩子是同步调用 —— 不要在钩子里做强同步等待（尽快返回）；
+- 没导出 `_unload` 的模块行为不变（直接卸载；持有 socket 等资源的靠 GC 终结器兜底）。
+
 - **字节码校验（2026-12-31 起更严）**：每个 chunk 的最后一条指令必须是终止类
   （`return` / `OP_TAIL_CALL` / `OP_THROW` / 无条件跳转 `OP_JMP`、`OP_FIN_GOTO`），
   否则 `verify` / 加载直接拒绝（把末尾 `return` 改掉的损坏包不会再通过校验后在执行时越过

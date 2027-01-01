@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="favicon.png" type="image/png">
+<meta property="og:image" content="assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<title>tls 模块 —— TLS 客户端 / 服务端 / SNI 探测 · Leno</title>
+<meta name="description" content="2026-12-31 新增的 内置 模块（import tls，随解释器分发，不需要安装模块包）。">
+<meta property="og:title" content="tls 模块 —— TLS 客户端 / 服务端 / SNI 探测 · Leno">
+<meta property="og:description" content="2026-12-31 新增的 内置 模块（import tls，随解释器分发，不需要安装模块包）。">
+<link rel="canonical" href="https://s4.v100.vip:19416/module_tls.html">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<script charset="utf-8" src="assets/doc-titles.js" defer></script>
+<script charset="utf-8" src="assets/app.js" defer></script>
+</head><body data-doc="module_tls.html">
+<header class="topbar">
+  <button id="btn-menu" class="menu-btn" title="打开全站目录" aria-label="打开全站目录">☰</button>
+  <a class="brand" href="index.html"><img class="brand-logo" src="favicon.png" alt="">Leno</a>
+  <div class="searchbox">
+    <input id="q" type="search" placeholder="搜索全部文档（/ 聚焦）…" autocomplete="off" spellcheck="false">
+    <div id="results" class="results"></div>
+  </div>
+  <span class="tools">
+  <button id="btn-theme" title="切换深浅主题">◐</button>
+  <button id="btn-wide" title="切换阅读宽度">⇔</button>
+  <button id="btn-fs-down" title="缩小字号">A−</button>
+  <button id="btn-fs-up" title="放大字号">A+</button>
+</span>
+  <span class="crumb"><a href="index.html">首页</a><span class="sep">/</span><a href="index.html">02 模块 API 参考</a><span class="sep">/</span><span class="here">tls 模块 —— TLS 客户端 / 服务端 / SNI 探测</span></span>
+</header>
+<nav class="tutorialbar" aria-label="站点导航"><div class="tb-inner"><a href="index.html">首页</a><a href="apps.html">作品</a><a href="docs.html" class="on">文档</a><a href="api/reference">API</a><a href="forum">论坛</a><a href="packages">包</a><a href="download.html">下载</a></div></nav>
+
+<div class="layout">
+  <nav class="nav" id="nav" aria-label="全站文档目录"><div class="side-title">全站目录</div><details><summary>01 入门 · 先读这些 <span style="color:var(--muted);font-weight:400">14</span></summary><div class="nv-group"><a href="Leno零基础入门.html">Leno零基础入门</a><a href="安装与第一个项目.html">安装与第一个项目</a><a href="常见任务cookbook.html">常见任务cookbook</a><a href="示例程序导览.html">示例程序导览</a><a href="Leno入门篇.html">Leno入门篇</a><a href="Leno进阶篇.html">Leno进阶篇</a><a href="Leno参考篇.html">Leno参考篇</a><a href="Leno入门教程.html">Leno入门教程</a><a href="FAQ.html">常见问题</a><a href="idioms.html">惯用写法速查</a><a href="语言陷阱速查.html">语言陷阱速查</a><a href="Leno_规范草稿.html">Leno_规范草稿</a><a href="区间口径约定.html">区间口径约定</a><a href="Leno语法对照_Python_JS_Go.html">Leno 对照 Python / JS / Go</a></div></details><details open><summary>02 模块 API 参考 <span style="color:var(--muted);font-weight:400">23</span></summary><div class="nv-group"><a href="module_arrays.html">arrays 模块 API</a><a href="module_asyncs.html">asyncs 模块 API</a><a href="module_bytes.html">bytes 模块 API</a><a href="module_cstructs.html">cstructs 模块 API</a><a href="module_dicts.html">dicts 模块 API</a><a href="module_dirs.html">dirs 模块 API</a><a href="module_ffi_api.html">ffi 模块 API</a><a href="module_files.html">files 模块 API</a><a href="module_io.html">io 模块 API</a><a href="module_jsons.html">jsons 模块 API</a><a href="module_maths.html">maths 模块 API</a><a href="module_modules.html">modules 模块 API</a><a href="module_rands.html">rands 模块 API</a><a href="module_reflect.html">reflect 模块 API</a><a href="module_regexs.html">regexs 模块 API</a><a href="module_sockets.html">sockets 模块 API</a><a href="module_strings.html">strings 模块 API</a><a href="module_sys.html">sys 模块 API</a><a href="module_threads_api.html">threads 模块 API</a><a href="module_times.html">times 模块 API</a><a href="module_tls.html" class="active" aria-current="page">tls 模块 API</a><a href="module_types.html">types 模块 API</a><a href="module_web.html">web 模块 API</a></div></details><details><summary>03 使用指南 <span style="color:var(--muted);font-weight:400">12</span></summary><div class="nv-group"><a href="FFI使用指南.html">FFI使用指南</a><a href="包管理与安装使用指南.html">Leno 包管理与安装使用指南</a><a href="frozen使用指南.html">frozen使用指南</a><a href="import使用指南.html">import 使用指南</a><a href="threads使用指南.html">threads使用指南</a><a href="单文件打包使用指南.html">单文件打包使用指南</a><a href="并发选择指引.html">并发选择指引</a><a href="布局配方.html">布局配方</a><a href="lenopm包管理实战教程.html">lenopm 包管理实战教程</a><a href="Leno跨模块clib开发经验.html">Leno跨模块clib开发经验</a><a href="加密算法示例指南.html">加密算法示例指南</a><a href="cstruct内存布局与ABI对齐.html">C 结构体布局与 ABI 对齐（进阶）</a></div></details><details><summary>04 语言设计与实现 <span style="color:var(--muted);font-weight:400">12</span></summary><div class="nv-group"><a href="F2_非可空与可空类型设计.html">非可空与可空类型设计（F2）</a><a href="类型收窄与绑定语法改进.html">类型收窄与绑定语法改进</a><a href="解构语法实现文档.html">解构语法实现文档</a><a href="enum载荷_设计草案.html">enum 载荷（已实现）</a><a href="注解系统与optkeys设计草案.html">注解系统与 @optkeys（已实现）</a><a href="struct 里const可行性.html">struct 中 const 的可行性</a><a href="struct_extend_设计草案.html">struct 继承设计草案</a><a href="cstruct_packed_align_设计文档.html">C 结构体对齐与 packed 设计</a><a href="错误与空值契约.html">错误与空值契约</a><a href="单一事实来源与重复实现收敛.html">单一事实来源与重复实现收敛</a><a href="寄存式与栈式的差异清单.html">寄存式与栈式的差异清单</a><a href="错误堆栈追踪改进方案.html">错误堆栈追踪改进方案</a></div></details><details><summary>05 GUI · 平台 <span style="color:var(--muted);font-weight:400">15</span></summary><div class="nv-group"><a href="LenoSDL3_Card卡片控件设计文档.html">LenoSDL3_Card卡片控件设计文档</a><a href="archive/LenoSDL3_Table方法表断裂编译器bug排查记录.html">LenoSDL3_Table方法表断裂编译器bug排查记录</a><a href="LenoSDL3_三个疑难排查复盘.html">LenoSDL3_三个疑难排查复盘</a><a href="扩展模块/LenoSDL3_常用API与易踩坑速查.html">LenoSDL3_常用API与易踩坑速查</a><a href="archive/LenoSDL3_打包后窗口句柄下发静默失效排查记录.html">LenoSDL3_打包后窗口句柄下发静默失效排查记录</a><a href="扩展模块/LenoSDL3_控件优化清单.html">LenoSDL3_控件优化清单</a><a href="LenoSDL3_控件实战教程.html">LenoSDL3_控件实战教程</a><a href="LenoSDL3_窗口与控件参考.html">LenoSDL3_窗口与控件参考</a><a href="archive/LenoSDL3_裁剪过多导致闪烁排查记录.html">LenoSDL3_裁剪过多导致闪烁排查记录</a><a href="LenoSDL3像素直写渲染优化.html">LenoSDL3像素直写渲染优化</a><a href="Android正经App路线.html">Android正经App路线</a><a href="archive/Android能力实测_2026-11-18.html">Android能力实测_2026-11-18</a><a href="LenoWeb能力缺口与修复路线.html">LenoWeb能力缺口与修复路线</a><a href="扩展模块/LenoWeb.html">Web · HTTP/HTML/爬虫</a><a href="archive/LenoNet_崩溃问题排查记录.html">LenoNet_崩溃问题排查记录</a></div></details><details><summary>06 案例 · 真实项目 <span style="color:var(--muted);font-weight:400">21</span></summary><div class="nv-group"><a href="案例/Aria.html">Aria</a><a href="案例/AriaDeployd.html">AriaDeployd</a><a href="案例/CacheSweep.html">CacheSweep</a><a href="案例/LenoCleaner.html">LenoCleaner</a><a href="案例/LenoDumate.html">LenoDumate</a><a href="案例/LenoGame.html">LenoGame</a><a href="案例/LenoMusic.html">LenoMusic</a><a href="案例/LenoTrae.html">LenoTrae</a><a href="案例/LenoWorkBuddy.html">LenoWorkBuddy</a><a href="案例/Screenshot.html">Screenshot</a><a href="案例/SignInHub.html">SignInHub</a><a href="案例/游戏-五子棋.html">五子棋</a><a href="案例/游戏-俄罗斯方块.html">俄罗斯方块</a><a href="案例/游戏-塔防.html">塔防</a><a href="案例/游戏-扫雷.html">扫雷</a><a href="案例/游戏-植物大战僵尸.html">植物大战僵尸（完整版）</a><a href="案例/游戏-植物大战僵尸测试版.html">植物大战僵尸（测试版）</a><a href="案例/_总览.html">真实项目案例总览</a><a href="案例/游戏-超级玛丽.html">超级玛丽</a><a href="案例/游戏-飞机大战.html">飞机大战</a><a href="案例/游戏-鹈鹕动画.html">鹈鹕动画</a></div></details><details><summary>07 开发台账 <span style="color:var(--muted);font-weight:400">7</span></summary><div class="nv-group"><a href="待办与路线图.html">待办与路线图</a><a href="待修_2026-11-17_实测发现.html">待修_2026-11-17_实测发现</a><a href="待修_编译与语义问题.html">待修_编译与语义问题</a><a href="类型可见性与use逃生阀修复追踪.html">类型可见性与use逃生阀修复追踪</a><a href="线程并发能力修复追踪.html">线程并发能力修复追踪</a><a href="Leno语言改进建议.html">Leno语言改进建议</a><a href="语言摩擦与隐式契约清单.html">语言摩擦与隐式契约清单</a></div></details><details><summary>08 扩展模块（独立包） <span style="color:var(--muted);font-weight:400">32</span></summary><div class="nv-group"><a href="扩展模块/LenoCLI.html">CLI · 命令行解析</a><a href="扩展模块/LenoCSV.html">CSV · 表格读写</a><a href="扩展模块/LenoCompress.html">Compress · 压缩</a><a href="扩展模块/LenoConfig.html">Config · 配置读取</a><a href="扩展模块/LenoContainers.html">Containers · 栈/队列/LRU</a><a href="扩展模块/LenoCrypto.html">Crypto · 加密</a><a href="扩展模块/LenoFS.html">FS · 文件系统/目录监控</a><a href="扩展模块/LenoGlob.html">Glob · 通配匹配</a><a href="扩展模块/LenoHTTP.html">HTTP · 服务端</a><a href="扩展模块/LenoHack.html">LenoHack</a><a href="扩展模块/LenoHw.html">LenoHw</a><a href="扩展模块/LenoImage.html">LenoImage</a><a href="扩展模块/LenoMarkdown.html">LenoMarkdown</a><a href="扩展模块/LenoMusic.html">LenoMusic</a><a href="扩展模块/LenoTar.html">LenoTar</a><a href="扩展模块/LenoTemplate.html">LenoTemplate</a><a href="扩展模块/LenoValidate.html">LenoValidate</a><a href="扩展模块/LenoWin32.html">LenoWin32</a><a href="扩展模块/LenoZlib.html">LenoZlib</a><a href="扩展模块/LenoLog.html">Log · 日志</a><a href="扩展模块/LenoMIME.html">MIME · 文件类型识别</a><a href="扩展模块/LenoQR.html">QR · 二维码</a><a href="扩展模块/LenoResult.html">Result · 错误与空值</a><a href="扩展模块/LenoSDL3.html">SDL3 · GUI 渲染</a><a href="扩展模块/LenoStats.html">Stats · 统计</a><a href="扩展模块/LenoSys.html">Sys · 系统/磁盘/进程</a><a href="扩展模块/LenoTUI.html">TUI · 终端输出</a><a href="扩展模块/LenoUUID.html">UUID · 唯一 ID</a><a href="扩展模块/LenoXLSX.html">XLSX · Excel</a><a href="扩展模块/LenoZip.html">Zip · 归档</a><a href="扩展模块/LenoSqlite.html">sqlite3 · 数据库</a><a href="扩展模块/_总览.html">扩展模块总览</a></div></details><details><summary>09 性能 · 排查 · 历史 <span style="color:var(--muted);font-weight:400">32</span></summary><div class="nv-group"><a href="archive/FFI优化方案.html">FFI优化方案</a><a href="archive/GC与分配优化.html">GC与分配优化</a><a href="archive/JIT安全点与去优化_参考实现调研.html">JIT安全点与去优化_参考实现调研</a><a href="archive/JIT实现与调试记录.html">JIT实现与调试记录</a><a href="archive/JIT模块调用优化与bailout排查记录.html">JIT模块调用优化与bailout排查记录</a><a href="archive/JIT闭包与upvalue设计_R5.html">JIT闭包与upvalue设计_R5</a><a href="LENB-format-reverse-notes.html">LENB 格式逆向笔记</a><a href="archive/leno对比.html">Leno vs Python（早期对比 · 已归档）</a><a href="archive/Leno报错提示改进计划.html">Leno报错提示改进计划</a><a href="archive/Leno真实项目可用性评估_2026-11-08.html">Leno真实项目可用性评估_2026-11-08</a><a href="archive/VM字节码校验与崩溃防护设计方案.html">VM字节码校验与崩溃防护设计方案</a><a href="VM自证与语言债_路线_2026-11.html">VM自证与语言债_路线_2026-11</a><a href="async_await入门指南.html">async / await 入门指南</a><a href="archive/代码生成性能排查记录.html">代码生成性能排查记录</a><a href="archive/优化方案_内存态序列化运行.html">优化方案_内存态序列化运行</a><a href="archive/内联器崩溃排查记录.html">内联器崩溃排查记录</a><a href="archive/函数调用性能优化_调用帧与多返回值解构.html">函数调用性能优化_调用帧与多返回值解构</a><a href="archive/多线程struct与模块全局变量问题记录.html">多线程struct与模块全局变量问题记录</a><a href="大对象零拷贝共享设计.html">大对象零拷贝共享设计</a><a href="archive/字节码优化分析.html">字节码优化分析</a><a href="archive/字节码融合指令优化_光线追踪对象版.html">字节码融合指令优化_光线追踪对象版</a><a href="archive/密集数据与FFI能力评估_2026-11-11.html">密集数据与FFI能力评估_2026-11-11</a><a href="archive/性能_分支与枚举.html">性能_分支与枚举</a><a href="archive/性能优化记录.html">性能优化记录</a><a href="archive/性能测试总结_Leno_vs_Python.html">性能测试总结_Leno_vs_Python</a><a href="archive/易用性痛点（TraeSign 移植实录）.html">易用性痛点（TraeSign 移植实录）</a><a href="archive/枚举求值与模块符号表问题.html">枚举求值与模块符号表问题</a><a href="archive/移植音乐下载器实录与待办.html">移植音乐下载器实录与待办</a><a href="窥孔优化复盘.html">窥孔优化复盘</a><a href="编译器崩溃排查手册.html">编译器崩溃排查手册</a><a href="语法改进建议_2026-11-02.html">语法改进建议_2026-11-02</a><a href="archive/语言与框架问题_Aria实战_2026-10-31.html">语言与框架问题_Aria实战_2026-10-31</a></div></details></nav>
+  <main class="content" id="top"><div class="posthead"><span class="ph-cat">02 模块 API 参考</span><h1>tls 模块 —— TLS 客户端 / 服务端 / SNI 探测</h1><p class="ph-lead">2026-12-31 新增的 内置 模块（import tls，随解释器分发，不需要安装模块包）。</p><div class="ph-meta"><span>适用 v0.5.5</span></div></div><h1 id="tls-模块-tls-客户端-服务端-sni-探测">tls 模块 —— TLS 客户端 / 服务端 / SNI 探测</h1>
+<p>2026-12-31 新增的<strong>内置</strong>模块（<code>import tls</code>，随解释器分发，不需要安装模块包）。
+此前 Leno 只有明文 socket（<code>sockets</code>）和 HTTPS 客户端（<code>LenoWeb</code> 走 libcurl），
+缺的是通用 TLS 通道 —— 尤其是<strong>服务端 TLS</strong>：本地 HTTPS 代理 / MITM 必须自己终结 TLS
+（浏览器直连 <code>127.0.0.1:443</code> 时没有 CONNECT 头，只能本机出示证书、解开 TLS 再转发上游）。</p>
+<p>设计：TLS 状态（<code>SSL*</code> / <code>SSL_CTX*</code>）挂在现有 <strong>Socket</strong> 对象上 —— <code>tls.client / tls.server</code>
+之后，<code>sock.send / recv / close / shutdown</code> 透明走 SSL，调用方代码与明文 socket 完全一样
+（Python <code>ssl.wrap_socket</code> 的思路）。不需要一套并行的 TlsSocket API。</p>
+<pre><code class="language-leno">import sockets
+import tls
+</code></pre>
+<h2 id="openssl-的加载-无需安装-无需编译期链接">OpenSSL 的加载（无需安装、无需编译期链接）</h2>
+<p>OpenSSL 在<strong>运行期动态加载</strong>（LoadLibrary / dlopen，编译时不链接、不需要 openssl 头文件）。
+查找顺序：</p>
+<ol>
+<li>环境变量 <code>LENO_OPENSSL_DIR</code>（指到含 <code>libssl-3-x64.dll</code> 的目录）；</li>
+<li>exe 所在目录及其 <code>bin / lib / openssl / openssl\bin</code> 子目录（单文件打包把 DLL 放 exe 旁即可）；</li>
+<li><code>PATH</code> 里的每个目录（装了 Git for Windows 的机器通常直接命中 <code>mingw64\bin</code>）；</li>
+<li>Git for Windows / msys64 / OpenSSL-Win64 的常见安装位置兜底；</li>
+<li>最后交给系统搜索（PATH 里确实没有时）。</li>
+</ol>
+<ul>
+<li>兼容 OpenSSL 3 与 1.1 的常见文件名（<code>libssl-3-x64.dll</code> / <code>libssl-1_1-x64.dll</code> /
+  Linux 的 <code>libssl.so.3</code> 等）；</li>
+<li>找不到时模块仍可 import：<code>tls.available()</code> 返回 <code>false</code>，真正调用时抛出带查找指引的清晰错误；</li>
+<li>单文件打包（<code>-p --onefile</code>）不捆绑 OpenSSL：目标机有 Git for Windows 或把 DLL 放 exe 旁即可。</li>
+</ul>
+<h2 id="api-总表">API 总表</h2>
+<table>
+<thead>
+<tr>
+<th>方法</th>
+<th>签名</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tls.available()</code></td>
+<td><code>() -&gt; bool</code></td>
+<td>OpenSSL 是否加载成功</td>
+</tr>
+<tr>
+<td><code>tls.version()</code></td>
+<td><code>() -&gt; string</code></td>
+<td>OpenSSL 版本串（未加载为 <code>""</code>）</td>
+</tr>
+<tr>
+<td><code>tls.client(sock, host, verify, caFile, timeoutMs)</code></td>
+<td><code>(Socket, string, bool?, string?, int?) -&gt; Socket|null</code></td>
+<td>客户端握手（阻塞）。<code>host</code> 同时用于 SNI 与证书主机名校验；返回<strong>同一个 socket</strong>（已包 TLS），失败返回 <code>null</code></td>
+</tr>
+<tr>
+<td><code>tls.server(sock, certPem, keyPem, timeoutMs)</code></td>
+<td><code>(Socket, string, string, int?) -&gt; Socket|null</code></td>
+<td>服务端握手（内存 PEM；<strong>只取第一张证书</strong> ⇒ 需要中间证书链用 <code>serverFile</code>）</td>
+</tr>
+<tr>
+<td><code>tls.serverFile(sock, certFile, keyFile, timeoutMs)</code></td>
+<td><code>(Socket, string, string, int?) -&gt; Socket|null</code></td>
+<td>服务端握手（磁盘 PEM 文件，<code>use_certificate_chain_file</code> 支持证书链）</td>
+</tr>
+<tr>
+<td><code>tls.peekSni(sock, timeoutMs)</code></td>
+<td><code>(Socket, int?) -&gt; string|null</code></td>
+<td><strong>不消费数据</strong>地窥探 ClientHello 里的 SNI：小写域名 / <code>""</code>（非 TLS 或无 SNI）/ <code>null</code>（超时）。MITM 选证书的第一步</td>
+</tr>
+<tr>
+<td><code>tls.aclient(sock, host, verify, caFile)</code></td>
+<td><code>(Socket, string, bool?, string?) -&gt; Future</code></td>
+<td>异步客户端握手（只能 async 里 <code>await</code>；配合 <code>sockets.aconnect</code>）</td>
+</tr>
+<tr>
+<td><code>tls.aserver(sock, certPem, keyPem)</code></td>
+<td><code>(Socket, string, string) -&gt; Future</code></td>
+<td>异步服务端握手（配合 <code>sockets.aaccept</code>）</td>
+</tr>
+<tr>
+<td><code>tls.negotiated(sock)</code></td>
+<td><code>(Socket) -&gt; string</code></td>
+<td>协商出的协议版本（<code>"TLSv1.3"</code> 等；非 TLS 为 <code>""</code>）</td>
+</tr>
+<tr>
+<td><code>tls.cipher(sock)</code></td>
+<td><code>(Socket) -&gt; string</code></td>
+<td>协商出的密码套件名</td>
+</tr>
+<tr>
+<td><code>tls.verifyResult(sock)</code></td>
+<td><code>(Socket) -&gt; int</code></td>
+<td>客户端校验结果（0 = 通过；非 TLS 为 -1；<code>verify=false</code> 时 OpenSSL 仍会记录校验码，比如自签证书给 18）</td>
+</tr>
+<tr>
+<td><code>tls.isTls(sock)</code></td>
+<td><code>(Socket) -&gt; bool</code></td>
+<td>是否已包 TLS</td>
+</tr>
+<tr>
+<td><code>tls.serverName(sock)</code></td>
+<td><code>(Socket) -&gt; string</code></td>
+<td>握手后服务端记录的 SNI（没有为 <code>""</code>）</td>
+</tr>
+<tr>
+<td><code>tls.pending(sock)</code></td>
+<td><code>(Socket) -&gt; int</code></td>
+<td>已解密但还没被 recv 取走的字节数（<code>sockets.select</code> 已自动感知，一般不用手动查）</td>
+</tr>
+<tr>
+<td><code>tls.lastError()</code></td>
+<td><code>() -&gt; string</code></td>
+<td>本线程最近一次 TLS 失败原因（<strong>线程局部</strong>）</td>
+</tr>
+</tbody>
+</table>
+<p>各方法的 <code>timeoutMs</code>：<code>&gt; 0</code> 为毫秒上限；<code>&lt;= 0</code> 表示不限时。失败返回 <code>null</code> 时用
+<code>tls.lastError()</code> 看原因（证书校验失败会带 OpenSSL 校验码）。</p>
+<h2 id="客户端">客户端</h2>
+<pre><code class="language-leno">import sockets
+import tls
+
+main() {
+    var s = sockets.connect(&quot;example.com&quot;, 443)
+    if s is Socket =&gt; conn {
+        // host 同时用于 SNI 和主机名校验；自签/内网 CA 用第 4 个参数传 PEM 文件
+        var c = tls.client(conn, &quot;example.com&quot;, true, &quot;&quot;, 10000)
+        if c is Socket =&gt; t {
+            t.send(&quot;GET / HTTP/1.1\r\nHost: example.com\r\nConnection: close\r\n\r\n&quot;)
+            var buf = &quot;&quot;
+            while true {
+                var d = t.recv(4096)
+                if d is string =&gt; chunk {
+                    buf = buf + chunk
+                } else {
+                    break
+                }
+            }
+            t.close()
+            print(buf)
+        } else {
+            print(&quot;握手失败: &quot; + tls.lastError())
+        }
+    }
+}
+</code></pre>
+<ul>
+<li><code>verify=false</code> 跳过整条校验链（本地测试用）；<code>verify=true</code> 且不传 <code>caFile</code> 时用
+  OpenSSL 默认 CA 路径（Windows 上经常不可用 ⇒ 报「没有可用的系统 CA 证书路径」，
+  这时传 <code>caFile</code>）；主机名校验要求 OpenSSL 1.1+（有 <code>SSL_set1_host</code>）；</li>
+<li><strong>IP 字面量</strong>（如 <code>"127.0.0.1"</code>）不发 SNI、也不做主机名校验（RFC 6066 的 host_name
+  必须是 DNS 名），但仍校验证书链。</li>
+</ul>
+<h2 id="服务端-mitm-peeksni-server">服务端 / MITM（peekSni + server）</h2>
+<p>服务端在 <code>accept()</code> 拿到的连接上做握手。TLS 服务器收到的第一个字节就是 ClientHello ——
+要在<strong>选证书之前</strong>知道对方要访问哪个域名，用 <code>tls.peekSni</code>：它用 <code>MSG_PEEK</code> 看一眼
+已到达的字节、解析出 SNI，<strong>数据仍留在内核缓冲</strong>，随后 <code>tls.server</code> 照常从 ClientHello
+开始握手（这是本地 HTTPS 代理的标准手法）：</p>
+<pre><code class="language-leno">import sockets
+import tls
+
+func handle(Socket conn, string certPem, string keyPem) {
+    var sni = tls.peekSni(conn, 3000)          // &quot;example.test&quot; / &quot;&quot;（非 TLS）/ null（超时）
+    if sni is string =&gt; host {
+        var srv = tls.server(conn, certPem, keyPem, 5000)
+        if srv is Socket =&gt; t {
+            // 之后 t.send / t.recv 就是解密后的明文
+        }
+    }
+    conn.close()
+}
+</code></pre>
+<ul>
+<li>内存 PEM（<code>tls.server</code>）只装<strong>第一张</strong>证书；需要中间证书链用 <code>tls.serverFile</code>
+  （文件方式走 <code>SSL_CTX_use_certificate_chain_file</code>）；</li>
+<li>非 TLS 数据打到 TLS 端口：<code>peekSni</code> 返回 <code>""</code> 且<strong>不消费数据</strong> —— 可以照原样读出
+  明文 HTTP 请求做降级处理；</li>
+<li>证书/私钥生成用 <code>openssl</code> 命令行（和 GHX 同路），Leno 侧只管加载 PEM。</li>
+</ul>
+<h2 id="异步-配合-asyncs">异步（配合 asyncs）</h2>
+<p><code>asyncs</code> 事件循环里可以全异步地做 TLS —— 握手、收发都不占线程：</p>
+<pre><code class="language-leno">import asyncs
+import sockets
+import tls
+
+async func serve_one(Socket listener, string certPem, string keyPem) {
+    var c = await listener.aaccept()
+    if c is Socket =&gt; conn {
+        var srv = await tls.aserver(conn, certPem, keyPem)   // 异步握手
+        if srv is Socket =&gt; t {
+            var req = await t.arecv(4096)                    // TLS socket 也能 arecv
+            if req is string =&gt; rs {
+                t.send(&quot;res:&quot; + rs)
+            }
+            t.close()
+        }
+    }
+}
+
+async func fetch(int port): string {
+    var s = await sockets.aconnect(&quot;127.0.0.1&quot;, port)
+    if s is Socket =&gt; conn {
+        var c = await tls.aclient(conn, &quot;example.test&quot;, false, &quot;&quot;)
+        if c is Socket =&gt; t {
+            t.send(&quot;ping&quot;)
+            var back = await t.arecv(64)
+            t.close()
+            if back is string =&gt; bs { return bs }
+        }
+        return &quot;ERR:&quot; + tls.lastError()
+    }
+    return &quot;ERR:connect&quot;
+}
+</code></pre>
+<ul>
+<li><code>aclient / aserver</code> 失败时 <code>await</code> 得 <code>null</code>（原因在 <code>tls.lastError()</code>）；</li>
+<li>协程被取消（超时/结束）时，注册过的异步握手会自动释放 SSL/SSL_CTX 句柄；</li>
+<li><code>arecv</code> 对已包 TLS 的 socket 同样可用（2027-01-01 起；首版曾直接报错）。</li>
+</ul>
+<h2 id="超时与-select">超时与 select</h2>
+<ul>
+<li>所有握手/收发内部都是"非阻塞 fd + select 等待" ⇒ 超时真能打断（不会卡死在 SSL_read 里）；</li>
+<li><code>tls.xxx(..., timeoutMs)</code> 是单次调用的超时；连接级的口径继续用 <code>sock.set_timeout(ms)</code>
+  （TLS 收发会读 SO_RCVTIMEO / SO_SNDTIMEO）；</li>
+<li><code>sock.recv(n, timeoutMs)</code> / <code>sock.send(data, timeoutMs)</code>（2027-01-01）也支持 per-call
+  显式超时，TLS 与明文同口径；</li>
+<li><strong><code>sockets.select</code> 已感知 SSL 解密缓冲</strong>：解密缓冲里还有字节（内核 fd 上暂时没新数据）
+  的 socket 会直接判可读 —— 这类数据只存在于 OpenSSL 内部缓冲，select 不感知的话
+  事件循环会漏读；手动判断仍可用 <code>tls.pending(sock)</code>。</li>
+</ul>
+<h2 id="已知坑-实测记录">已知坑（实测记录）</h2>
+<ul>
+<li><strong>PEM 文件类型常量</strong>：<code>SSL_CTX_use_PrivateKey_file</code> 的类型参数 <code>SSL_FILETYPE_PEM</code> 是 1
+  （2 是 ASN1）—— 首版误写 2，PEM 被当 DER 解析报
+  <code>DECODER routines::unsupported / asn1 wrong tag</code>（serverFile 测试当场抓住）。</li>
+<li><strong>证书校验码 ≠ 0 不一定是失败</strong>：<code>verify=false</code> 时 OpenSSL 仍会记录校验码
+  （自签证书 = 18），<code>tls.verifyResult</code> 读到非 0 别当成错误。</li>
+<li><strong><code>tls.server</code> 内存 PEM 只装第一张证书</strong>：客户端要求中间链时握手会失败，
+  用 <code>tls.serverFile</code> 装带链的证书文件。</li>
+<li><strong>老 OpenSSL（&lt;1.1）没有 <code>SSL_set1_host</code></strong>：只校证书链、不校主机名
+  （Git for Windows 自带的是 3.x，不受影响）。</li>
+<li><strong>错误信息是线程局部的</strong>：跨线程报 <code>tls.lastError()</code> 要在失败发生的那个线程里取。</li>
+</ul>
+<p>回归用例：<code>assert/test_tls.leno</code>（握手往返 / SNI 窥探 / 校验成功失败 / 超时 /
+跨线程 fd 交接）、<code>assert/test_tls_async.leno</code>（异步握手 / TLS arecv / select 感知）。</p>
+</main>
+  <aside class="side"><div class="catnav"><div class="side-title">按分类导航</div><div class="cn-list"><a href="docs.html#c1">入门 · 先读这些<span>14</span></a><a href="docs.html#c2">模块 API 参考<span>23</span></a><a href="docs.html#c3">使用指南<span>12</span></a><a href="docs.html#c4">语言设计与实现<span>12</span></a><a href="docs.html#c5">GUI · 平台<span>15</span></a><a href="docs.html#c6">案例 · 真实项目<span>21</span></a><a href="docs.html#c7">开发台账<span>7</span></a><a href="docs.html#c8">扩展模块（独立包）<span>32</span></a><a href="docs.html#c9">性能 · 排查 · 历史<span>32</span></a></div></div><div class="side-title">本页目录</div><ul><li><a href="#openssl-的加载-无需安装-无需编译期链接">OpenSSL 的加载（无需安装、无需编译期链接）</a></li><li><a href="#api-总表">API 总表</a></li><li><a href="#客户端">客户端</a></li><li><a href="#服务端-mitm-peeksni-server">服务端 / MITM（peekSni + server）</a></li><li><a href="#异步-配合-asyncs">异步（配合 asyncs）</a></li><li><a href="#超时与-select">超时与 select</a></li><li><a href="#已知坑-实测记录">已知坑（实测记录）</a></li></ul></aside>
+</div>
+<nav class="pager"><a href="module_times.html">← 上一篇</a><a href="module_types.html">下一篇 →</a></nav>
+<footer>Leno 文档 · <a href="index.html">官网首页</a> ·
+  <a href="https://afdian.com/a/lenolang">捐助 Leno</a></footer>
+<a class="totop" href="#top" title="返回顶部">↑</a>
+<div id="toast" class="toast"></div>
+</body></html>
