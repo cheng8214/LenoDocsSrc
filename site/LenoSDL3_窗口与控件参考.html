@@ -504,6 +504,10 @@ bool v = cb.is_checked()
 </code></pre>
 <p><strong>主要参数</strong>：<code>text</code>、<code>checked</code>、<code>box</code>、<code>gap</code>、<code>checked_color</code>、<code>unchecked_color</code>、<code>border_color</code>、<code>font_size</code>、<code>font_path</code>、<code>font_style</code>、<code>text_color</code>、<code>cursor</code>、<code>tip</code>、<code>enabled</code>、<code>visible</code>。
 <strong>方法/回调</strong>：<code>set_checked()</code>、<code>is_checked()</code>、<code>set_text()</code>、<code>on_change(func(bool v){...})</code>。</p>
+<p><strong>原生样式 <code>style</code>（2027-01-02 新增，默认 <code>"checkbox"</code> 老观感不变）</strong>：
+- <code>"switch"</code>：整行开关（标题左、滑块右、带滑动动画），接收布局尺寸（<code>.ui</code> 里写 <code>grow:1, h:52</code>）；
+- <code>"chip"</code>：圆角标签片（选中填 <code>checked_color</code>、文字居中），接收布局尺寸（如 <code>w:78, h:34</code>）。
+方法：<code>get_style()</code> / <code>set_style(s)</code>。<code>.ui</code> 中同样写 <code>"style": "switch"</code>。</p>
 <h3 id="3-5-radiobutton-单选框">3.5 RadioButton —— 单选框</h3>
 <p>同 <code>group</code> 字符串的为一组，组内互斥；不同 <code>group</code> 互不影响。</p>
 <pre><code class="language-text">win.addRadioButton({text: &quot;选项 A&quot;, x: 40, y: 100, group: &quot;mode&quot;, checked: true})
@@ -543,8 +547,10 @@ ed.on_enter(func() { ... })
                              value: 14, step: 1, int_mode: true})
 sp.on_change(func(float v) { ... })
 </code></pre>
-<p><strong>主要参数</strong>：<code>value</code>、<code>min</code>、<code>max</code>、<code>step</code>、<code>decimals</code>、<code>int_mode</code>、<code>arrow_color</code>、<code>arrow_w</code>、<code>focus_color</code>、<code>bg_color</code>、<code>border_color</code>、<code>font_size</code>、<code>placeholder</code>、<code>tip</code>、<code>w</code>/<code>h</code>。
-<strong>方法</strong>：<code>set_value()</code>、<code>get_value()</code>、<code>set_range()</code>、<code>set_step()</code>、<code>set_int_mode()</code>、<code>set_decimals()</code>、<code>on_change(func(float v){...})</code>、<code>get_text()</code>。</p>
+<p><strong>主要参数</strong>：<code>value</code>、<code>min</code>、<code>max</code>、<code>step</code>、<code>decimals</code>、<code>int_mode</code>、<code>arrow_color</code>、<code>arrow_w</code>、<code>focus_color</code>、<code>bg_color</code>、<code>border_color</code>、<code>font_size</code>、<code>placeholder</code>、<code>tip</code>、<code>w</code>/<code>h</code>、<code>style</code>。
+<strong>方法</strong>：<code>set_value()</code>、<code>get_value()</code>、<code>set_range()</code>、<code>set_step()</code>、<code>set_int_mode()</code>、<code>set_decimals()</code>、<code>on_change(func(float v){...})</code>、<code>get_text()</code>、<code>get_style()</code>、<code>set_style()</code>。</p>
+<p><strong>原生样式 <code>style</code>（2027-01-02 新增，默认 <code>"default"</code> 老观感不变）</strong>：<code>"stepper"</code> 渲染为「− 数值 +」加
+减器（左侧减 / 右侧加，按住连走、滚轮也行；<code>.ui</code> 写 <code>"style": "stepper"</code>）。</p>
 <h3 id="4-3-slider-滑块">4.3 Slider —— 滑块</h3>
 <pre><code class="language-text">var sl = win.addSlider({x: 470, y: 96, w: 240, h: 24, min: 0, max: 100, value: 40, tip: &quot;拖动调节&quot;})
 sl.on_change(func(float v) { status.set_text(&quot;滑块 = &quot; + (v as string)) })
@@ -705,8 +711,10 @@ cbx.on_change(func(int idx) { status.set_text(&quot;下拉: &quot; + cbx.get_sel
 <p>⚠ <code>on_change</code> 收 <strong><code>int</code> 下标</strong>——和 ListBox 不同。</p>
 <p><strong>弹层动画（2026-11-27）</strong>：展开时高度从 0 长到目标（~150ms）；收起仍是瞬时（收起后焦点/命中状态已变，
 延迟绘制容易点穿）。<code>get_open_anim()</code> 返回展开进度（0~1），弹层滚动相关接口同 ListBox。</p>
-<p><strong>参数</strong>：<code>items</code>、<code>selected</code>、<code>editable</code>、<code>placeholder</code>、<code>item_h</code>、<code>popup_h</code>、<code>item_images</code>、<code>icon</code>、<code>icon_size</code>、<code>image_size</code>、<code>image_gap</code>、<code>show_arrow</code>、<code>sel_color</code>、<code>hover_color</code>、<code>bg_color</code>、<code>border</code>、<code>radius</code>、<code>w</code>/<code>h</code>。
-<strong>方法</strong>：<code>set_items()</code>、<code>set_items_with_images()</code>、<code>add_item()</code>、<code>clear()</code>、<code>set_selected()</code>、<code>get_selected()</code>、<code>get_selected_text()</code>、<code>set_editable()</code>、<code>set_suggestions()</code>、<code>open_list()</code>、<code>close()</code>、<code>on_change(func(int idx){...})</code>、<code>on_text_change()</code>、<code>on_enter()</code>。</p>
+<p><strong>参数</strong>：<code>items</code>、<code>selected</code>、<code>editable</code>、<code>placeholder</code>、<code>item_h</code>、<code>popup_h</code>、<code>item_images</code>、<code>icon</code>、<code>icon_size</code>、<code>image_size</code>、<code>image_gap</code>、<code>show_arrow</code>、<code>sel_color</code>、<code>hover_color</code>、<code>bg_color</code>、<code>border</code>、<code>radius</code>、<code>w</code>/<code>h</code>、<code>style</code>。
+<strong>方法</strong>：<code>set_items()</code>、<code>set_items_with_images()</code>、<code>add_item()</code>、<code>clear()</code>、<code>set_selected()</code>、<code>get_selected()</code>、<code>get_selected_text()</code>、<code>set_editable()</code>、<code>set_suggestions()</code>、<code>open_list()</code>、<code>close()</code>、<code>on_change(func(int idx){...})</code>、<code>on_text_change()</code>、<code>on_enter()</code>、<code>get_style()</code>、<code>set_style()</code>。</p>
+<p><strong>原生样式 <code>style</code>（2027-01-02 新增，默认 <code>"dropdown"</code> 老观感不变）</strong>：<code>"segmented"</code> 渲染为分段按钮
+（点哪段选哪段、不弹下拉；<code>activate()</code> 不展开、方向键仍可切换，<code>.ui</code> 写 <code>"style": "segmented"</code>）。</p>
 <h3 id="6-3-table-表格">6.3 Table —— 表格</h3>
 <p><code>test_table_features.leno</code> 演示了复选框列、行级颜色和空状态。</p>
 <pre><code class="language-text">Array[string] headers = [&quot;&quot;, &quot;任务&quot;, &quot;状态&quot;, &quot;耗时&quot;]

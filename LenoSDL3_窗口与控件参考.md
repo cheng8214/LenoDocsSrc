@@ -369,6 +369,11 @@ bool v = cb.is_checked()
 **主要参数**：`text`、`checked`、`box`、`gap`、`checked_color`、`unchecked_color`、`border_color`、`font_size`、`font_path`、`font_style`、`text_color`、`cursor`、`tip`、`enabled`、`visible`。
 **方法/回调**：`set_checked()`、`is_checked()`、`set_text()`、`on_change(func(bool v){...})`。
 
+**原生样式 `style`（2027-01-02 新增，默认 `"checkbox"` 老观感不变）**：
+- `"switch"`：整行开关（标题左、滑块右、带滑动动画），接收布局尺寸（`.ui` 里写 `grow:1, h:52`）；
+- `"chip"`：圆角标签片（选中填 `checked_color`、文字居中），接收布局尺寸（如 `w:78, h:34`）。
+方法：`get_style()` / `set_style(s)`。`.ui` 中同样写 `"style": "switch"`。
+
 ### 3.5 RadioButton —— 单选框
 
 同 `group` 字符串的为一组，组内互斥；不同 `group` 互不影响。
@@ -429,8 +434,11 @@ var sp = SDL3.createSpinBox({x: 590, y: 286, w: 120, min: 10, max: 20,
 sp.on_change(func(float v) { ... })
 ```
 
-**主要参数**：`value`、`min`、`max`、`step`、`decimals`、`int_mode`、`arrow_color`、`arrow_w`、`focus_color`、`bg_color`、`border_color`、`font_size`、`placeholder`、`tip`、`w`/`h`。
-**方法**：`set_value()`、`get_value()`、`set_range()`、`set_step()`、`set_int_mode()`、`set_decimals()`、`on_change(func(float v){...})`、`get_text()`。
+**主要参数**：`value`、`min`、`max`、`step`、`decimals`、`int_mode`、`arrow_color`、`arrow_w`、`focus_color`、`bg_color`、`border_color`、`font_size`、`placeholder`、`tip`、`w`/`h`、`style`。
+**方法**：`set_value()`、`get_value()`、`set_range()`、`set_step()`、`set_int_mode()`、`set_decimals()`、`on_change(func(float v){...})`、`get_text()`、`get_style()`、`set_style()`。
+
+**原生样式 `style`（2027-01-02 新增，默认 `"default"` 老观感不变）**：`"stepper"` 渲染为「− 数值 +」加
+减器（左侧减 / 右侧加，按住连走、滚轮也行；`.ui` 写 `"style": "stepper"`）。
 
 ### 4.3 Slider —— 滑块
 
@@ -640,8 +648,11 @@ cbx.on_change(func(int idx) { status.set_text("下拉: " + cbx.get_selected_text
 **弹层动画（2026-11-27）**：展开时高度从 0 长到目标（~150ms）；收起仍是瞬时（收起后焦点/命中状态已变，
 延迟绘制容易点穿）。`get_open_anim()` 返回展开进度（0~1），弹层滚动相关接口同 ListBox。
 
-**参数**：`items`、`selected`、`editable`、`placeholder`、`item_h`、`popup_h`、`item_images`、`icon`、`icon_size`、`image_size`、`image_gap`、`show_arrow`、`sel_color`、`hover_color`、`bg_color`、`border`、`radius`、`w`/`h`。
-**方法**：`set_items()`、`set_items_with_images()`、`add_item()`、`clear()`、`set_selected()`、`get_selected()`、`get_selected_text()`、`set_editable()`、`set_suggestions()`、`open_list()`、`close()`、`on_change(func(int idx){...})`、`on_text_change()`、`on_enter()`。
+**参数**：`items`、`selected`、`editable`、`placeholder`、`item_h`、`popup_h`、`item_images`、`icon`、`icon_size`、`image_size`、`image_gap`、`show_arrow`、`sel_color`、`hover_color`、`bg_color`、`border`、`radius`、`w`/`h`、`style`。
+**方法**：`set_items()`、`set_items_with_images()`、`add_item()`、`clear()`、`set_selected()`、`get_selected()`、`get_selected_text()`、`set_editable()`、`set_suggestions()`、`open_list()`、`close()`、`on_change(func(int idx){...})`、`on_text_change()`、`on_enter()`、`get_style()`、`set_style()`。
+
+**原生样式 `style`（2027-01-02 新增，默认 `"dropdown"` 老观感不变）**：`"segmented"` 渲染为分段按钮
+（点哪段选哪段、不弹下拉；`activate()` 不展开、方向键仍可切换，`.ui` 写 `"style": "segmented"`）。
 
 ### 6.3 Table —— 表格
 
