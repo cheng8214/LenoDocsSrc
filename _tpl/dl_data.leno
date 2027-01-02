@@ -16,25 +16,25 @@ export struct DlFile {
     string sha256 = ""    // 小写十六进制；"" = 不显示校验值
 }
 
-export var VERSION = "0.5.5"
-export var DATE = "2026-12-31"
-export var TITLE = "动态模块包 .lenm（modules）+ LenoSDL3 .ui 增强 + 模块运行时健壮性"
+export var VERSION = "0.5.7"
+export var DATE = "2027-01-02"
+export var TITLE = "原生控件样式与配色反哺 + LenoPlayer 媒体模块 + LenoWeb 子线程收包修复"
 
 // 这一版的关键点（下载页与首页都用它；写 4~6 条就够，细节留给 Releases 页）
 export var NOTES = [
-    "★ 新增动态模块包 `.lenm`：`leno -m [--module-version=X]` 产出，运行时 `modules.load_bytes / load_file / load_pkg / call / get / has / exports / meta / version / verify / unload / abi`；`load_pkg` 按 `name@version.lenm` 与版本要求（最新/精确/>=）挑包；跨 bundle 同名类型隔离",
-    "模块运行时健壮性（三轮压测修复 9 处）：反序列化失败路径不再双重释放/留半成品、初始化期间纳入 GC 根、模块 init 异常正常回传 catch、字节码/元数据校验加严（末条终止指令、arity/布尔标记自洽）、移位非法操作数报运行期错误",
-    "LenoSDL3：`.ui` 片段支持 TabControl 分页 + SpinBox/Tab 取回、Label/Button `text_align` 独立文字对齐、主题 token 与动态文本重测、Panel 布局释放旧控件树、焦点链视口裁剪（修 Aria 广场搜索框）、浮层拖出边界修复",
-    "其它修复：LenoMusic 重建 Windows miniaudio.dll（issue #19）、动态模块内 OP_NEW_STRUCT 兜底、前向调用 face 返回类型归一化、_resolve_ui_path 回退当前工作目录",
-    "兼容：LENO_BIN_VERSION 仍 v3.2.47 / 模块缓存 v64，旧 .lenb 可直接运行；`.lenm` 为 0.5.5 新增格式（header v2），需用本版编译器生成。回归：断言 710/710、examples 827/827 `--check`、gc-stress 压测全过",
+    "★ LenoSDL3 原生控件样式：`switch` / `chip` / `segmented` / `stepper`（CheckBox / ComboBox / SpinBox / TabControl 的 pinned 配色），ComboBox 圆角箭头 `arrow_style=\"round\"`；Theme 新增次级强调色 `accent2` / `txtOnAccent2`",
+    "反哺 LenoMusic 新界面：皮肤控件与悬浮导航配色 API、`sdl_font.wrap_text` / `fit_text`（tooltip 自动折行）、宿主隐藏时收起右键菜单（修封面墙切列表菜单卡住）",
+    "★ 新增 `LenoPlayer` 跨平台媒体播放器模块（Win/Linux 发布版）",
+    "修复 LenoWeb：libcurl 收包 clib 缓存改 `thread_local` —— 子线程首次下载得到空文件的根因（LenoMusic PR #78 反哺）",
+    "兼容：LENO_BIN_VERSION 仍 v3.2.47，旧 .lenb 可直接运行；回归：断言 713/713、examples 827/827 `--check` 全过",
 ]
 
 export var THANKS = [
-    "本版无新增外部 PR；感谢所有提交 issue、参与讨论与测试（尤其是动态模块 `.lenm` 与 `.ui` 增强）的社区朋友。",
+    "感谢 @Juste012：法语 README（#63，已合并）、安全审计报告（#62：TLS 校验 / manifest sha256 / 路径引号转义，逐条已采纳或排期）、国际音源建议（#64）；感谢 @zimocode 的 `-p` 资源通配收集修复（PR #19）；以及所有提交 issue 与参与测试的朋友。",
 ]
 
 export var FILES = [
-    new DlFile(os = "Windows x64", name = "LenoLang-v0.5.5-win64.zip",
+    new DlFile(os = "Windows x64", name = "LenoLang-v0.5.7-win64.zip",
                kind = "免安装压缩包",
-               sha256 = "f4fdce054192ad370c53a0ac66f82bdb3514caedf0abd2b1ed29e5c64758a80f"),
+               sha256 = "6dc64d58c16cf5b4b0cdc3d98148f23abf2f39e4433d998935a54c3842fe80f0"),
 ]
